@@ -145,7 +145,11 @@ fun FolderPopup(
                     val y = when {
                         list.height >= space -> 0
                         anchorY == null -> (space - list.height) / 2
-                        else -> (anchorY - list.height / 2f).roundToInt().coerceIn(0, space - list.height)
+                        else -> {
+                            // Less room below for a list that's almost as tall as the screen.
+                            val lowest = (space - list.height - FolderBottomGap.roundToPx()).coerceAtLeast(0)
+                            (anchorY - list.height / 2f).roundToInt().coerceIn(0, lowest)
+                        }
                     }
                     layout(list.width, space) { list.place(0, (y * (1 - toTop)).roundToInt()) }
                 }
@@ -177,6 +181,8 @@ private const val HEADER_KEY = "header"
 /** An open folder's column is this much in from each side, and no wider than [FolderMaxWidth]. */
 private val FolderSideMargin = 40.dp
 private val FolderMaxWidth = 440.dp
+/** How far an open folder stays from the bottom of the screen, on top of the list's own padding. */
+private val FolderBottomGap = 72.dp
 
 /**
  * What to do with [app], just dropped on the trash: hide it (or, if it's [hidden], bring it back)
