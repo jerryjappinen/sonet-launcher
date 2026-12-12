@@ -34,7 +34,7 @@ import androidx.core.view.WindowCompat
 data class WallpaperContrast(
     val darkText: Boolean,
     val text: Color,
-    /** Text buttons: a more colourful accent tone than [text], the one dialogs use for theirs. */
+    /** Text buttons: a much more colourful accent tone than [text], but still readable. */
     val accent: Color,
     /** Notification dots: the palette's contrasting (tertiary) accent, so they stand out from the text. */
     val dot: Color,
@@ -63,7 +63,7 @@ private fun contrastFor(context: Context, darkText: Boolean): WallpaperContrast 
         WallpaperContrast(
             darkText = true,
             text = text,
-            accent = color(android.R.color.system_accent1_600),
+            accent = color(android.R.color.system_accent1_600).saturated(AccentSaturation),
             dot = color(android.R.color.system_accent3_600).asDot(),
             // The lightest accent tone, a little more colourful (it's nearly white) and more
             // opaque than before, to match the dark overlay's strength.
@@ -75,7 +75,7 @@ private fun contrastFor(context: Context, darkText: Boolean): WallpaperContrast 
         WallpaperContrast(
             darkText = false,
             text = text,
-            accent = color(android.R.color.system_accent1_200),
+            accent = color(android.R.color.system_accent1_200).saturated(AccentSaturation),
             dot = color(android.R.color.system_accent3_200).asDot(),
             // The deepest accent tone, made much more colourful for a clear tint (and a touch
             // brighter, since a colour that dark can't show much), with more opacity to keep
@@ -179,6 +179,9 @@ fun WallpaperScrim(color: Color, centered: Boolean, modifier: Modifier = Modifie
 private const val DarkScrimSaturation = 3f
 private const val DarkScrimBrightness = 1.4f
 private const val DarkScrimAlpha = 0.72f
+
+/** The palette's accent tones alone are too pale to stand out from the text. */
+private const val AccentSaturation = 1.7f
 
 /** How much more colourful the light overlay is than the lightest accent tone, and how opaque. */
 private const val LightScrimSaturation = 2f

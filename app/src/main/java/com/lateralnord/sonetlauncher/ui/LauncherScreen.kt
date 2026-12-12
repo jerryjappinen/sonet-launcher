@@ -963,7 +963,9 @@ fun LauncherScreen(
                             folderAnchorY = drag.boundsOf(DropTarget.Group(group.id))?.center?.y
                             openFolder = group.id
                         },
-                        leading = { FolderIcon(section.apps) },
+                        // Only apps have icons.
+                        leading = null,
+                        verticalPadding = FolderRowVerticalPadding,
                         onClickLabel = stringResource(R.string.a11y_open_folder),
                         accessibilityActions = listOf(sheetAction()),
                         stateDescription = listOfNotNull(
