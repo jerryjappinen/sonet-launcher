@@ -281,6 +281,8 @@ fun LauncherPreferencesSheet(
             host = widgetHost,
             onPick = { info -> closeThen { onPickWidget(info) } },
             contentPadding = PaddingValues(horizontal = SheetMargin - WidgetShelfInset),
+            // Building previews takes long enough to make the sheet stutter as it slides up.
+            showWidgets = settled,
         )
         Spacer(Modifier.height(WidgetsGap))
         // Part way open, a single "more" pill stands in for the preferences: tapping it, or

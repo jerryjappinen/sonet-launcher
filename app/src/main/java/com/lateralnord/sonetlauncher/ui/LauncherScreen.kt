@@ -1,5 +1,6 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.stateDescription
@@ -324,7 +325,14 @@ fun LauncherScreen(
     // How far that sheet is open (0 to 1): the list shrinks a little with it. Smoothed, for when
     // the sheet goes away at once.
     var sheetOpenness by remember { mutableFloatStateOf(0f) }
-    val sheetShrink = animateFloatAsState(sheetOpenness, spring(stiffness = Spring.StiffnessMedium), label = "sheetShrink")
+    // Not animateFloatAsState: reading sheetOpenness here would recompose the whole home screen on
+    // every frame of the sheet's slide.
+    val sheetShrink = remember { Animatable(0f) }
+    LaunchedEffect(sheetShrink) {
+        snapshotFlow { sheetOpenness }.collect { openness ->
+            launch { sheetShrink.animateTo(openness, spring(stiffness = Spring.StiffnessMedium)) }
+        }
+    }
     // Whether the sheet opens fully straight away, rather than part way.
     var sheetStartsExpanded by rememberSaveable { mutableStateOf(false) }
     // Changes to open the sheet afresh if it's already open.

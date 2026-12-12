@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Velocity
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -72,6 +73,9 @@ interface PeekingSheetScope {
 
     /** Whether the sheet is (or is about to be) fully open, rather than part way. */
     val expanded: Boolean
+
+    /** Whether the sheet has come to rest since it opened: a good time for heavier work. */
+    val settled: Boolean
 
     /** Opens the sheet fully. */
     fun expand()
@@ -121,23 +125,38 @@ fun PeekingSheet(
     var afterClose by remember { mutableStateOf<(() -> Unit)?>(null) }
     var done by remember { mutableStateOf(false) }
 
+    fun finish() {
+        if (done) return
+        done = true
+        (afterClose ?: onDismiss)()
+    }
+
     fun close(then: () -> Unit) {
         afterClose = then
-        scope.launch { state.animateTo(SheetStop.Hidden) }
+        scope.launch {
+            state.animateTo(SheetStop.Hidden)
+            // Closed before it came to rest open: it never left Hidden, as far as the state knows.
+            if (!shown) finish()
+        }
     }
 
     // Opened, fully opened, or closed: when the sheet comes to rest.
     LaunchedEffect(state) {
         snapshotFlow { state.settledValue }.collect { stop ->
             when (stop) {
-                SheetStop.Hidden -> if (shown && !done) {
-                    done = true
-                    (afterClose ?: onDismiss)()
-                }
+                SheetStop.Hidden -> if (shown) finish()
                 SheetStop.Peek -> { shown = true; afterClose = null }
                 SheetStop.Expanded -> { shown = true; afterClose = null; expandedOnce = true }
             }
         }
+    }
+
+    // The same for one that's dragged back down while it's still sliding up.
+    LaunchedEffect(state) {
+        fun isDown() = state.offset >= state.anchors.positionOf(SheetStop.Hidden)
+        snapshotFlow { !state.offset.isNaN() && !isDown() }.first { it }
+        snapshotFlow { isDown() && !state.isAnimationRunning }.first { it }
+        finish()
     }
 
     val currentOnOpenness by rememberUpdatedState(onOpenness)
@@ -203,6 +222,7 @@ fun PeekingSheet(
                 }
                 override val expanded: Boolean
                     get() = expandedOnce || state.targetValue == SheetStop.Expanded
+                override val settled: Boolean get() = shown
                 override fun expand() {
                     scope.launch { state.animateTo(SheetStop.Expanded) }
                 }
