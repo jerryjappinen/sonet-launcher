@@ -28,8 +28,8 @@ uninstalling first. The same key will be used for Google Play later (part 2), so
 installs from GitHub and from Google Play can update each other.
 
 ```bash
-keytool -genkeypair -v -keystore sonet-release.jks -storetype PKCS12 \
-  -alias sonet -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -v -keystore sonet-launcher-release.jks -storetype PKCS12 \
+  -alias sonet-launcher -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 Keep the file outside the repository. `.gitignore` also ignores `*.jks` files, in case one
