@@ -139,7 +139,7 @@ internal fun folderNameFits(new: CharSequence, old: CharSequence): Boolean {
     return length(new) <= maxOf(MAX_FOLDER_NAME, length(old))
 }
 
-private val FolderTitleSize = 16.sp
+internal val FolderTitleSize = 16.sp
 private val TitleHeight = 48.dp
 private val TitlePadding = 16.dp
 // Part of the input's end padding, so the cursor fits after the text.

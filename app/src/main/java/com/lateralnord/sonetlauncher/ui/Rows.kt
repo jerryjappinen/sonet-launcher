@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredHeight
@@ -117,8 +118,8 @@ private val PopupTitleSize = 20.sp
  * they carry the row on their own. Sizes are in sp, so the system font size still applies.
  */
 @Composable
-private fun rowTitleStyle(size: TextUnit): TextStyle {
-    val scaled = if (LocalAppListStyle.current.showsIcons) size else size * NoIconTitleScale
+private fun rowTitleStyle(style: RowStyle): TextStyle {
+    val scaled = if (LocalAppListStyle.current.showsIcons || !style.largerWithoutIcon) style.titleSize else style.titleSize * NoIconTitleScale
     return MaterialTheme.typography.bodyLarge.copy(fontSize = scaled, lineHeight = scaled * 1.3f)
 }
 
@@ -137,13 +138,22 @@ data class RowStyle(
     /** Notification dots. */
     val dot: Color,
     val titleSize: TextUnit,
+    /** Whether the title is larger than [titleSize] in the list styles without icons. */
+    val largerWithoutIcon: Boolean = true,
     /** Behind titles on the wallpaper, with "Shadow" on; otherwise none. */
     val textShadow: Shadow? = null,
 )
 
 /** The main list's style. [textShadow] adds a soft shadow behind the titles. */
 fun WallpaperContrast.rowStyle(textShadow: Shadow? = null) =
-    RowStyle(text, accent, dot, MainListTitleSize, textShadow)
+    RowStyle(text, accent, dot, MainListTitleSize, textShadow = textShadow)
+
+/**
+ * For the folders in the main list. Without icons, only their size tells them from apps: they're
+ * as small as the title of an open folder.
+ */
+fun RowStyle.forFolder(listStyle: AppListStyle): RowStyle =
+    if (listStyle.showsIcons) this else copy(titleSize = FolderTitleSize, largerWithoutIcon = false)
 
 /**
  * Rows in popups (folders): names and icons in the same accent tones as the main list, picked
@@ -303,6 +313,8 @@ fun ListRow(
                 }
                 .then(gestures)
                 .pressStage { touch = it }
+                // Easy to hit even with a small title.
+                .heightIn(min = 48.dp)
                 .padding(start = startPadding, end = RowEndPadding)
                 .padding(vertical = 10.dp)
                 .graphicsLayer {
@@ -319,7 +331,7 @@ fun ListRow(
             }
             Text(
                 text = title,
-                style = rowTitleStyle(style.titleSize).copy(shadow = style.textShadow),
+                style = rowTitleStyle(style).copy(shadow = style.textShadow),
                 textAlign = if (centered) TextAlign.Center else TextAlign.Start,
                 color = style.text,
                 maxLines = 1,
@@ -449,7 +461,7 @@ fun dotGrowth(shown: Boolean): State<Float> = animateFloatAsState(if (shown) 1f 
 @Composable
 private fun Modifier.titleDot(shown: Boolean, style: RowStyle): Modifier {
     val growth = dotGrowth(shown)
-    val fontSize = rowTitleStyle(style.titleSize).fontSize
+    val fontSize = rowTitleStyle(style).fontSize
     val diameter = titleDotSize(style)
     return drawBehind {
         if (growth.value == 0f) return@drawBehind
@@ -465,7 +477,7 @@ private fun Modifier.titleDot(shown: Boolean, style: RowStyle): Modifier {
 /** How big the dot next to a row's title is: it grows with the title, within the gap it fits in. */
 @Composable
 private fun titleDotSize(style: RowStyle): Dp {
-    val fontSize = rowTitleStyle(style.titleSize).fontSize
+    val fontSize = rowTitleStyle(style).fontSize
     return with(LocalDensity.current) { (fontSize * TitleDotScale).toDp() }.coerceAtMost(TitleMarkGap)
 }
 
@@ -535,7 +547,7 @@ fun DragGhost(app: AppEntry, pointer: () -> Offset, style: RowStyle, iconSize: D
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = app.name,
-                    style = rowTitleStyle(style.titleSize).copy(shadow = style.textShadow),
+                    style = rowTitleStyle(style).copy(shadow = style.textShadow),
                     color = style.text,
                     maxLines = 1,
                 )

@@ -958,7 +958,7 @@ fun LauncherScreen(
                     ListRow(
                         title = group.name,
                         dot = dot,
-                        style = wallpaperStyle,
+                        style = wallpaperStyle.forFolder(appListStyle),
                         onClick = {
                             folderAnchorY = drag.boundsOf(DropTarget.Group(group.id))?.center?.y
                             openFolder = group.id
