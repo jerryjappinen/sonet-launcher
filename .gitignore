@@ -7,6 +7,7 @@
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+/.idea/deviceManager.xml
 # Which device Android Studio last ran on: personal, and rewritten on every device switch.
 /.idea/deploymentTargetSelector.xml
 .DS_Store
