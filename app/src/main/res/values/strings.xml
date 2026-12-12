@@ -14,7 +14,7 @@
     <!-- For system apps and apps an admin doesn't allow to be removed. -->
     <string name="cannot_uninstall">This app cannot be uninstalled</string>
     <string name="could_not_open_app">Couldn\'t open %1$s</string>
-    <string name="could_not_open_privacy_policy">Couldn\'t open the privacy policy</string>
+    <string name="could_not_open_link">Couldn\'t open the link</string>
     <string name="could_not_open_settings">Couldn\'t open settings</string>
     <!-- A new folder's name until the user types one. -->
     <string name="new_folder">New folder</string>
@@ -36,6 +36,10 @@
     <string name="hide_app">Hide app</string>
     <string name="unhide_app">Unhide app</string>
     <string name="hidden_apps">Hidden apps</string>
+    <string name="about">About</string>
+    <!-- The app's version, such as "Version 1.2.3". -->
+    <string name="version">Version %1$s</string>
+    <string name="github" translatable="false">GitHub</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="more_options">More options</string>
     <string name="no_widgets">No widgets available</string>

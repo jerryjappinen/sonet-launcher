@@ -116,13 +116,23 @@ fun openNotificationAccessSettings(context: Context) {
     )
 }
 
-/** Google Play requires apps to link to their privacy policy. Opens in the browser: Sonet can't go online itself. */
-fun openPrivacyPolicy(context: Context) {
-    val intent = Intent(Intent.ACTION_VIEW, PRIVACY_POLICY_URL.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    startOrExplain(context, context.getString(R.string.could_not_open_privacy_policy)) { context.startActivity(intent) }
+/** Sonet's own version, such as "1.2.3" ("dev" for local builds). */
+fun appVersion(context: Context): String =
+    context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+
+/** Sonet's page on GitHub. */
+fun openGitHub(context: Context) = openLink(context, GITHUB_URL)
+
+fun openPrivacyPolicy(context: Context) = openLink(context, PRIVACY_POLICY_URL)
+
+/** Opens in the browser (or the link's own app): Sonet can't go online itself. */
+private fun openLink(context: Context, url: String) {
+    val intent = Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    startOrExplain(context, context.getString(R.string.could_not_open_link)) { context.startActivity(intent) }
 }
 
-private const val PRIVACY_POLICY_URL = "https://github.com/jerryjappinen/sonet-launcher/blob/main/PRIVACY.md"
+private const val GITHUB_URL = "https://github.com/jerryjappinen/sonet-launcher"
+private const val PRIVACY_POLICY_URL = "$GITHUB_URL/blob/main/PRIVACY.md"
 
 // Not in the public SDK, but exported by Settings since Android 13.
 private const val ACTION_TEXT_READING_SETTINGS = "android.settings.TEXT_READING_SETTINGS"
