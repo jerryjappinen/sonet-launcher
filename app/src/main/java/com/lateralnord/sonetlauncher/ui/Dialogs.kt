@@ -11,6 +11,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.derivedStateOf
@@ -66,6 +72,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.heading
 import androidx.compose.material3.Surface
@@ -227,42 +234,103 @@ fun TrashDialog(
  */
 @Composable
 fun NotificationAccessDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
+    InfoDialog(
+        title = stringResource(R.string.notification_access_title),
+        text = stringResource(R.string.notification_access_reason),
+        onDismiss = onDismiss,
+    ) {
+        DialogOption(R.string.notification_access_continue, onContinue)
+        DialogOption(R.string.notification_access_not_now, onDismiss)
+    }
+}
+
+/**
+ * About Sonet itself: its icon and [version], and links to its page on GitHub and the privacy
+ * policy (which Google Play requires).
+ */
+@Composable
+fun AboutDialog(version: String, onOpenGitHub: () -> Unit, onOpenPrivacyPolicy: () -> Unit, onDismiss: () -> Unit) {
+    InfoDialog(
+        title = stringResource(R.string.app_name),
+        text = stringResource(R.string.version, version),
+        onDismiss = onDismiss,
+        centered = true,
+        icon = { AppIcon(Modifier.size(AboutIconSize)) },
+    ) {
+        DialogOption(R.string.github, onOpenGitHub, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
+        DialogOption(R.string.privacy_policy, onOpenPrivacyPolicy, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
+    }
+}
+
+private val AboutIconSize = 28.dp
+
+/** Sonet's own icon, in the system's icon shape. */
+@Composable
+private fun AppIcon(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val size = with(LocalDensity.current) { AboutIconSize.roundToPx() }
+    val icon = remember(context, size) {
+        context.applicationInfo.loadIcon(context.packageManager).toBitmap(size, size).asImageBitmap()
+    }
+    Image(icon, contentDescription = null, modifier = modifier)
+}
+
+/**
+ * A dialog with a [title] and some [text], with an [icon] on its left if there is one, and
+ * [options] (each a [DialogOption]) below them.
+ */
+@Composable
+private fun InfoDialog(
+    title: String,
+    text: String,
+    onDismiss: () -> Unit,
+    centered: Boolean = false,
+    icon: (@Composable () -> Unit)? = null,
+    options: @Composable () -> Unit,
+) {
+    val textAlign = if (centered) TextAlign.Center else TextAlign.Start
     BasicAlertDialog(onDismissRequest = onDismiss) {
         Surface(shape = AlertDialogDefaults.shape, color = MaterialTheme.colorScheme.popupContainer) {
             Column(Modifier.padding(top = 24.dp, bottom = 12.dp)) {
-                // Scrolls if it's too tall, with very large text, so the choices stay in reach.
+                // Scrolls if it's too tall, with very large text, so the options stay in reach.
                 Column(
                     Modifier
                         .weight(1f, fill = false)
+                        .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
                 ) {
                     Text(
-                        stringResource(R.string.notification_access_title),
+                        title,
                         style = MaterialTheme.typography.headlineSmall,
                         color = AlertDialogDefaults.titleContentColor,
+                        textAlign = textAlign,
                         modifier = Modifier.semantics { heading() },
                     )
-                    Text(
-                        stringResource(R.string.notification_access_reason),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = AlertDialogDefaults.textContentColor,
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        icon?.invoke()
+                        Text(
+                            text,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = AlertDialogDefaults.textContentColor,
+                            textAlign = textAlign,
+                        )
+                    }
                 }
-                DialogOption(R.string.notification_access_continue, onContinue)
-                DialogOption(R.string.notification_access_not_now, onDismiss)
+                options()
             }
         }
     }
 }
 
-/** One of the choices in a dialog, across its whole width. */
+/** One of the choices in a dialog, across its whole width. A link is smaller than a choice: see [fontSize]. */
 @Composable
-private fun DialogOption(label: Int, onClick: () -> Unit) {
+private fun DialogOption(label: Int, onClick: () -> Unit, fontSize: TextUnit = 20.sp, textAlign: TextAlign = TextAlign.Start) {
     Text(
         stringResource(label),
-        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp, lineHeight = 26.sp),
+        style = MaterialTheme.typography.bodyLarge.copy(fontSize = fontSize, lineHeight = 26.sp, textAlign = textAlign),
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
             .fillMaxWidth()
@@ -299,7 +367,7 @@ fun LauncherPreferencesSheet(
     onPickWidget: (AppWidgetProviderInfo) -> Unit,
     // Null when no apps are hidden: then there's no Hidden apps pill.
     onShowHiddenApps: (() -> Unit)?,
-    onOpenPrivacyPolicy: () -> Unit,
+    onShowAbout: () -> Unit,
     onDismiss: () -> Unit,
     // Opens fully straight away.
     startExpanded: Boolean = false,
@@ -391,7 +459,7 @@ fun LauncherPreferencesSheet(
                     PillButton(stringResource(R.string.change_wallpaper), onClick = onChangeWallpaper)
                     PillButton(stringResource(R.string.change_font_size), onClick = onChangeFontSize)
                 }
-                // The hidden apps and the privacy policy, without a background: always on a line of
+                // The hidden apps and About, without a background: always on a line of
                 // their own below the others, however those wrap.
                 FlowRow(
                     Modifier.fillMaxWidth().padding(top = OptionGap),
@@ -401,7 +469,7 @@ fun LauncherPreferencesSheet(
                     onShowHiddenApps?.let { show ->
                         PillButton(stringResource(R.string.hidden_apps), plain = true) { closeThen(show) }
                     }
-                    PillButton(stringResource(R.string.privacy_policy), plain = true, onClick = onOpenPrivacyPolicy)
+                    PillButton(stringResource(R.string.about), plain = true, onClick = onShowAbout)
                 }
             }
             if (optionsShown < 1f) {
