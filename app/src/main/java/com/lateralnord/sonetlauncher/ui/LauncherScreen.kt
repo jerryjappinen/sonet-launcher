@@ -634,7 +634,9 @@ fun LauncherScreen(
         val id = widgetDragId ?: return
         widgetDrop = nearestWidgetDrop(widgets, id, widgetSlots, itemBounds, widgetPointerY)
     }
-    val currentUpdateWidgetDrop by rememberUpdatedState(::updateWidgetDrop)
+    // A lambda, not ::updateWidgetDrop: references to a local function are all equal, so the state
+    // would keep the first one, with the widgets there were then.
+    val currentUpdateWidgetDrop by rememberUpdatedState({ updateWidgetDrop() })
     // A tick each time a dragged widget's landing place changes.
     LaunchedEffect(widgetDrop?.first) {
         if (widgetDragMoved && widgetDrop != null) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
@@ -956,12 +958,14 @@ fun LauncherScreen(
                     ListRow(
                         title = group.name,
                         dot = dot,
-                        style = wallpaperStyle,
+                        style = wallpaperStyle.forFolder(appListStyle),
                         onClick = {
                             folderAnchorY = drag.boundsOf(DropTarget.Group(group.id))?.center?.y
                             openFolder = group.id
                         },
-                        leading = { FolderIcon(section.apps) },
+                        // Only apps have icons.
+                        leading = null,
+                        verticalPadding = FolderRowVerticalPadding,
                         onClickLabel = stringResource(R.string.a11y_open_folder),
                         accessibilityActions = listOf(sheetAction()),
                         stateDescription = listOfNotNull(
@@ -1278,7 +1282,8 @@ private fun FolderPopupHost(
     }
     // An empty name has to be filled in first.
     fun finishRenaming() { if (!saveName()) keyboard?.show() }
-    val currentFinishRenaming by rememberUpdatedState(::finishRenaming)
+    // A lambda, as for currentUpdateWidgetDrop: otherwise it stays with the folder opened first.
+    val currentFinishRenaming by rememberUpdatedState({ finishRenaming() })
     val renaming = nameInput != null
     BackHandler(enabled = renaming) { finishRenaming() }
     // Putting the keyboard away ends it too.
@@ -1336,7 +1341,7 @@ private fun FolderPopupHost(
                 // With the cursor at the end.
                 onClick = group?.let { { nameInput = TextFieldState(savedName ?: it.group.name) } },
                 input = nameInput,
-                onDone = ::finishRenaming,
+                onDone = { currentFinishRenaming() },
                 contentModifier = Modifier.occupies(occupied, "title").onGloballyPositioned { titleArea = it.boundsInRoot() },
             )
         },

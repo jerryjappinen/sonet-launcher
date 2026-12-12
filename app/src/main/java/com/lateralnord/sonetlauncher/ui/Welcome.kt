@@ -112,7 +112,7 @@ fun WelcomeItem(text: WelcomeText, style: RowStyle, onDismiss: () -> Unit, modif
     val centered = listStyle == AppListStyle.Centered
     val align = if (centered) TextAlign.Center else TextAlign.Start
     val textStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = 18.sp,
+        fontSize = FolderTitleSize,
         lineHeight = 25.sp,
         letterSpacing = 0.sp,
         shadow = style.textShadow,
@@ -135,7 +135,7 @@ fun WelcomeItem(text: WelcomeText, style: RowStyle, onDismiss: () -> Unit, modif
                 .padding(
                     top = WelcomeGap,
                     // In line with the icons' shapes, which are a little inside their edges.
-                    start = if (centered) WelcomeButtonsSpace else sideMargin(RowHorizontalPadding, listStyle) + if (listStyle.showsIcons) 3.dp else 0.dp,
+                    start = if (centered) WelcomeButtonsSpace else sideMargin(RowHorizontalPadding, listStyle) + if (listStyle.showsIcons) IconInset else 0.dp,
                     // Clear of the round buttons.
                     end = WelcomeButtonsSpace,
                 ),

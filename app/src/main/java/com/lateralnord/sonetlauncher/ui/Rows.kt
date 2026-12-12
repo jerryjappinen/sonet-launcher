@@ -33,12 +33,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredHeight
@@ -117,8 +116,8 @@ private val PopupTitleSize = 20.sp
  * they carry the row on their own. Sizes are in sp, so the system font size still applies.
  */
 @Composable
-private fun rowTitleStyle(size: TextUnit): TextStyle {
-    val scaled = if (LocalAppListStyle.current.showsIcons) size else size * NoIconTitleScale
+private fun rowTitleStyle(style: RowStyle): TextStyle {
+    val scaled = if (LocalAppListStyle.current.showsIcons || !style.largerWithoutIcon) style.titleSize else style.titleSize * NoIconTitleScale
     return MaterialTheme.typography.bodyLarge.copy(fontSize = scaled, lineHeight = scaled * 1.3f)
 }
 
@@ -137,13 +136,22 @@ data class RowStyle(
     /** Notification dots. */
     val dot: Color,
     val titleSize: TextUnit,
+    /** Whether the title is larger than [titleSize] in the list styles without icons. */
+    val largerWithoutIcon: Boolean = true,
     /** Behind titles on the wallpaper, with "Shadow" on; otherwise none. */
     val textShadow: Shadow? = null,
 )
 
 /** The main list's style. [textShadow] adds a soft shadow behind the titles. */
 fun WallpaperContrast.rowStyle(textShadow: Shadow? = null) =
-    RowStyle(text, accent, dot, MainListTitleSize, textShadow)
+    RowStyle(text, accent, dot, MainListTitleSize, textShadow = textShadow)
+
+/**
+ * For the folders in the main list. Without icons, only their size tells them from apps: they're
+ * as small as the title of an open folder.
+ */
+fun RowStyle.forFolder(listStyle: AppListStyle): RowStyle =
+    if (listStyle.showsIcons) this else copy(titleSize = FolderTitleSize, largerWithoutIcon = false)
 
 /**
  * Rows in popups (folders): names and icons in the same accent tones as the main list, picked
@@ -228,9 +236,15 @@ internal const val HighlightAlpha = 0.14f
 internal val RowEndPadding = 24.dp
 /** And before its icon: less, as an icon fills the row's round end better than text does. */
 private val IconStartPadding = 16.dp
+private val RowVerticalPadding = 10.dp
+/** Folders are closer together than apps. */
+val FolderRowVerticalPadding = 6.dp
+private val MinRowHeight = 40.dp
+/** How far icons' shapes are inside their edges: text in line with icons starts here. */
+internal val IconInset = 3.dp
 
 /**
- * One line in a list: [leading] icon, [title]. Only those can be touched, with some room around
+ * One line in a list: [leading] icon if there is one, [title]. Only those can be touched, with some room around
  * them; the rest of the line is empty space. [contentModifier] is for the part that can be
  * touched, and [modifier] for the whole line. [pressed] is for a row that [gestures]
  * holds on to: taps and presses show by themselves. [gestures] goes *after* the
@@ -245,7 +259,8 @@ fun ListRow(
     title: String,
     style: RowStyle,
     onClick: () -> Unit,
-    leading: @Composable () -> Unit,
+    /** Shown in the list styles with icons. Null for just the title, in line with the icons. */
+    leading: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
     gestures: Modifier = Modifier,
     contentModifier: Modifier = Modifier,
@@ -253,6 +268,7 @@ fun ListRow(
     dimmed: Boolean = false,
     pressed: Boolean = false,
     horizontalPadding: Dp = RowHorizontalPadding,
+    verticalPadding: Dp = RowVerticalPadding,
     onClickLabel: String? = null,
     accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
     stateDescription: String? = null,
@@ -272,11 +288,12 @@ fun ListRow(
     val listStyle = LocalAppListStyle.current
     val centered = listStyle == AppListStyle.Centered
     // The icon or title stays at the list's margin, however much of the space before it is the row's.
-    val margin = sideMargin(horizontalPadding, listStyle)
+    val margin = sideMargin(horizontalPadding, listStyle) + if (listStyle.showsIcons && leading == null) IconInset else 0.dp
     val startPadding = when {
         centered -> RowEndPadding
-        listStyle.showsIcons -> minOf(IconStartPadding, margin - 8.dp)
-        else -> margin - 8.dp
+        listStyle.showsIcons && leading != null -> minOf(IconStartPadding, margin - 8.dp)
+        // The same on both sides of a title on its own.
+        else -> minOf(RowEndPadding, margin)
     }
     Box(
         modifier
@@ -303,8 +320,10 @@ fun ListRow(
                 }
                 .then(gestures)
                 .pressStage { touch = it }
+                // Easy to hit even with a small title.
+                .heightIn(min = MinRowHeight)
                 .padding(start = startPadding, end = RowEndPadding)
-                .padding(vertical = 10.dp)
+                .padding(vertical = verticalPadding)
                 .graphicsLayer {
                     scaleX = pressScale
                     scaleY = pressScale
@@ -313,13 +332,13 @@ fun ListRow(
             horizontalArrangement = if (centered) Arrangement.Center else Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (listStyle.showsIcons) {
+            if (listStyle.showsIcons && leading != null) {
                 CompositionLocalProvider(LocalIconTint provides style.text) { leading() }
                 Spacer(Modifier.width(16.dp))
             }
             Text(
                 text = title,
-                style = rowTitleStyle(style.titleSize).copy(shadow = style.textShadow),
+                style = rowTitleStyle(style).copy(shadow = style.textShadow),
                 textAlign = if (centered) TextAlign.Center else TextAlign.Start,
                 color = style.text,
                 maxLines = 1,
@@ -449,7 +468,7 @@ fun dotGrowth(shown: Boolean): State<Float> = animateFloatAsState(if (shown) 1f 
 @Composable
 private fun Modifier.titleDot(shown: Boolean, style: RowStyle): Modifier {
     val growth = dotGrowth(shown)
-    val fontSize = rowTitleStyle(style.titleSize).fontSize
+    val fontSize = rowTitleStyle(style).fontSize
     val diameter = titleDotSize(style)
     return drawBehind {
         if (growth.value == 0f) return@drawBehind
@@ -465,7 +484,7 @@ private fun Modifier.titleDot(shown: Boolean, style: RowStyle): Modifier {
 /** How big the dot next to a row's title is: it grows with the title, within the gap it fits in. */
 @Composable
 private fun titleDotSize(style: RowStyle): Dp {
-    val fontSize = rowTitleStyle(style.titleSize).fontSize
+    val fontSize = rowTitleStyle(style).fontSize
     return with(LocalDensity.current) { (fontSize * TitleDotScale).toDp() }.coerceAtMost(TitleMarkGap)
 }
 
@@ -535,7 +554,7 @@ fun DragGhost(app: AppEntry, pointer: () -> Offset, style: RowStyle, iconSize: D
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = app.name,
-                    style = rowTitleStyle(style.titleSize).copy(shadow = style.textShadow),
+                    style = rowTitleStyle(style).copy(shadow = style.textShadow),
                     color = style.text,
                     maxLines = 1,
                 )
@@ -573,30 +592,3 @@ val LocalColoredIcons = compositionLocalOf { false }
 
 /** Color for monochrome app icons; rows set it to their text color. */
 val LocalIconTint = compositionLocalOf { Color.Unspecified }
-
-/**
- * A folder's icon: up to four of its apps' icons in a 2×2 grid, with no background, in the
- * same colour as the app icons around it.
- */
-@Composable
-fun FolderIcon(apps: List<AppEntry>) {
-    val mini = (IconSize - 8.dp) / 2
-    Box(
-        Modifier
-            .size(IconSize)
-            .padding(3.dp)
-    ) {
-        // Centred, so two apps (one row) sit in the middle rather than at the top.
-        Column(
-            Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-        ) {
-            apps.take(4).chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    row.forEach { AppIcon(it, mini) }
-                }
-            }
-        }
-    }
-}
-
