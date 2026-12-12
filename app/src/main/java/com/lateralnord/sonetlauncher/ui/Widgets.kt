@@ -556,12 +556,14 @@ private fun loadWidgetPreview(context: Context, host: WidgetHost, info: AppWidge
  * Every widget on the phone, grouped by app, shown as a preview of the widget itself, to pick
  * one to add: two rows that scroll sideways, for the top of the preferences sheet.
  * [contentPadding] lets the rows reach the sheet's edges while starting in line with the rest.
+ * Until [showWidgets], only their space is there.
  */
 @Composable
 fun WidgetShelf(
     host: WidgetHost,
     onPick: (AppWidgetProviderInfo) -> Unit,
     contentPadding: PaddingValues,
+    showWidgets: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -569,7 +571,7 @@ fun WidgetShelf(
     val loaded by produceState<List<WidgetChoice>?>(null) {
         value = withContext(Dispatchers.IO) { loadWidgetChoices(context, host) }
     }
-    val choices = loaded.orEmpty()
+    val choices = if (showWidgets) loaded.orEmpty() else emptyList()
     if (loaded?.isEmpty() == true) {
         Text(stringResource(R.string.no_widgets), modifier.padding(contentPadding).padding(vertical = 16.dp))
         return
