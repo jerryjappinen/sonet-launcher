@@ -9,6 +9,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.derivedStateOf
@@ -219,6 +221,42 @@ fun TrashDialog(
     }
 }
 
+/**
+ * Why Sonet asks for access to notifications, before Android's settings open to give it: those
+ * only say what any app with access could do. Google Play expects this too.
+ */
+@Composable
+fun NotificationAccessDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
+    BasicAlertDialog(onDismissRequest = onDismiss) {
+        Surface(shape = AlertDialogDefaults.shape, color = MaterialTheme.colorScheme.popupContainer) {
+            Column(Modifier.padding(top = 24.dp, bottom = 12.dp)) {
+                // Scrolls if it's too tall, with very large text, so the choices stay in reach.
+                Column(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.notification_access_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = AlertDialogDefaults.titleContentColor,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(
+                        stringResource(R.string.notification_access_reason),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = AlertDialogDefaults.textContentColor,
+                    )
+                }
+                DialogOption(R.string.notification_access_continue, onContinue)
+                DialogOption(R.string.notification_access_not_now, onDismiss)
+            }
+        }
+    }
+}
+
 /** One of the choices in a dialog, across its whole width. */
 @Composable
 private fun DialogOption(label: Int, onClick: () -> Unit) {
@@ -341,8 +379,8 @@ fun LauncherPreferencesSheet(
                         checked = strongOverlay,
                         onCheckedChange = onStrongOverlayChange,
                     )
-                    // Turning it on opens Android's settings first if Sonet has no access to
-                    // notifications; it shows as on once it has.
+                    // If Sonet has no access to notifications, turning it on explains why it's
+                    // needed, then opens Android's settings; it shows as on once it has access.
                     PillToggle(
                         label = stringResource(R.string.notification_dots),
                         checked = notificationDots,
