@@ -261,6 +261,7 @@ fun LauncherPreferencesSheet(
     onPickWidget: (AppWidgetProviderInfo) -> Unit,
     // Null when no apps are hidden: then there's no Hidden apps pill.
     onShowHiddenApps: (() -> Unit)?,
+    onOpenPrivacyPolicy: () -> Unit,
     onDismiss: () -> Unit,
     // Opens fully straight away.
     startExpanded: Boolean = false,
@@ -352,11 +353,17 @@ fun LauncherPreferencesSheet(
                     PillButton(stringResource(R.string.change_wallpaper), onClick = onChangeWallpaper)
                     PillButton(stringResource(R.string.change_font_size), onClick = onChangeFontSize)
                 }
-                // The hidden apps, without a background: always on a line of its own below the others, however those wrap.
-                onShowHiddenApps?.let { show ->
-                    Box(Modifier.fillMaxWidth().padding(top = OptionGap), contentAlignment = Alignment.Center) {
+                // The hidden apps and the privacy policy, without a background: always on a line of
+                // their own below the others, however those wrap.
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(top = OptionGap),
+                    horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(OptionGap),
+                ) {
+                    onShowHiddenApps?.let { show ->
                         PillButton(stringResource(R.string.hidden_apps), plain = true) { closeThen(show) }
                     }
+                    PillButton(stringResource(R.string.privacy_policy), plain = true, onClick = onOpenPrivacyPolicy)
                 }
             }
             if (optionsShown < 1f) {

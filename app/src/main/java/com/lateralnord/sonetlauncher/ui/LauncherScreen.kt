@@ -139,6 +139,7 @@ import com.lateralnord.sonetlauncher.system.launchApp
 import com.lateralnord.sonetlauncher.system.openAppInfo
 import com.lateralnord.sonetlauncher.system.openFontSizeSettings
 import com.lateralnord.sonetlauncher.system.openNotificationAccessSettings
+import com.lateralnord.sonetlauncher.system.openPrivacyPolicy
 import com.lateralnord.sonetlauncher.system.openWallpaperSettings
 import com.lateralnord.sonetlauncher.system.uninstallApp
 import kotlinx.coroutines.flow.Flow
@@ -1182,6 +1183,7 @@ fun LauncherScreen(
             onShowHiddenApps = if (sections.hidden.isEmpty()) null else {
                 { sheetWidgetSlot = null; folderAnchorY = null; openFolder = HIDDEN_APPS }
             },
+            onOpenPrivacyPolicy = { openPrivacyPolicy(context) },
             onDismiss = { sheetWidgetSlot = null },
         )
         }
