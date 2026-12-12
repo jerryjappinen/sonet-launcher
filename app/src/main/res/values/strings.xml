@@ -26,6 +26,11 @@
     <string name="status_bar">Status bar</string>
     <string name="colored_icons">Color icons</string>
     <string name="notification_dots">Notifications</string>
+    <!-- Shown before Android's settings open, where the user gives Sonet notification access. -->
+    <string name="notification_access_title">Notification dots</string>
+    <string name="notification_access_reason">To see notification dots, grant Sonet Launcher the notification access permission. No notification content will leave your device.</string>
+    <string name="notification_access_continue">Continue</string>
+    <string name="notification_access_not_now">Not now</string>
     <string name="change_wallpaper">Wallpaper</string>
     <string name="change_font_size">Font size</string>
     <string name="hide_app">Hide app</string>

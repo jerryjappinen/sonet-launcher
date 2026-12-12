@@ -311,6 +311,8 @@ fun LauncherScreen(
     var folderAnchorY by rememberSaveable { mutableStateOf<Float?>(null) }
     // The app just dropped on the trash, while its dialog is open.
     var trashedApp by remember { mutableStateOf<AppEntry?>(null) }
+    // Explaining why notification dots need access to notifications.
+    var askingNotificationAccess by rememberSaveable { mutableStateOf(false) }
     // An app is being dragged inside the open folder; outside it, [drag] takes over.
     var draggingInFolder by remember { mutableStateOf(false) }
     // The folder just made by dropping an app on another, until it's open and being named.
@@ -396,6 +398,7 @@ fun LauncherScreen(
     fun resetToTop() {
         openFolder = null
         trashedApp = null
+        askingNotificationAccess = false
         newFolder = null
         sheetWidgetSlot = null
         resizingWidget = null
@@ -1018,7 +1021,7 @@ fun LauncherScreen(
                 showLowBattery = hideStatusBar && batteryLow,
                 covered = openFolder != null || dragging,
                 // These take the focus too, but leave the top of the screen as it is.
-                ownPopupOpen = trashedApp != null,
+                ownPopupOpen = trashedApp != null || askingNotificationAccess,
                 style = wallpaperStyle,
                 darkText = contrast.darkText,
                 statusBarHeight = statusBarPadding.calculateTopPadding(),
@@ -1173,8 +1176,8 @@ fun LauncherScreen(
             onColoredIconsChange = actions::setColoredIcons,
             notificationDots = notificationDots,
             onNotificationDotsChange = { on ->
-                actions.setNotificationDots(on)
-                if (on && !NotificationDots.hasAccess(context)) openNotificationAccessSettings(context)
+                if (on && !NotificationDots.hasAccess(context)) askingNotificationAccess = true
+                else actions.setNotificationDots(on)
             },
             onChangeWallpaper = { openWallpaperSettings(context) },
             onChangeFontSize = { openFontSizeSettings(context) },
@@ -1187,6 +1190,17 @@ fun LauncherScreen(
             onDismiss = { sheetWidgetSlot = null },
         )
         }
+    }
+
+    if (askingNotificationAccess) {
+        NotificationAccessDialog(
+            onContinue = {
+                askingNotificationAccess = false
+                actions.setNotificationDots(true)
+                openNotificationAccessSettings(context)
+            },
+            onDismiss = { askingNotificationAccess = false },
+        )
     }
 
     trashedApp?.let { app ->
