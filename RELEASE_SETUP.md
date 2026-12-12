@@ -28,8 +28,8 @@ uninstalling first. The same key will be used for Google Play later (part 2), so
 installs from GitHub and from Google Play can update each other.
 
 ```bash
-keytool -genkeypair -v -keystore sonet-release.jks -storetype PKCS12 \
-  -alias sonet -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -v -keystore sonet-launcher-release.jks -storetype PKCS12 \
+  -alias sonet-launcher -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 Keep the file outside the repository. `.gitignore` also ignores `*.jks` files, in case one
@@ -48,9 +48,9 @@ Add these **environment secrets**:
 
 | Secret | Value |
 | --- | --- |
-| `SONET_KEYSTORE_BASE64` | The key file, base64-encoded: `base64 -i sonet-release.jks \| pbcopy` |
+| `SONET_KEYSTORE_BASE64` | The key file, base64-encoded: `base64 -i sonet-launcher-release.jks \| pbcopy` |
 | `SONET_KEYSTORE_PASSWORD` | The keystore password |
-| `SONET_KEY_ALIAS` | `sonet` (the `-alias` above) |
+| `SONET_KEY_ALIAS` | `sonet-launcher` (the `-alias` above) |
 | `SONET_KEY_PASSWORD` | The key password (the same as the keystore password for PKCS12) |
 
 ### 3. Protect `main`, releases and pull requests
@@ -139,7 +139,7 @@ working: their version codes are lower, so later releases still count as updates
 
 1. In the [Play Console](https://play.google.com/console), create the app.
 2. Under **Test and release → App integrity**, choose to use your own key, and upload the
-   release key from step 1 (`sonet-release.jks`) as the **app signing key**. Google Play then
+   release key from step 1 (`sonet-launcher-release.jks`) as the **app signing key**. Google Play then
    signs installs with the same key as the GitHub APKs, so people can switch between the two
    without uninstalling. (If Google generates a key instead, installs from GitHub and from
    Google Play can't update each other.)
