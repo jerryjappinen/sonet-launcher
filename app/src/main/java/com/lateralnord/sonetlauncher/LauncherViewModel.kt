@@ -3,7 +3,6 @@ package com.lateralnord.sonetlauncher
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.cleanFolderName
 import com.lateralnord.sonetlauncher.data.AppEntry
 import com.lateralnord.sonetlauncher.data.AppListStyle
@@ -96,7 +95,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         notificationAccess.value = NotificationDots.hasAccess(getApplication())
     }
 
-    // Reloaded when apps change, and when "Coloured icons" is switched (to draw those icons).
+    // Reloaded when apps change, and when "Color icons" is switched (to draw those icons).
     private val apps: StateFlow<InstalledApps?> = combine(repository.changes(), preferencesStore.coloredIcons) { _, colored -> colored }
         .conflate()
         .map { repository.loadApps(coloredIcons = it) }
@@ -303,7 +302,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         widgetStore.save(if (slot == WidgetSlot.BOTTOM) all + widget else listOf(widget) + all)
     }
 
-    /** A widget whose add was cancelled, or that's being removed: the system can forget it. */
+    /** A widget whose add was canceled, or that's being removed: the system can forget it. */
     fun discardWidget(id: Int) = widgetHost.host.deleteAppWidgetId(id)
 
     override fun saveWidgets(widgets: List<PlacedWidget>) = widgetStore.save(widgets)

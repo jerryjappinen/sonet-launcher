@@ -15,7 +15,7 @@ enum class AppListStyle {
     LeftWithIcons,
     /** Left-aligned, names only. */
     Left,
-    /** Centred names only. */
+    /** Centered names only. */
     Centered,
 }
 
@@ -53,7 +53,7 @@ class LauncherPreferencesStore(context: Context) {
         _hideStatusBar.value = hide
     }
 
-    /** Whether app icons are drawn in their own colours ("Left with icons" only), not as glyphs. */
+    /** Whether app icons are drawn in their own colors ("Left with icons" only), not as glyphs. */
     private val _coloredIcons = MutableStateFlow(prefs.getBoolean(KEY_COLORED_ICONS, false))
     val coloredIcons: StateFlow<Boolean> = _coloredIcons.asStateFlow()
 

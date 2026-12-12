@@ -1,5 +1,6 @@
 package com.lateralnord.sonetlauncher.data
 
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toDrawable
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -19,13 +20,13 @@ import kotlin.math.max
  * and it's tinted to match the text when drawn.
  * 1. The app's monochrome layer (Android 13 "themed icon"), as is.
  * 2. Otherwise the foreground layer of its adaptive icon, flattened into a silhouette. Parts
- *    of it in the background's colour (meant to look like holes, like a camera's lens) become
- *    holes, and soft grey shadows are left out.
+ *    of it in the background's color (meant to look like holes, like a camera's lens) become
+ *    holes, and soft gray shadows are left out.
  * 3. Otherwise (old, single-image icons) the icon with its dominant background color
  *    knocked out, so what's left is the logo's outline and details.
  * Each glyph is then trimmed and scaled to the same size.
  *
- * [renderColored] draws the whole icon in its own colours instead, in the system's icon shape.
+ * [renderColored] draws the whole icon in its own colors instead, in the system's icon shape.
  */
 object IconRenderer {
     // Apps draw their glyphs at very different sizes within the icon, so each one is trimmed
@@ -36,8 +37,8 @@ object IconRenderer {
     private const val LEGACY_INSET = 0.19f
     private const val ALPHA_THRESHOLD = 48 // drops faint shadows
     private const val BACKGROUND_TOLERANCE = 96f // color distance at which a pixel is fully "logo"
-    // Foreground pixels this close to a plain background's colour are holes, fading in over
-    // the next HOLE_FADE (colour distance, per channel).
+    // Foreground pixels this close to a plain background's color are holes, fading in over
+    // the next HOLE_FADE (color distance, per channel).
     private const val HOLE_TOLERANCE = 24
     private const val HOLE_FADE = 32f
     // A hole is round (a lens) when its width/height and its area/bounding ellipse fall in this
@@ -46,10 +47,10 @@ object IconRenderer {
     private val LENS_ROUND_RANGE = 0.85f..1.18f
     private const val LENS_MIN_SHARE = 0.002f
     private const val LENS_DOT_SHARE = 0.64f
-    // A background is one plain colour when this share of it is within SOLID_TOLERANCE of it.
+    // A background is one plain color when this share of it is within SOLID_TOLERANCE of it.
     private const val SOLID_SHARE = 0.9f
     private const val SOLID_TOLERANCE = 12
-    // Shadows: grey, darker than this in every channel, and less opaque than this.
+    // Shadows: gray, darker than this in every channel, and less opaque than this.
     private const val SHADOW_MAX_ALPHA = 128
     private const val SHADOW_MAX_CHANNEL = 200
     // ...and its channels within this of each other.
@@ -67,7 +68,7 @@ object IconRenderer {
     }
 
     /**
-     * The whole icon in its own colours, as the system draws it: an adaptive icon's background
+     * The whole icon in its own colors, as the system draws it: an adaptive icon's background
      * and foreground, cut to the system's icon shape ([AdaptiveIconDrawable.getIconMask], which
      * follows the device's icon shape setting where it has one). Old, single-image icons go
      * on a white background in that shape, as the Pixel launcher shows them.
@@ -98,7 +99,7 @@ object IconRenderer {
         return Bitmap.createBitmap(layer, inset, inset, layer.width - 2 * inset, layer.height - 2 * inset)
     }
 
-    /** The most common opaque colour in [source] (in coarse buckets), or null if none. */
+    /** The most common opaque color in [source] (in coarse buckets), or null if none. */
     private fun dominantColor(source: Bitmap): Int? {
         val w = source.width
         val pixels = IntArray(w * source.height).also { source.getPixels(it, 0, w, 0, 0, w, source.height) }
@@ -108,13 +109,13 @@ object IconRenderer {
         }
         val bucket = counts.indices.maxBy { counts[it] }
         if (counts[bucket] == 0) return null
-        // The bucket's colour, from the middle of its range.
+        // The bucket's color, from the middle of its range.
         return (0xFF shl 24) or (bucket and 0xF00 shl 12) or (bucket and 0xF0 shl 8) or (bucket and 0xF shl 4) or 0x080808
     }
 
     /** Draws a whole adaptive icon layer into a [size]-square bitmap. */
     private fun drawLayer(layer: Drawable, size: Int): Bitmap {
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(size, size)
         layer.setBounds(0, 0, size, size)
         layer.draw(Canvas(bitmap))
         return bitmap
@@ -134,7 +135,7 @@ object IconRenderer {
                 if (y > bottom) bottom = y
             }
         }
-        val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        val out = createBitmap(px, px)
         if (right < 0) return out // nothing visible
         val glyph = Rect(left, top, right + 1, bottom + 1)
         val scale = px * GLYPH_FILL / max(glyph.width(), glyph.height())
@@ -146,9 +147,9 @@ object IconRenderer {
     }
 
     /**
-     * An adaptive icon's [foreground] as a glyph: its visible pixels, except soft grey shadows
-     * and, if the icon has a plain [background] colour, the parts in that colour (which look
-     * like holes on the real icon), fading in with colour distance so their edges stay smooth.
+     * An adaptive icon's [foreground] as a glyph: its visible pixels, except soft gray shadows
+     * and, if the icon has a plain [background] color, the parts in that color (which look
+     * like holes on the real icon), fading in with color distance so their edges stay smooth.
      * Round holes get a dot inside, so a camera's lens reads as a lens.
      */
     private fun foregroundGlyph(foreground: Bitmap, background: Int?): Bitmap {
@@ -206,7 +207,7 @@ object IconRenderer {
             val aspect = holeW.toFloat() / holeH
             val roundness = size / (Math.PI.toFloat() * holeW * holeH / 4)
             if (aspect !in LENS_ROUND_RANGE || roundness !in LENS_ROUND_RANGE) continue
-            // A soft-edged dot at the hole's centre.
+            // A soft-edged dot at the hole's center.
             val cx = sumX.toFloat() / size
             val cy = sumY.toFloat() / size
             val radius = (holeW + holeH) / 4f * LENS_DOT_SHARE
@@ -221,7 +222,7 @@ object IconRenderer {
         return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888)
     }
 
-    /** A see-through grey: a drop shadow (as in older, "long shadow" icons), not part of the logo. */
+    /** A see-through gray: a drop shadow (as in older, "long shadow" icons), not part of the logo. */
     private fun isShadow(color: Int): Boolean {
         val r = color shr 16 and 0xFF
         val g = color shr 8 and 0xFF
@@ -230,14 +231,14 @@ object IconRenderer {
             maxOf(r, g, b) < SHADOW_MAX_CHANNEL && maxOf(r, g, b) - minOf(r, g, b) <= SHADOW_MAX_SPREAD
     }
 
-    /** The largest difference between [a] and [b] in any one colour channel. */
+    /** The largest difference between [a] and [b] in any one color channel. */
     private fun channelDistance(a: Int, b: Int): Int = maxOf(
         abs((a shr 16 and 0xFF) - (b shr 16 and 0xFF)),
         abs((a shr 8 and 0xFF) - (b shr 8 and 0xFF)),
         abs((a and 0xFF) - (b and 0xFF)),
     )
 
-    /** [layer]'s colour if it's (nearly) all one colour, like most icon backgrounds; else null. */
+    /** [layer]'s color if it's (nearly) all one color, like most icon backgrounds; else null. */
     private fun solidColor(layer: Bitmap): Int? {
         val shown = viewport(layer)
         val w = shown.width

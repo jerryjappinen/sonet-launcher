@@ -2,7 +2,7 @@
 <!--
   Sonet app icon, foreground layer: the two-tone diamond mark.
   Drawn in the mark's own 64-unit design grid and placed on the 108dp adaptive-icon canvas
-  (x1.125, centred), so it fills about two thirds of the visible icon and stays well inside
+  (x1.125, centered), so it fills about two thirds of the visible icon and stays well inside
   the 66dp safe zone that every launcher mask (circle, squircle, teardrop) keeps.
   The shading is a light overlay: a darker rim on the upper face, a shadow where the faces
   meet, and a soft shadow on the lower face.

@@ -1,6 +1,5 @@
 package com.lateralnord.sonetlauncher
 
-import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
@@ -44,14 +43,14 @@ class MainActivity : ComponentActivity() {
 
     /** The system's "Allow Sonet to create widgets?" dialog, when Sonet can't bind on its own. */
     private val bindWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) configureOrPlaceWidget() else cancelPendingWidget()
+        if (result.resultCode == RESULT_OK) configureOrPlaceWidget() else cancelPendingWidget()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pendingWidgetId = savedInstanceState?.getInt(PENDING_WIDGET, pendingWidgetId) ?: pendingWidgetId
         pendingWidgetSlot = savedInstanceState?.getString(PENDING_WIDGET_SLOT) ?: pendingWidgetSlot
-        // Transparent bars. Their icon colours follow the home screen's text (the wallpaper),
+        // Transparent bars. Their icon colors follow the home screen's text (the wallpaper),
         // not the system light/dark setting: see rememberWallpaperContrast.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
@@ -140,7 +139,7 @@ class MainActivity : ComponentActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_CONFIGURE_WIDGET) return
-        if (resultCode == Activity.RESULT_OK) placePendingWidget() else cancelPendingWidget()
+        if (resultCode == RESULT_OK) placePendingWidget() else cancelPendingWidget()
     }
 
     private fun placePendingWidget() {

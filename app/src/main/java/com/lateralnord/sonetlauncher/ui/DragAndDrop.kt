@@ -183,15 +183,15 @@ fun Modifier.dropTarget(
 }
 
 /**
- * Long press without a drag. [onLongPress] fires as soon as the press is recognised, and [onEnd]
- * when the finger lifts or the gesture is cancelled.
+ * Long press without a drag. [onLongPress] fires as soon as the press is recognized, and [onEnd]
+ * when the finger lifts or the gesture is canceled.
  */
 @Composable
 fun Modifier.longPress(key: Any, onLongPress: () -> Unit, onEnd: () -> Unit): Modifier =
     longPressDrag(key, onLongPress = { onLongPress() }, onDrag = {}, onRelease = onEnd, onCancel = onEnd)
 
 /**
- * Long press then (optionally) drag. [onLongPress] fires when the press is recognised and
+ * Long press then (optionally) drag. [onLongPress] fires when the press is recognized and
  * [onDrag] for each move, both with root coordinates; [onRelease] or [onCancel] ends it.
  * All events after the long press are consumed, so a plain tap handler on the same row
  * (placed *before* this modifier) doesn't fire on release. A touch the system cancels ends in
@@ -257,7 +257,7 @@ fun Modifier.occupies(areas: OccupiedAreas, key: Any): Modifier {
 
 /**
  * Long press on empty space: anywhere not inside [areas]. Scrolling cancels it. As with
- * [longPress], [onLongPress] fires as soon as the press is recognised, with the position (in
+ * [longPress], [onLongPress] fires as soon as the press is recognized, with the position (in
  * root coordinates) where it happened, and [onEnd] when the finger lifts.
  */
 @Composable

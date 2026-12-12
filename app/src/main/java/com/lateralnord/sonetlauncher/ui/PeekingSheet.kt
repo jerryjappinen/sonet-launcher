@@ -28,8 +28,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -100,7 +98,6 @@ interface PeekingSheetScope {
  * [onOpenness] follows how far it's open: from 0 (hidden) to 1 (where it first opens to, or
  * further), also while it's dragged.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeekingSheet(
     onDismiss: () -> Unit,
@@ -250,7 +247,7 @@ fun PeekingSheet(
         ) {
             Column(Modifier.verticalScroll(scrollState)) {
                 sheetScope.content()
-                // Behind the navigation bar, the sheet's colour carries on.
+                // Behind the navigation bar, the sheet's color carries on.
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
         }

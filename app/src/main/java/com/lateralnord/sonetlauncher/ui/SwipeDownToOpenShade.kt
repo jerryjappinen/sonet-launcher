@@ -30,7 +30,7 @@ class SwipeDownToOpenShade(
         if (source != NestedScrollSource.UserInput) return Offset.Zero
         // The open shade takes over the touch, so the list may never see this gesture end.
         // Treat input arriving well after the shade opened as a new gesture.
-        if (firedAt != 0L && SystemClock.uptimeMillis() - firedAt > NewGestureAfterMs) reset()
+        if (firedAt != 0L && SystemClock.uptimeMillis() - firedAt > NEW_GESTURE_AFTER_MS) reset()
         if (!gestureActive) {
             gestureActive = true
             startedAtTop = !listState.canScrollBackward
@@ -66,6 +66,6 @@ class SwipeDownToOpenShade(
     }
 
     private companion object {
-        const val NewGestureAfterMs = 500L
+        const val NEW_GESTURE_AFTER_MS = 500L
     }
 }

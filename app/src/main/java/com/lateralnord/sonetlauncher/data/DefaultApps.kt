@@ -1,6 +1,6 @@
 package com.lateralnord.sonetlauncher.data
 
-/** Out-of-the-box organisation. Users can change all of it by dragging. */
+/** Out-of-the-box organization. Users can change all of it by dragging. */
 object DefaultApps {
     /**
      * Hidden the first time the launcher runs: reached in other ways (Settings from the

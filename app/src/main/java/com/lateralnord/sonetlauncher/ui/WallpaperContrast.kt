@@ -34,7 +34,7 @@ import androidx.core.view.WindowCompat
 data class WallpaperContrast(
     val darkText: Boolean,
     val text: Color,
-    /** Text buttons: a much more colourful accent tone than [text], but still readable. */
+    /** Text buttons: a much more colorful accent tone than [text], but still readable. */
     val accent: Color,
     /** Notification dots: the palette's contrasting (tertiary) accent, so they stand out from the text. */
     val dot: Color,
@@ -50,7 +50,7 @@ data class WallpaperContrast(
 /**
  * Text and icons use the system's Material You accent palette, at its strongest tones for
  * contrast with the wallpaper: the deepest accent tone on light wallpapers, the palest one on
- * dark or coloured wallpapers. The round buttons and folders use the same.
+ * dark or colored wallpapers. The round buttons and folders use the same.
  *
  * The overlay is tinted with the same palette rather than plain black or white, like the
  * notification shade's (which, measured on a Pixel, is close to the deepest accent tone, but
@@ -65,7 +65,7 @@ private fun contrastFor(context: Context, darkText: Boolean): WallpaperContrast 
             text = text,
             accent = color(android.R.color.system_accent1_600).saturated(AccentSaturation),
             dot = color(android.R.color.system_accent3_600).asDot(),
-            // The lightest accent tone, a little more colourful (it's nearly white) and more
+            // The lightest accent tone, a little more colorful (it's nearly white) and more
             // opaque than before, to match the dark overlay's strength.
             scrim = color(android.R.color.system_accent1_50).saturated(LightScrimSaturation).copy(alpha = LightScrimAlpha),
             textShadow = color(android.R.color.system_accent1_50).copy(alpha = 0.7f),
@@ -77,8 +77,8 @@ private fun contrastFor(context: Context, darkText: Boolean): WallpaperContrast 
             text = text,
             accent = color(android.R.color.system_accent1_200).saturated(AccentSaturation),
             dot = color(android.R.color.system_accent3_200).asDot(),
-            // The deepest accent tone, made much more colourful for a clear tint (and a touch
-            // brighter, since a colour that dark can't show much), with more opacity to keep
+            // The deepest accent tone, made much more colorful for a clear tint (and a touch
+            // brighter, since a color that dark can't show much), with more opacity to keep
             // the overlay as dark overall.
             scrim = color(android.R.color.system_accent1_900)
                 .saturated(DarkScrimSaturation, brightness = DarkScrimBrightness)
@@ -122,9 +122,9 @@ fun rememberWallpaperContrast(): WallpaperContrast {
 }
 
 /**
- * Whether dark text suits the wallpaper: if Android says so, or if all its main colours are
+ * Whether dark text suits the wallpaper: if Android says so, or if all its main colors are
  * light anyway. Android's own hint is cautious (it judges the whole image, and a few dark areas
- * are enough to withhold it), so it misses many light wallpapers, even some plain light colours.
+ * are enough to withhold it), so it misses many light wallpapers, even some plain light colors.
  */
 private fun WallpaperColors?.supportsDarkText(): Boolean {
     if (this == null) return false
@@ -134,10 +134,10 @@ private fun WallpaperColors?.supportsDarkText(): Boolean {
 }
 
 /**
- * How light (relative luminance, 0 to 1) each of a wallpaper's main colours must be for dark
- * text. Well above where dark and light text contrast equally (about 0.18), since a main colour
+ * How light (relative luminance, 0 to 1) each of a wallpaper's main colors must be for dark
+ * text. Well above where dark and light text contrast equally (about 0.18), since a main color
  * is only an average: a vivid mid-tone (a bright green is about 0.43) can still have dark areas
- * where light text reads better, but a pale colour like beige (about 0.66) has hardly any.
+ * where light text reads better, but a pale color like beige (about 0.66) has hardly any.
  */
 private const val LightColorLuminance = 0.55f
 
@@ -145,7 +145,7 @@ private const val LightColorLuminance = 0.55f
  * The "Shadow" tint: strongest in the middle and fading smoothly to nothing at every
  * edge of the screen. The wallpaper is drawn by the system behind Sonet's window, so when the
  * system scales the home screen in and out (unlocking, switching apps) the wallpaper stays put
- * while this tint shrinks with the window: with no colour at its edges, it shows no edge.
+ * while this tint shrinks with the window: with no color at its edges, it shows no edge.
  */
 @Composable
 fun WallpaperScrim(color: Color, centered: Boolean, modifier: Modifier = Modifier) {
@@ -173,7 +173,7 @@ fun WallpaperScrim(color: Color, centered: Boolean, modifier: Modifier = Modifie
 // Left-aligned lists: a short fade on the left, so the tint still reaches the icons and names
 // there, and a long, gentle one to the right, where there's little but the ends of the names.
 /**
- * How much more colourful and brighter the dark overlay is than the deepest accent tone, and
+ * How much more colorful and brighter the dark overlay is than the deepest accent tone, and
  * how opaque.
  */
 private const val DarkScrimSaturation = 3f
@@ -183,12 +183,12 @@ private const val DarkScrimAlpha = 0.72f
 /** The palette's accent tones alone are too pale to stand out from the text. */
 private const val AccentSaturation = 1.7f
 
-/** How much more colourful the light overlay is than the lightest accent tone, and how opaque. */
+/** How much more colorful the light overlay is than the lightest accent tone, and how opaque. */
 private const val LightScrimSaturation = 2f
 private const val LightScrimAlpha = 0.72f
 
 /**
- * This colour with its saturation multiplied by [factor] and its brightness by [brightness]
+ * This color with its saturation multiplied by [factor] and its brightness by [brightness]
  * (each up to full), keeping its hue.
  */
 private fun Color.saturated(factor: Float, brightness: Float = 1f): Color {
@@ -199,7 +199,7 @@ private fun Color.saturated(factor: Float, brightness: Float = 1f): Color {
     return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
-/** A tertiary accent tone as a notification dot: more colourful, as the palette's are muted. */
+/** A tertiary accent tone as a notification dot: more colorful, as the palette's are muted. */
 internal fun Color.asDot(): Color = saturated(DotSaturation, DotBrightness)
 
 private const val DotSaturation = 1.8f
@@ -207,7 +207,7 @@ private const val DotBrightness = 1.1f
 
 private const val ScrimFadeLeft = 0.22f
 private const val ScrimFadeRight = 0.55f
-// Centred lists: the same on both sides, gentle, as the names sit in the middle.
+// Centered lists: the same on both sides, gentle, as the names sit in the middle.
 private const val ScrimFadeCentered = 0.38f
 // Vertically it fades over almost half the height from each end: a gentle rise to the middle
 // rather than a band, since the screen is tall.
@@ -230,7 +230,7 @@ private fun edgeFadeStops(color: Color, start: Float, end: Float): Array<Pair<Fl
 }
 
 /**
- * A soft round patch of the overlay's tint, [radius] from the centre of what it's on, fading
+ * A soft round patch of the overlay's tint, [radius] from the center of what it's on, fading
  * out smoothly so it has no edge. Drawn outside the element's own bounds; nothing if [color] is
  * clear.
  */
