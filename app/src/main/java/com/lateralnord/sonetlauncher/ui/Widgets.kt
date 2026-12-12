@@ -11,20 +11,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -53,9 +50,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -218,9 +215,9 @@ object WidgetBoundsKeys {
     fun divider(id: String) = "divider:$id"
 
     /** The item right after [slot]'s widgets. */
-    fun slotEnd(slot: String): String = when {
-        slot == WidgetSlot.TOP -> START_GAP
-        slot == WidgetSlot.BOTTOM -> LIST_END
+    fun slotEnd(slot: String): String = when (slot) {
+        WidgetSlot.TOP -> START_GAP
+        WidgetSlot.BOTTOM -> LIST_END
         else -> divider(slot.removePrefix(WidgetSlot.beforeDivider("")))
     }
 }
@@ -256,7 +253,7 @@ fun WidgetRow(
     host: WidgetHost,
     onLongPress: (x: Float, y: Float) -> Unit,
     onLongPressMove: (x: Float, y: Float) -> Unit,
-    onLongPressEnd: (cancelled: Boolean) -> Unit,
+    onLongPressEnd: (canceled: Boolean) -> Unit,
     pressed: Boolean,
     // While dragged: how far to draw the widget from its place, following the finger.
     dragOffset: () -> Float,
@@ -385,7 +382,7 @@ private val RemoveButtonSize = 28.dp
 /** A round X button on the resize frame: removes the widget. */
 @Composable
 private fun RemoveButton(color: Color, onClick: () -> Unit, modifier: Modifier) {
-    // The X is cut out of the circle in the colour behind the frame's text: dark on light text.
+    // The X is cut out of the circle in the color behind the frame's text: dark on light text.
     val cross = if (color.luminance() > 0.5f) Color.Black else Color.White
     val removeLabel = stringResource(R.string.remove_widget)
     Box(
@@ -590,7 +587,7 @@ fun WidgetShelf(
 }
 
 /**
- * One widget in the shelf: its preview, centred in a cell. Previews are laid out at the
+ * One widget in the shelf: its preview, centered in a cell. Previews are laid out at the
  * size the widget will have when added, then scaled down to fit the cell, so they look like
  * the real thing in miniature. The cell is empty (but can be picked) until the preview has
  * loaded, in the background; then it fades in.
@@ -607,7 +604,7 @@ private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, onClick: (
     val corner = dimensionResource(android.R.dimen.system_app_widget_background_radius)
     val height = defaultWidgetHeight(info)
     // Widgets on the home screen get the screen's width, less its side margins, at most.
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp - WidgetHorizontalPadding * 2
+    val screenWidth = LocalWindowInfo.current.containerDpSize.width - WidgetHorizontalPadding * 2
     BoxWithConstraints(
         Modifier
             .size(ShelfCellWidth, ShelfCellHeight)

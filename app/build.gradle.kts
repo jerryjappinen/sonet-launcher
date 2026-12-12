@@ -50,7 +50,7 @@ android {
     buildTypes {
         release {
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
-            // Shrink and optimise the whole app with R8. (Limiting it to the libraries with
+            // Shrink and optimize the whole app with R8. (Limiting it to the libraries with
             // packageScope renamed Kotlin classes that the app's code extends, and the release
             // build crashed on start.)
             optimization {

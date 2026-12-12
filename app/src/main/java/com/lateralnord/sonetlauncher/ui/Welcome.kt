@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.AppListStyle
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * A new user's first look at the home screen: its parts fade in one by one, each a little
@@ -170,4 +171,4 @@ private val WelcomeButtonsSpace = 84.dp
 private const val WelcomeFadeMillis = 400
 private const val GreetingFadeOutMillis = 1000
 /** How long the greeting stays, with its fade-in. */
-const val GreetingMillis = 4500L
+val GreetingTime = 4.5.seconds

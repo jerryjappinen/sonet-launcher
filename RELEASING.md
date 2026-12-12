@@ -80,7 +80,7 @@ The APK, bundle and mapping file are also kept as the run's `release` artifact f
 - **The release failed before publishing:** fix the problem on `main` with a pull request,
   then release the next patch version.
 - **The run says a secret isn't set:** see [RELEASE_SETUP.md](RELEASE_SETUP.md).
-- **A bad release reached users:** release a fixed patch version. On GitHub you can also
+- **A bad release reached users:** release a fixed patch version. On GitHub, you can also
   delete the release (the tag stays, so the version isn't reused).
 - **Google Play:** if the GitHub release worked but the upload failed, re-run the failed job
   from the workflow run; it uses the bundle that was already built. To stop a bad release,

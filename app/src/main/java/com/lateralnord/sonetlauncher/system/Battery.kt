@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
- * Whether the battery is low, by Android's own judgement (about when it warns the user), and the
+ * Whether the battery is low, by Android's own judgment (about when it warns the user), and the
  * phone isn't plugged in. Only listens while collected.
  */
 fun batteryLow(context: Context): Flow<Boolean> = callbackFlow {

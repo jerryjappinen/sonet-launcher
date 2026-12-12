@@ -62,10 +62,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
@@ -88,7 +86,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shadow
@@ -105,7 +102,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LocalPinnableContainer
@@ -156,6 +152,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 // Space below the last row: keeps it clear of the floating buttons, and away from the bottom
 // edge when a long list is scrolled to the end.
@@ -169,7 +167,7 @@ private val SlotRevealDistance = 200.dp
 // How far below the status bar the trash is.
 private val TrashTopGap = 16.dp
 // How long a folder shows its new name while that's being saved.
-private const val SavedNameMillis = 2000L
+private val SavedNameTime = 2.seconds
 // Side margin of what's in an open folder, within its column.
 private val FolderRowPadding = 16.dp
 // How far past a folder popup's edge an app must be dragged to leave the folder.
@@ -199,7 +197,7 @@ private const val FolderFadeInMillis = 200
 
 /**
  * A part of the home screen (its list, or one round button) while a folder is open over it
- * ([folderShown]): scaled down towards its own centre by up to [shrink], blurred and faded by
+ * ([folderShown]): scaled down towards its own center by up to [shrink], blurred and faded by
  * [fade] (0 to 1) to a faint trace of itself, and hidden from screen readers.
  */
 private fun Modifier.homeContent(folderShown: Boolean, fade: Float, shrink: Float = 0.08f): Modifier = this
@@ -226,9 +224,9 @@ private const val WELCOME_KEY = "welcome"
 /** List items that are part of the entrance, by the start of their keys. */
 private val EntranceRowPrefixes = listOf("app:", "group:", "widget:")
 /** How long the app list must stay the same before the entrance starts. */
-private const val EntranceSettleMillis = 300L
+private val EntranceSettleTime = 300.milliseconds
 
-/** [openFolder] value for the list of hidden apps; group ids are UUIDs, so it can't clash. */
+/** `openFolder` value for the list of hidden apps; group ids are UUIDs, so it can't clash. */
 private const val HIDDEN_APPS = "hidden-apps"
 
 /** Everything the home screen can change. Implemented by the ViewModel. */
@@ -260,7 +258,7 @@ interface LauncherActions {
     fun removeWidget(id: Int)
 }
 
-@OptIn(ExperimentalLayoutApi::class, FlowPreview::class)
+@OptIn(FlowPreview::class)
 @Composable
 fun LauncherScreen(
     sections: AppSections,
@@ -270,7 +268,7 @@ fun LauncherScreen(
     strongOverlay: Boolean,
     // Chosen in Launcher preferences: no status bar on the home screen (the activity hides it).
     hideStatusBar: Boolean,
-    // Chosen in Launcher preferences: app icons in their own colours ("Left with icons" only).
+    // Chosen in Launcher preferences: app icons in their own colors ("Left with icons" only).
     coloredIcons: Boolean,
     // Chosen in Launcher preferences: a dot on apps with notifications, and those apps.
     notificationDots: Boolean,
@@ -330,7 +328,7 @@ fun LauncherScreen(
     val sheetShrink = remember { Animatable(0f) }
     LaunchedEffect(sheetShrink) {
         snapshotFlow { sheetOpenness }.collect { openness ->
-            launch { sheetShrink.animateTo(openness, spring(stiffness = Spring.StiffnessMedium)) }
+            this@LaunchedEffect.launch { sheetShrink.animateTo(openness, spring(stiffness = Spring.StiffnessMedium)) }
         }
     }
     // Whether the sheet opens fully straight away, rather than part way.
@@ -373,7 +371,7 @@ fun LauncherScreen(
     val shownWidgets = widgets.mapNotNull { w -> widgetHost.info(w.id)?.let { w to it } }
     // A widget just added goes at the very top: scroll there so it's in view. (Otherwise the
     // list keeps the rows that were showing in place, and the new widget lands above them.)
-    var knownWidgets by remember { mutableStateOf(widgets.mapTo(HashSet()) { it.id }) }
+    var knownWidgets by remember { mutableStateOf<Set<Int>>(widgets.mapTo(HashSet()) { it.id }) }
     LaunchedEffect(widgets) {
         // A new widget at the top or bottom of the list: show it. Added above a divider, it
         // lands where the divider was, already in view.
@@ -610,7 +608,7 @@ fun LauncherScreen(
     LaunchedEffect(entrance) {
         if (entrance.finished) return@LaunchedEffect
         // Once the first-run setup has moved apps into their folders and sections, and it shows.
-        snapshotFlow { entranceReady }.debounce(EntranceSettleMillis).first { (ready, _) -> ready }
+        snapshotFlow { entranceReady }.debounce(EntranceSettleTime).first { (ready, _) -> ready }
         lifecycle.withResumed {}
         val rows = listState.layoutInfo.visibleItemsInfo.map { it.key }.filter { key ->
             key == WELCOME_KEY || EntranceRowPrefixes.any { (key as? String)?.startsWith(it) == true }
@@ -625,7 +623,7 @@ fun LauncherScreen(
     var welcomeText by remember { mutableStateOf(if (welcomed) WelcomeText.Hint else WelcomeText.None) }
     LaunchedEffect(welcomeText) {
         if (welcomeText != WelcomeText.Greeting) return@LaunchedEffect
-        delay(GreetingMillis)
+        delay(GreetingTime)
         welcomeText = WelcomeText.None
     }
 
@@ -644,7 +642,7 @@ fun LauncherScreen(
     }
     // A lambda, not ::updateWidgetDrop: references to a local function are all equal, so the state
     // would keep the first one, with the widgets there were then.
-    val currentUpdateWidgetDrop by rememberUpdatedState({ updateWidgetDrop() })
+    val currentUpdateWidgetDrop by rememberUpdatedState { updateWidgetDrop() }
     // A tick each time a dragged widget's landing place changes.
     LaunchedEffect(widgetDrop?.first) {
         if (widgetDragMoved && widgetDrop != null) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
@@ -694,7 +692,7 @@ fun LauncherScreen(
     // An app or widget is being dragged, not just held.
     val dragging = (drag.dragging != null && drag.moved) || draggingInFolder || widgetDragMoved
     // The status bar goes away while something is dragged (the system animates it), and comes
-    // back afterwards unless "Status bar" is off, keeping it hidden anyway.
+    // back afterward unless "Status bar" is off, keeping it hidden anyway.
     val view = LocalView.current
     LaunchedEffect(dragging, hideStatusBar) {
         val window = (view.context as? Activity)?.window ?: return@LaunchedEffect
@@ -792,9 +790,9 @@ fun LauncherScreen(
                                 }
                                 if (widgetDragMoved) updateWidgetDrop()
                             },
-                            onLongPressEnd = { cancelled ->
+                            onLongPressEnd = { canceled ->
                                 val drop = widgetDrop?.first
-                                if (widgetDragMoved && !cancelled && drop != null) {
+                                if (widgetDragMoved && !canceled && drop != null) {
                                     actions.saveWidgets(applyWidgetDrop(widgets, widget.id, drop, widgetSlots))
                                 }
                                 widgetDragId = null
@@ -889,8 +887,8 @@ fun LauncherScreen(
                     }
                     items(section.apps, key = { app -> "app:" + app.key }) { app ->
                         val isDragged = drag.dragging?.key == app.key
-                        // Keep the dragged row composed even if auto-scroll moves it off screen,
-                        // otherwise its gesture would be cancelled mid-drag.
+                        // Keep the dragged row composed even if auto-scroll moves it off-screen,
+                        // otherwise its gesture would be canceled mid-drag.
                         val pinnable = LocalPinnableContainer.current
                         DisposableEffect(isDragged) {
                             val handle = if (isDragged) pinnable?.pin() else null
@@ -1205,7 +1203,6 @@ fun LauncherScreen(
  * Shows the open group (or the hidden apps) as a popup; closes itself if the folder disappears
  * (e.g. emptied). An app dragged out of it goes to [onDropOut] with its group (null: hidden).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FolderPopupHost(
     sections: AppSections,
@@ -1271,7 +1268,7 @@ private fun FolderPopupHost(
     var savedName by remember(folderId, group?.group?.name) { mutableStateOf<String?>(null) }
     LaunchedEffect(savedName) {
         if (savedName == null) return@LaunchedEffect
-        delay(SavedNameMillis)
+        delay(SavedNameTime)
         savedName = null
     }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -1291,7 +1288,7 @@ private fun FolderPopupHost(
     // An empty name has to be filled in first.
     fun finishRenaming() { if (!saveName()) keyboard?.show() }
     // A lambda, as for currentUpdateWidgetDrop: otherwise it stays with the folder opened first.
-    val currentFinishRenaming by rememberUpdatedState({ finishRenaming() })
+    val currentFinishRenaming by rememberUpdatedState { finishRenaming() }
     val renaming = nameInput != null
     BackHandler(enabled = renaming) { finishRenaming() }
     // Putting the keyboard away ends it too.
@@ -1350,7 +1347,7 @@ private fun FolderPopupHost(
                 onClick = group?.let { { nameInput = TextFieldState(savedName ?: it.group.name) } },
                 input = nameInput,
                 onDone = { currentFinishRenaming() },
-                contentModifier = Modifier.occupies(occupied, "title").onGloballyPositioned { titleArea = it.boundsInRoot() },
+                modifier = Modifier.occupies(occupied, "title").onGloballyPositioned { titleArea = it.boundsInRoot() },
             )
         },
     ) { app ->
@@ -1432,8 +1429,8 @@ private fun FolderPopupHost(
 }
 
 /**
- * An app's round button over the wallpaper: a filled circle in Quick Settings' colours (flipped
- * on light wallpapers, see [darkText]) around the app's icon (in its own colours, with "Color
+ * An app's round button over the wallpaper: a filled circle in Quick Settings' colors (flipped
+ * on light wallpapers, see [darkText]) around the app's icon (in its own colors, with "Color
  * icons"). With "Shadow" on, a soft [glow] of the overlay's tint sits behind it (clear when the
  * setting is off). [gestures] (a long press to drag it) go after the tap, so a drag doesn't
  * also open the app. [highlighted] while another app is held over it; [dimmed] while it's the
@@ -1447,8 +1444,8 @@ private fun AppButton(
     glow: Color,
     highlighted: Boolean,
     dimmed: Boolean,
-    gestures: Modifier,
     modifier: Modifier = Modifier,
+    gestures: Modifier,
     // For screen readers, standing in for dragging the button (see roundButtonActions).
     accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
     onClick: () -> Unit,
@@ -1457,14 +1454,14 @@ private fun AppButton(
     val alpha by animateFloatAsState(if (dimmed) 0.4f else 1f, label = "buttonAlpha")
     val (fill, content) = roundButtonColors(darkText)
     // With "Color icons" the app's whole icon, background and all, is the button: smaller,
-    // in the system's icon shape, centred in the button's place so the slots still line up.
-    // Otherwise its glyph sits on a round button.
+    // in the system's icon shape, centered in the button's place so the slots still line up.
+    // Otherwise, its glyph sits on a round button.
     val colored = app.coloredIcon?.takeIf { LocalColoredIcons.current }
     // Not marked as a work or paused app to see, but screen readers say so.
     val state = appState(app)
     Box(
         // [modifier] first, so a scale in it (see homeContent) shrinks the button and its glow
-        // together, towards the button's own centre.
+        // together, towards the button's own center.
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
             .size(RoundButtonSize),
@@ -1493,7 +1490,7 @@ private fun AppButton(
             )
         }
         // A notification dot on the button's edge, at the top end, with a rim
-        // in the icon's colour so it stands out from the button and the wallpaper alike.
+        // in the icon's color so it stands out from the button and the wallpaper alike.
         val dotGrowth by dotGrowth(hasDot(app))
         Canvas(Modifier.size(size)) {
             if (dotGrowth == 0f) return@Canvas
@@ -1518,9 +1515,9 @@ private fun roundButtonColors(darkText: Boolean): Pair<Color, Color> {
  * (which the list under it would otherwise see to).
  *
  * With [showBar], there's a small rounded bar where the status bar has its clock and notification
- * icons, in the colour of the app list and centred over its icons ([iconCenter] from the screen's
+ * icons, in the color of the app list and centered over its icons ([iconCenter] from the screen's
  * edge, whether or not the list style shows them). With [showLowBattery], it says so on a pill
- * in the round buttons' colours, where the status bar has its battery icon, a little lower than
+ * in the round buttons' colors, where the status bar has its battery icon, a little lower than
  * the bar. Both go away while something is over the home screen: see [uncovered], for
  * [covered] and [ownPopupOpen] too.
  */
@@ -1660,7 +1657,7 @@ private val MinTouchHeight = 48.dp
 
 /**
  * A round place to drop an app, shown while one is dragged ([visible]): a free slot for a round
- * button, or the trash. An outline in the list's text colour, filled in faintly while the app is
+ * button, or the trash. An outline in the list's text color, filled in faintly while the app is
  * over it ([highlighted]), with [content] inside.
  */
 @Composable
@@ -1687,7 +1684,7 @@ private fun EmptySlot(
 // How much a slot grows while a dragged app is over it.
 private const val SlotHoverScale = 1.12f
 private val RoundButtonIconSize = 30.dp
-// A coloured icon on its own, as a button (still a comfortable touch target).
+// A colored icon on its own, as a button (still a comfortable touch target).
 private val ColoredButtonSize = 48.dp
 
 private val ButtonDotRadius = 5.5.dp

@@ -1,5 +1,5 @@
 <!--
-  Sonet Google Play icon source (512x512). Same mark, colours and shading as the app's adaptive
+  Sonet Google Play icon source (512x512). Same mark, colors and shading as the app's adaptive
   icon (app/src/main/res/drawable/ic_launcher_foreground.xml). Full-bleed square: Google Play
   applies its own rounded-corner mask and shadow, so neither is drawn here.
   Render to play-store-icon-512.png (see README.md in this folder).

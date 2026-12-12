@@ -14,7 +14,6 @@ import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.Resources
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -28,6 +27,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +51,7 @@ class AppRepository(
     private val ownUser = Process.myUserHandle()
 
     /**
-     * Icons already drawn, by app and by the size and light/dark mode (and, for coloured icons,
+     * Icons already drawn, by app and by the size and light/dark mode (and, for colored icons,
      * the system icon shape: see [IconRenderer.shapeKey]) they were drawn for, so a
      * reload only draws the icons of apps that changed. An app's entries are dropped when its
      * package changes (see [changes]).
@@ -174,11 +174,11 @@ class AppRepository(
                 .getOrElse { createBitmap(iconPx, iconPx) }
                 .asImageBitmap()
         }
-        // Only drawn while "Coloured icons" is on (a [shape] is given); a failure leaves the
+        // Only drawn while "Color icons" is on (a [shape] is given); a failure leaves the
         // glyph in its place.
         val coloredIcon = if (shape == null) null else iconCache.getOrPut(IconKey(info.componentName, profile.user, iconPx, uiMode, shape)) {
             runCatching { IconRenderer.renderColored(info.getIcon(densityDpi), iconPx) }
-                .onFailure { Log.w(TAG, "Could not draw the coloured icon of ${info.componentName}", it) }
+                .onFailure { Log.w(TAG, "Could not draw the colored icon of ${info.componentName}", it) }
                 .getOrNull()
                 ?.asImageBitmap()
                 ?: icon
@@ -278,7 +278,7 @@ class AppRepository(
         val intents = listOf(
             Intent(Intent.ACTION_DIAL),
             Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
-            Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")),
+            Intent(Intent.ACTION_VIEW, "https://example.com".toUri()),
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY),
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_EMAIL),
         )

@@ -14,7 +14,7 @@ data class AppEntry(
     val label: String,
     /** One-color glyph without a background, tinted when drawn; see [IconRenderer]. */
     val icon: ImageBitmap,
-    /** The icon in its own colours, without its background; only loaded with "Coloured icons" on. */
+    /** The icon in its own colors, without its background; only loaded with "Color icons" on. */
     val coloredIcon: ImageBitmap? = null,
     /** Whether the heuristic puts this app in the More group on first run. */
     val inMoreByDefault: Boolean,
@@ -103,7 +103,7 @@ data class AppSections(
  * - The main list is split into sections as [layout] says; apps no section claims join its
  *   default section. Sections with no apps are left out, so a divider never sits next to
  *   another.
- * App order is preserved, so sort [apps] before calling; groups are ordered by [nameOrder].
+ * App order is preserved, so sort [installed]'s apps before calling; groups are ordered by [nameOrder].
  */
 fun partitionApps(
     installed: InstalledApps,
@@ -128,15 +128,14 @@ fun partitionApps(
     val sections = shownGroups
         .mapNotNull { g -> appsByGroup[g.id]?.let { GroupSection(g, it) } }
         .sortedWith(compareBy(nameOrder) { it.group.name })
-    val main = ungrouped
     val dividers = layout.dividers
     val dividerOf = buildMap { dividers.forEachIndexed { i, d -> d.members.forEach { put(it, i) } } }
     val inTop = layout.top.toHashSet()
     // null is the first section.
     val defaultSection = dividers.indexOfFirst { it.id == layout.defaultDividerId }.takeIf { it >= 0 }
-    val bySection = main.groupBy { dividerOf[it.key] ?: if (it.key in inTop) null else defaultSection }
+    val bySection = ungrouped.groupBy { dividerOf[it.key] ?: if (it.key in inTop) null else defaultSection }
     val mainSections = (listOf(null) + dividers.indices).mapNotNull { i ->
-        bySection[i]?.let { MainSection(i?.let { dividers[it].id }, it) }
+        bySection[i]?.let { apps -> MainSection(i?.let { dividers[it].id }, apps) }
     }
     return AppSections(main = mainSections, groups = sections, hidden = hidden, buttons = buttons)
 }

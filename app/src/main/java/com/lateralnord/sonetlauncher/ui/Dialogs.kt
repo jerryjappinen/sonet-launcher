@@ -3,7 +3,6 @@ package com.lateralnord.sonetlauncher.ui
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import android.appwidget.AppWidgetProviderInfo
 import com.lateralnord.sonetlauncher.system.WidgetHost
 import androidx.compose.animation.core.animateFloatAsState
@@ -11,7 +10,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.DisposableEffect
@@ -22,7 +20,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
@@ -60,7 +57,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.res.stringResource
@@ -95,7 +91,6 @@ import com.lateralnord.sonetlauncher.data.AppEntry
  * being dragged owns the gesture. [onBounds] reports where the apps are on screen: a tap
  * anywhere else closes it. [modifier] is for all of the screen.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FolderPopup(
     title: String,
@@ -189,7 +184,6 @@ private val FolderBottomGap = 72.dp
  * or uninstall it. If it can't be uninstalled, a note at the bottom says so, and the system's App
  * info, which may have more to offer, such as disabling it, takes the place of uninstalling.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TrashDialog(
     app: AppEntry,
@@ -247,7 +241,6 @@ private fun DialogOption(label: Int, onClick: () -> Unit) {
  * picked. Picking a widget, or Hidden apps, slides the sheet away first. Swiping the sheet
  * down, tapping the home screen above it, or Back closes it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LauncherPreferencesSheet(
     appListStyle: AppListStyle,
@@ -303,7 +296,7 @@ fun LauncherPreferencesSheet(
                     // Out of reach while the "more" pill stands in for them.
                     .then(if (expanded) Modifier else Modifier.clearAndSetSemantics {}),
             ) {
-                // App list style: one round button per style, side by side and centred, each
+                // App list style: one round button per style, side by side and centered, each
                 // showing its layout. The pills below are as far from them as they are apart.
                 Row(
                     Modifier.fillMaxWidth().selectableGroup().padding(vertical = OptionGap),
@@ -318,7 +311,7 @@ fun LauncherPreferencesSheet(
                         )
                     }
                 }
-                // On/off settings and shortcuts side by side and centred, wrapping onto more lines
+                // On/off settings and shortcuts side by side and centered, wrapping onto more lines
                 // if they don't fit.
                 FlowRow(
                     Modifier.fillMaxWidth(),
@@ -406,7 +399,7 @@ private val AppListStyle.icon: Int
 
 /**
  * One choice of several, as a round button with an icon (and [label] for screen readers): filled in
- * the accent colour when [selected] (like a [PillToggle] that's on), plain otherwise.
+ * the accent color when [selected] (like a [PillToggle] that's on), plain otherwise.
  */
 @Composable
 private fun StyleButton(icon: Int, label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -434,14 +427,14 @@ private val AppListStyle.label: Int
     }
 
 /**
- * An on/off setting as a pill with its [label]: in the accent colour when on and
+ * An on/off setting as a pill with its [label]: in the accent color when on and
  * plain when off, like the [StyleButton]s. Tapping anywhere on it flips it.
  */
 @Composable
 private fun PillToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) = Pill(
     label = label,
     on = checked,
-    interaction = Modifier.toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch),
+    modifier = Modifier.toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch),
 )
 
 /**
@@ -453,20 +446,20 @@ private fun PillButton(label: String, plain: Boolean = false, onClick: () -> Uni
     label = label,
     on = false,
     plain = plain,
-    interaction = Modifier.clickable(role = Role.Button, onClick = onClick),
+    modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
 )
 
 /**
- * A pill with its [label]: in the accent colour when [on], plain otherwise. [interaction]
+ * A pill with its [label]: in the accent color when [on], plain otherwise. [modifier]
  * (its tap handling) goes inside the pill's shape, so the ripple is clipped to it.
  */
 @Composable
-private fun Pill(label: String, on: Boolean, interaction: Modifier, plain: Boolean = false) = Pill(on, interaction, plain) { color ->
+private fun Pill(label: String, on: Boolean, modifier: Modifier, plain: Boolean = false) = Pill(on, modifier, plain) { color ->
     Text(label, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
 }
 
 /**
- * A pill with any [content], given the colour to draw it in. [modifier] goes inside the pill's
+ * A pill with any [content], given the color to draw it in. [modifier] goes inside the pill's
  * shape (for tap handling, so the ripple is clipped to it). [plain] leaves out the background.
  */
 @Composable

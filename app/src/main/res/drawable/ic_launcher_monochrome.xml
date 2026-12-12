@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Sonet app icon, monochrome layer for themed icons (Android 13+): the diamond mark as a
-  single-colour outline. The system ignores the colour and tints it to match the wallpaper.
+  single-color outline. The system ignores the color and tints it to match the wallpaper.
   Same placement as the foreground layer.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

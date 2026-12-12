@@ -3,13 +3,13 @@
 One-time setup for releasing Sonet. Once it's done, each release is a few steps: see
 [RELEASING.md](RELEASING.md).
 
-| What | Where |
-| --- | --- |
-| Mark a release | `scripts/release.sh X.Y.Z` |
-| Build, sign and publish | `.github/workflows/release.yml` (runs on `vX.Y.Z` tags) |
-| Pull request checks | `.github/workflows/checks.yml`, `codeql.yml`, `security-review.yml` |
-| Dependency updates | `.github/dependabot.yml` |
-| Reporting vulnerabilities | `SECURITY.md` |
+| What                      | Where                                                               |
+|---------------------------|---------------------------------------------------------------------|
+| Mark a release            | `scripts/release.sh X.Y.Z`                                          |
+| Build, sign and publish   | `.github/workflows/release.yml` (runs on `vX.Y.Z` tags)             |
+| Pull request checks       | `.github/workflows/checks.yml`, `codeql.yml`, `security-review.yml` |
+| Dependency updates        | `.github/dependabot.yml`                                            |
+| Reporting vulnerabilities | `SECURITY.md`                                                       |
 
 ## Signing key
 
@@ -59,22 +59,22 @@ API](https://developers.google.com/android-publisher/getting_started):
 2. Add these **repository variables** (**Settings → Secrets and variables → Actions →
    Variables**):
 
-   | Variable | Value | Meaning |
-   | --- | --- | --- |
-   | `PLAY_UPLOAD` | `true` | Turns on the upload. Remove it (or set anything else) to go back to GitHub-only releases. |
-   | `PLAY_TRACK` | `internal` (default) | `internal`, `alpha` (closed testing), `beta` (open testing) or `production` |
-   | `PLAY_RELEASE_STATUS` | `draft` (default) | `draft` until the app has been published once on Play; then `completed` to roll out straight away |
+   | Variable              | Value                | Meaning                                                                                           |
+   |-----------------------|----------------------|---------------------------------------------------------------------------------------------------|
+   | `PLAY_UPLOAD`         | `true`               | Turns on the upload. Remove it (or set anything else) to go back to GitHub-only releases.         |
+   | `PLAY_TRACK`          | `internal` (default) | `internal`, `alpha` (closed testing), `beta` (open testing) or `production`                       |
+   | `PLAY_RELEASE_STATUS` | `draft` (default)    | `draft` until the app has been published once on Play; then `completed` to roll out straight away |
 
 From the next release on, the bundle is also uploaded to Google Play, on the track you chose.
 
 ## What checks every pull request
 
-| Check | What it does |
-| --- | --- |
-| **Build, test and lint** | Checks the Gradle wrapper hasn't been tampered with, builds the debug and (unsigned) release app, and runs the unit tests and lint. Lint errors fail the check. |
+| Check                               | What it does                                                                                                                                                                                                                                                          |
+|-------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Build, test and lint**            | Checks the Gradle wrapper hasn't been tampered with, builds the debug and (unsigned) release app, and runs the unit tests and lint. Lint errors fail the check.                                                                                                       |
 | **Flag security-sensitive changes** | Adds warnings, and a list in the job summary, for changes to permissions, exported components, dependencies, the build, CI, and new code that uses the network, reflection, logging and the like. It never fails the check, and reads its rules from the base branch. |
-| **CodeQL** | GitHub's static analysis of the Kotlin code and of the workflows, with the extended security queries. Also runs weekly on `main`. |
-| **Security review** | Claude's review (optional: skipped without an `ANTHROPIC_API_KEY` repository secret). |
+| **CodeQL**                          | GitHub's static analysis of the Kotlin code and of the workflows, with the extended security queries. Also runs weekly on `main`.                                                                                                                                     |
+| **Security review**                 | Claude's review (optional: skipped without an `ANTHROPIC_API_KEY` repository secret).                                                                                                                                                                                 |
 
 Dependabot opens weekly pull requests for new versions of dependencies and actions. Actions are
 pinned to exact commits, so a changed tag can't change what runs; Dependabot keeps the pins up

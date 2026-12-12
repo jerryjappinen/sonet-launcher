@@ -55,7 +55,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -75,7 +74,6 @@ import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lateralnord.sonetlauncher.data.AppEntry
@@ -83,6 +81,7 @@ import com.lateralnord.sonetlauncher.data.AppListStyle
 import com.lateralnord.sonetlauncher.data.AppRepository
 import com.lateralnord.sonetlauncher.system.DottedApp
 import com.lateralnord.sonetlauncher.system.dotKey
+import kotlin.time.Duration.Companion.milliseconds
 
 val IconSize = AppRepository.ICON_SIZE_DP.dp
 val RowHorizontalPadding = 32.dp
@@ -104,12 +103,10 @@ internal fun sideMargin(base: Dp, style: AppListStyle): Dp =
     if (style == AppListStyle.Left) base + LeftStyleExtraMargin else base
 
 /**
- * App names are larger than Material's bodyLarge (16sp) so they read comfortably at a glance:
- * largest in the main list, a bit smaller in folder popups. Sizes are in sp, so the OS
- * font-size setting still scales them.
+ * App names are larger than Material's bodyLarge (16sp) so they read comfortably at a glance.
+ * In sp, so the OS font-size setting still scales them.
  */
 private val MainListTitleSize = 24.sp
-private val PopupTitleSize = 20.sp
 
 /**
  * Row title text. Without icons ("Left" and "Centered"), names are a little larger, since
@@ -152,24 +149,6 @@ fun WallpaperContrast.rowStyle(textShadow: Shadow? = null) =
  */
 fun RowStyle.forFolder(listStyle: AppListStyle): RowStyle =
     if (listStyle.showsIcons) this else copy(titleSize = FolderTitleSize, largerWithoutIcon = false)
-
-/**
- * Rows in popups (folders): names and icons in the same accent tones as the main list, picked
- * for the theme's surface rather than the wallpaper, so they stay readable on it: pale on a dark
- * surface, deep on a light one.
- */
-@Composable
-fun surfaceRowStyle(): RowStyle {
-    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    // colorResource, not Context.getColor, so the colour updates with the theme.
-    val text = colorResource(if (dark) android.R.color.system_accent1_50 else android.R.color.system_accent1_900)
-    return RowStyle(
-        text = text,
-        accent = MaterialTheme.colorScheme.primary,
-        dot = colorResource(if (dark) android.R.color.system_accent3_200 else android.R.color.system_accent3_600).asDot(),
-        titleSize = PopupTitleSize,
-    )
-}
 
 private const val TouchedScale = 0.97f
 private const val TouchedAlpha = 0.85f
@@ -220,7 +199,7 @@ private fun Modifier.pressStage(onChange: (PressStage) -> Unit): Modifier {
             } finally {
                 if (tapped) {
                     ending = scope.launch {
-                        delay(PressMillis.toLong())
+                        delay(PressMillis.milliseconds)
                         currentOnChange(PressStage.None)
                     }
                 } else {
@@ -282,7 +261,7 @@ fun ListRow(
     val press = if (pressed) PressStage.Held else touch
     val pressScale by animateFloatAsState(press.scale, tween(PressMillis), label = "pressScale")
     val pressAlpha by animateFloatAsState(press.alpha, tween(PressMillis), label = "pressAlpha")
-    // Drop-target highlight: a faint wash of the row's own text colour, so it suits both dark
+    // Drop-target highlight: a faint wash of the row's own text color, so it suits both dark
     // and light text and both the wallpaper and popups.
     val highlight = if (highlighted) style.text.copy(alpha = HighlightAlpha) else Color.Transparent
     val listStyle = LocalAppListStyle.current
@@ -415,9 +394,9 @@ private fun SectionLine() {
  */
 @Composable
 fun DividerRow(
-    gestures: Modifier,
     active: Boolean,
     modifier: Modifier = Modifier,
+    gestures: Modifier,
 ) {
     Box(
         modifier
@@ -463,7 +442,7 @@ fun dotGrowth(shown: Boolean): State<Float> = animateFloatAsState(if (shown) 1f 
 
 /**
  * A notification dot, if [shown], just past the top end of a row's title. Drawn outside the title's
- * own space, so the title (centred or not) stays where it is.
+ * own space, so the title (centered or not) stays where it is.
  */
 @Composable
 private fun Modifier.titleDot(shown: Boolean, style: RowStyle): Modifier {
@@ -530,7 +509,7 @@ fun AppIcon(app: AppEntry, size: Dp = IconSize) {
 
 /**
  * What follows the finger while an app is dragged: its icon, or its name in the list styles
- * without icons. Centred on the finger, just above it so the finger doesn't cover it.
+ * without icons. Centered on the finger, just above it so the finger doesn't cover it.
  * [pointer] is read at layout time, so moving the finger doesn't recompose.
  */
 @Composable
@@ -565,14 +544,14 @@ fun DragGhost(app: AppEntry, pointer: () -> Offset, style: RowStyle, iconSize: D
 }
 
 /**
- * Colour of the line that shows where a dragged app or section will land; the main list sets
- * it to its text colour, so it follows the wallpaper rather than the system dark mode.
+ * Color of the line that shows where a dragged app or section will land; the main list sets
+ * it to its text color, so it follows the wallpaper rather than the system dark mode.
  */
 val LocalSectionLineColor = compositionLocalOf { Color.Unspecified }
 
 /**
  * The system's icon shape (the mask adaptive icons are cut to, which follows the device's icon
- * shape setting where it has one), for things that should match the coloured icons.
+ * shape setting where it has one), for things that should match the colored icons.
  */
 object SystemIconShape : Shape {
     // Adaptive icon masks are paths in a 100 × 100 box.
@@ -587,7 +566,7 @@ object SystemIconShape : Shape {
     }
 }
 
-/** Whether app icons show in their own colours ("Color icons", with "Left with icons"). */
+/** Whether app icons show in their own colors ("Color icons", with "Left with icons"). */
 val LocalColoredIcons = compositionLocalOf { false }
 
 /** Color for monochrome app icons; rows set it to their text color. */

@@ -78,8 +78,8 @@ class WidgetHost(
 class WidgetView(context: Context) : AppWidgetHostView(context) {
     var onLongPress: ((x: Float, y: Float) -> Unit)? = null
     var onLongPressMove: ((x: Float, y: Float) -> Unit)? = null
-    /** The finger lifted ([cancelled] false), or the system took the touch away (true). */
-    var onLongPressEnd: ((cancelled: Boolean) -> Unit)? = null
+    /** The finger lifted (`canceled` false), or the system took the touch away (true). */
+    var onLongPressEnd: ((canceled: Boolean) -> Unit)? = null
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var downX = 0f
