@@ -83,6 +83,8 @@ data class AppSections(
     val hidden: List<AppEntry> = emptyList(),
     /** Apps on the round buttons, from the bottom up (see [ButtonSlotsStore]). */
     val buttons: List<AppEntry> = emptyList(),
+    /** False until the apps are first loaded, when there's nothing to show yet. */
+    val loaded: Boolean = true,
 ) {
     val mainApps: List<AppEntry> get() = main.flatMap { it.apps }
 
