@@ -6,6 +6,8 @@ Sonet Launcher is a delightful home screen for Android. It is thoughtfully desig
 
 Sonet Launcher is free and has no ads. If you paid for it or see ads, you have been scammed. Sonet Launcher is available on Google Play (coming soon) and on GitHub ([jerryjappinen/sonet-launcher](https://github.com/jerryjappinen/sonet-launcher)).
 
+[Get latest release](https://github.com/jerryjappinen/sonet-launcher/releases)
+
 ## Contributing
 
 If you have suggestions, feature requests or bug reports, file an [issue on GitHub](https://github.com/jerryjappinen/sonet-launcher/issues).
