@@ -25,11 +25,30 @@ before then keep working: their version codes are lower, so later releases still
 ### 1. Create the app, with your release key
 
 1. In the [Play Console](https://play.google.com/console), create the app.
-2. Under **Test and release → App integrity**, choose to use your own key, and upload the
-   release signing key as the **app signing key**. Google Play then
-   signs installs with the same key as the GitHub APKs, so people can switch between the two
-   without uninstalling. (If Google generates a key instead, installs from GitHub and from
-   Google Play can't update each other.)
+2. Open the **Play app signing** page: **Protected with Play → Play Store protection → Manage
+   Play app signing**.
+3. Click **Change key**, choose to provide a copy of your own app signing key, and follow the
+   instructions there with the release signing key.
+4. Check that the SHA-256 fingerprint under **App signing key** is the one the GitHub APKs are
+   signed with:
+
+   ```bash
+   apksigner verify --print-certs sonet-launcher-X.Y.Z.apk
+   ```
+
+Do this before anyone installs Sonet from Google Play, testers included: Google creates a key of
+its own by default, and it can't be changed this way once there's a release in open testing or
+production. With the same key, people can switch between GitHub and Google Play without
+uninstalling; with different keys, the two can't update each other.
+
+For new apps, Google also adds newer "quantum-ready" keys, used on Android 17 and later. Its
+[guide](https://support.google.com/googleplay/android-developer/answer/9842756) doesn't say what
+happens to them when you provide your own key. So once Sonet is in internal testing, try updating
+from a GitHub install on an Android 17 phone, before releasing to everyone.
+
+The release workflow signs the bundles it makes with the same key, so it's the **upload key** too.
+Google recommends a separate one, which can be replaced if it's lost. The release signing key
+can't be, so keep its backup safe.
 
 ### 2. Upload the first bundle by hand
 
