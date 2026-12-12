@@ -146,7 +146,7 @@ jobs:
     name: Upload to Google Play
     needs: build
     # Off until Google Play is set up and the PLAY_UPLOAD repository variable is "true"
-    # (RELEASE_SETUP.md, part 2). Until then releases are on GitHub only, and this job doesn't
+    # (see RELEASE_SETUP.md). Until then releases are on GitHub only, and this job doesn't
     # ask for the release environment's approval.
     if: vars.PLAY_UPLOAD == 'true'
     runs-on: ubuntu-latest

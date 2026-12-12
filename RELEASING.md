@@ -3,8 +3,8 @@
 How to make a release, once the one-time setup in [RELEASE_SETUP.md](RELEASE_SETUP.md) is done.
 
 A release is a version tag on `main`. Pushing the tag builds a signed APK and publishes it on
-this repository's Releases page. Once Google Play is set up ([part 2 of the
-setup](RELEASE_SETUP.md#part-2-google-play)), the app bundle is also uploaded there. Steps
+this repository's Releases page. Once [Google Play is set
+up](RELEASE_SETUP.md#google-play), the app bundle is also uploaded there. Steps
 marked **Google Play** only apply from then on.
 
 ## 1. Get `main` ready
@@ -33,8 +33,8 @@ tell which release is newer.
 
 **Google Play:** if this release should go to a different track than the last one (for
 example from internal testing to production), change the `PLAY_TRACK` and
-`PLAY_RELEASE_STATUS` repository variables first; see [step 8 of the
-setup](RELEASE_SETUP.md#8-turn-on-uploads-from-github).
+`PLAY_RELEASE_STATUS` repository variables first; see [Turn on uploads
+from GitHub](RELEASE_SETUP.md#4-turn-on-uploads-from-github).
 
 ## 3. Tag the release
 
