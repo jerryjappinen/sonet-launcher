@@ -73,6 +73,8 @@ android {
     }
 }
 
+// A library from anyone new, or under another license, also goes in Sonet's list of open-source
+// licenses: licensed_libraries in strings.xml.
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

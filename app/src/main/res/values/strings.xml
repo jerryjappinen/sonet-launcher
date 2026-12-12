@@ -41,6 +41,15 @@
     <string name="version">Version %1$s</string>
     <string name="github" translatable="false">GitHub</string>
     <string name="privacy_policy">Privacy policy</string>
+    <string name="licenses">Open-source licenses</string>
+    <string name="licenses_intro">Sonet Launcher uses these libraries, under the Apache License 2.0 below:</string>
+    <!-- The libraries in the app, and who holds their copyright. -->
+    <string-array name="licensed_libraries" translatable="false">
+        <item>AndroidX and Jetpack Compose\n© The Android Open Source Project</item>
+        <item>Kotlin, kotlinx.coroutines, kotlinx.serialization and JetBrains annotations\n© JetBrains s.r.o. and contributors</item>
+        <item>Guava ListenableFuture\n© The Guava Authors</item>
+        <item>JSpecify\n© The JSpecify Authors</item>
+    </string-array>
     <string name="more_options">More options</string>
     <string name="no_widgets">No widgets available</string>
     <string name="remove_widget">Remove widget</string>

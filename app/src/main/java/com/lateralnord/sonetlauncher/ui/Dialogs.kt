@@ -17,6 +17,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.derivedStateOf
@@ -246,10 +253,15 @@ fun NotificationAccessDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
 
 /**
  * About Sonet itself: its icon and [version], and links to its page on GitHub and the privacy
- * policy (which Google Play requires).
+ * policy (which Google Play requires), and the licenses of the libraries in it.
  */
 @Composable
 fun AboutDialog(version: String, onOpenGitHub: () -> Unit, onOpenPrivacyPolicy: () -> Unit, onDismiss: () -> Unit) {
+    var showLicenses by rememberSaveable { mutableStateOf(false) }
+    if (showLicenses) {
+        LicensesDialog(onDismiss = { showLicenses = false })
+        return
+    }
     InfoDialog(
         title = stringResource(R.string.app_name),
         text = stringResource(R.string.version, version),
@@ -259,8 +271,49 @@ fun AboutDialog(version: String, onOpenGitHub: () -> Unit, onOpenPrivacyPolicy: 
     ) {
         DialogOption(R.string.github, onOpenGitHub, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
         DialogOption(R.string.privacy_policy, onOpenPrivacyPolicy, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
+        DialogOption(R.string.licenses, { showLicenses = true }, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
     }
 }
+
+/** The open-source libraries in Sonet, and their license. Closing it goes back to [AboutDialog]. */
+@Composable
+private fun LicensesDialog(onDismiss: () -> Unit) {
+    val resources = LocalResources.current
+    val libraries = stringArrayResource(R.array.licensed_libraries)
+    val license = remember(resources) {
+        reflow(resources.openRawResource(R.raw.apache_license_2_0).bufferedReader().use { it.readText() })
+    }
+    BasicAlertDialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = AlertDialogDefaults.shape,
+            color = MaterialTheme.colorScheme.popupContainer,
+            // Room above and below to tap outside it.
+            modifier = Modifier.heightIn(max = LocalWindowInfo.current.containerDpSize.height * 0.75f),
+        ) {
+            LazyColumn(contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Text(
+                        stringResource(R.string.licenses),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = AlertDialogDefaults.titleContentColor,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
+                item { LicenseText(stringResource(R.string.licenses_intro), MaterialTheme.typography.bodyLarge) }
+                items(libraries) { LicenseText(it, MaterialTheme.typography.bodyMedium) }
+                item { Spacer(Modifier.height(12.dp)) }
+                items(license) { LicenseText(it, MaterialTheme.typography.bodySmall) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LicenseText(text: String, style: TextStyle) = Text(text, style = style, color = AlertDialogDefaults.textContentColor)
+
+/** The paragraphs of a [text] with lines of a fixed length, each as one line, to wrap to the screen. */
+internal fun reflow(text: String): List<String> =
+    text.trim().split(Regex("\\n\\s*\\n")).map { paragraph -> paragraph.lines().joinToString(" ") { it.trim() } }
 
 private val AboutIconSize = 28.dp
 
