@@ -32,6 +32,6 @@ echo "New release:    $tag at $(git log -1 --format='%h %s')"
 read -r -p "Tag and push $tag? This starts the release build and publishing. [y/N] " answer
 [[ "$answer" == [yY] ]] || die "cancelled"
 
-git tag --annotate "$tag" --message "Sonet $version"
+git tag --annotate "$tag" --message "Sonet Launcher $version"
 git push origin "$tag"
 echo "Pushed $tag. Follow the build under the repository's Actions tab."

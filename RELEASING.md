@@ -56,7 +56,7 @@ Open the repository's **Actions** tab and the **Release** run for the tag.
 - The run then:
   1. checks that the tag is on `main` and works out the version code;
   2. runs the unit tests and builds the APK and app bundle, signed with the release key;
-  3. publishes a GitHub release named "Sonet 1.2.0", with the APK, its SHA-256 checksum and
+  3. publishes a GitHub release named "Sonet Launcher 1.2.0", with the APK, its SHA-256 checksum and
      release notes made from the pull requests merged since the last release;
   4. **Google Play:** uploads the bundle and its R8 mapping file. Until then, the
      *Upload to Google Play* job shows as skipped.
