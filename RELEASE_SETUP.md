@@ -36,7 +36,7 @@ before then keep working: their version codes are lower, so later releases still
 Google Play's API can't upload an app's very first bundle, so this one goes in by hand:
 
 1. Open the **Release** run of your latest release under the repository's **Actions** tab, and
-   download its `release` artifact. It holds `sonet-X.Y.Z.aab`. (Artifacts are kept for 90
+   download its `release` artifact. It holds `sonet-launcher-X.Y.Z.aab`. (Artifacts are kept for 90
    days; if it's gone, make a new patch release first.)
 2. In the Play Console, create a release on the **Internal testing** track and upload the
    `.aab` file.

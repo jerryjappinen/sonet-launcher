@@ -19,5 +19,5 @@ repository's Releases page, and later on Google Play too.
 Each GitHub release lists the APK's SHA-256 checksum (`.sha256` file). To check a download:
 
 ```bash
-sha256sum -c sonet-X.Y.Z.apk.sha256
+sha256sum -c sonet-launcher-X.Y.Z.apk.sha256
 ```
