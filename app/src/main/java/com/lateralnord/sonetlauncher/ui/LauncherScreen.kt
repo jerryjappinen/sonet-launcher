@@ -374,7 +374,9 @@ fun LauncherScreen(
     }
     // Where widgets can sit in the list as shown, and the widgets whose app is still there.
     val widgetSlots = widgetSlots(mainSections)
-    val shownWidgets = widgets.mapNotNull { w -> widgetHost.info(w.id)?.let { w to it } }
+    // Not before the apps are loaded: alone in the list, a widget would sit at the bottom, then
+    // slide up as the apps appear below it.
+    val shownWidgets = if (!sections.loaded) emptyList() else widgets.mapNotNull { w -> widgetHost.info(w.id)?.let { w to it } }
     // A widget just added goes at the very top: scroll there so it's in view. (Otherwise the
     // list keeps the rows that were showing in place, and the new widget lands above them.)
     var knownWidgets by remember { mutableStateOf<Set<Int>>(widgets.mapTo(HashSet()) { it.id }) }

@@ -109,7 +109,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         ) { apps, groups, layout, hidden, slots ->
             val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
             partitionApps(apps, groups, layout, hidden, slots, collator::compare)
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, AppSections())
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, AppSections(loaded = false))
 
     init {
         // Forget widgets whose app is gone, and release ids left over from an interrupted add.
