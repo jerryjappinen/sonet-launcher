@@ -367,6 +367,12 @@ private fun AboutLink(label: Int, onClick: () -> Unit) = Text(
 @Composable
 private fun LockPanel(onLock: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
     SheetPanel(stringResource(R.string.lock), onClose, modifier) {
+        Icon(
+            painterResource(R.drawable.ic_lock),
+            contentDescription = null,
+            tint = AlertDialogDefaults.iconContentColor,
+            modifier = Modifier.padding(bottom = 12.dp).size(36.dp),
+        )
         Text(
             stringResource(R.string.lock_title),
             style = MaterialTheme.typography.headlineSmall,
@@ -390,23 +396,19 @@ private val LockTextWidth = 320.dp
 /** The panel's one choice: a big button, with text as large as the choices in dialogs. */
 @Composable
 private fun LockButton(onClick: () -> Unit) {
-    val color = MaterialTheme.colorScheme.onPrimary
-    Row(
+    Box(
         Modifier
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.primary)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 60.dp)
-            // Less before the icon, as it fills the round end better than text does.
-            .padding(start = 22.dp, end = 32.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 32.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(R.drawable.ic_lock), contentDescription = null, tint = color)
         Text(
-            stringResource(R.string.lock),
+            stringResource(R.string.lock_down),
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = DialogOptionSize, lineHeight = 26.sp),
-            color = color,
+            color = MaterialTheme.colorScheme.onPrimary,
         )
     }
 }
@@ -569,8 +571,8 @@ private fun DialogOption(label: Int, onClick: () -> Unit) {
  * picked. Picking a widget, or Hidden apps, slides the sheet away first. Swiping the sheet
  * down, tapping the home screen above it, or Back closes it. The less common preferences are in a
  * popover, from a pill with an ellipsis. About, or the question whether to lock the preferences,
- * takes the place of all this until it's closed, with the sheet as tall as it was. Only then is
- * the home screen dimmed, and a tap on it goes back to the preferences.
+ * takes the place of all this until it's closed, with the sheet as tall as it was. Only with one of
+ * those, or the less common preferences, is the home screen dimmed, and a tap on it goes back.
  */
 @Composable
 fun LauncherPreferencesSheet(
@@ -624,12 +626,18 @@ fun LauncherPreferencesSheet(
     var openPanel by rememberSaveable { mutableStateOf<PreferencesPanel?>(null) }
     // The preferences fade out, then the panel in.
     val panel by animateFloatAsState(if (openPanel != null) 1f else 0f, tween(PanelFadeMillis), label = "panel")
+    var openPopover by rememberSaveable { mutableStateOf<PreferencesPopover?>(null) }
+    val more by animateFloatAsState(if (openPopover == PreferencesPopover.More) 1f else 0f, tween(PopoverFadeMillis), label = "more")
     PeekingSheet(
         onDismiss = onDismiss,
         startExpanded = startExpanded,
-        // Choices in the preferences show on the home screen, but there are none in a panel.
-        overlay = { panel },
-        onTapAbove = if (openPanel != null) ({ openPanel = null }) else null,
+        // Not behind the wallpapers: they're tried on the home screen.
+        overlay = { maxOf(panel, more) },
+        onTapAbove = when {
+            openPanel != null -> ({ openPanel = null })
+            openPopover == PreferencesPopover.More -> ({ openPopover = null })
+            else -> null
+        },
         onOpenness = onOpenness,
         onHeight = onHeight,
         shape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius),
@@ -638,7 +646,6 @@ fun LauncherPreferencesSheet(
         // Still the one that was open while it fades out.
         var shownPanel by remember { mutableStateOf(openPanel) }
         fun open(panel: PreferencesPanel) { shownPanel = panel; openPanel = panel }
-        var openPopover by rememberSaveable { mutableStateOf<PreferencesPopover?>(null) }
         BackHandler(enabled = openPopover != null) { openPopover = null }
         val popover by animateFloatAsState(if (openPopover != null) 1f else 0f, tween(PopoverFadeMillis), label = "popover")
         // Still the one that was open while it fades out.
