@@ -80,6 +80,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val appListStyle: StateFlow<AppListStyle> = preferencesStore.appListStyle
     val strongOverlay: StateFlow<Boolean> = preferencesStore.strongOverlay
     val swipeDown: StateFlow<Boolean> = preferencesStore.swipeDown
+    val highContrastText: StateFlow<Boolean> = preferencesStore.highContrastText
     val hideStatusBar: StateFlow<Boolean> = preferencesStore.hideStatusBar
     val coloredIcons: StateFlow<Boolean> = preferencesStore.coloredIcons
 
@@ -279,6 +280,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     override fun setStrongOverlay(strong: Boolean) = preferencesStore.setStrongOverlay(strong)
 
     override fun setSwipeDown(on: Boolean) = preferencesStore.setSwipeDown(on)
+
+    override fun setHighContrastText(on: Boolean) = preferencesStore.setHighContrastText(on)
 
     override fun setHideStatusBar(hide: Boolean) = preferencesStore.setHideStatusBar(hide)
 

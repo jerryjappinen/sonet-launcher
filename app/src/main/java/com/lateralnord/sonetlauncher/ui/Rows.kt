@@ -149,9 +149,12 @@ data class RowStyle(
     val textShadow: Shadow? = null,
 )
 
-/** The main list's style. [textShadow] adds a soft shadow behind the titles. */
-fun WallpaperContrast.rowStyle(textShadow: Shadow? = null) =
-    RowStyle(text, accent, dot, MainListTitleSize, textShadow = textShadow)
+/**
+ * The main list's style. [textShadow] adds a soft shadow behind the titles, and [highContrast] is
+ * the "High contrast text" preference.
+ */
+fun WallpaperContrast.rowStyle(highContrast: Boolean = false, textShadow: Shadow? = null) =
+    RowStyle(if (highContrast) strongestText else text, accent, dot, MainListTitleSize, textShadow = textShadow)
 
 /**
  * For the folders in the main list. Without icons, only their size tells them from apps: they're

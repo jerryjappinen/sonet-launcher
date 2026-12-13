@@ -80,7 +80,17 @@ class LauncherPreferencesStore(context: Context) {
         _swipeDown.value = on
     }
 
+    /** Whether the list's text and one-color icons are in the palette's most extreme tones. */
+    private val _highContrastText = MutableStateFlow(prefs.getBoolean(KEY_HIGH_CONTRAST_TEXT, false))
+    val highContrastText: StateFlow<Boolean> = _highContrastText.asStateFlow()
+
+    fun setHighContrastText(on: Boolean) {
+        prefs.edit { putBoolean(KEY_HIGH_CONTRAST_TEXT, on) }
+        _highContrastText.value = on
+    }
+
     private companion object {
+        const val KEY_HIGH_CONTRAST_TEXT = "high_contrast_text"
         const val KEY_SWIPE_DOWN = "swipe_down"
         const val KEY_NOTIFICATION_DOTS = "notification_dots"
         const val KEY_COLORED_ICONS = "colored_icons"

@@ -34,6 +34,8 @@ import androidx.core.view.WindowCompat
 data class WallpaperContrast(
     val darkText: Boolean,
     val text: Color,
+    /** [text] with "High contrast text" on: the last tone of the palette, or (nearly) so. */
+    val strongestText: Color,
     /** Text buttons: a much more colorful accent tone than [text], but still readable. */
     val accent: Color,
     /** Notification dots: the palette's contrasting (tertiary) accent, so they stand out from the text. */
@@ -48,8 +50,8 @@ data class WallpaperContrast(
 )
 
 /**
- * Text and icons use the system's Material You accent palette, at its strongest tones for
- * contrast with the wallpaper: the deepest accent tone on light wallpapers, the palest one on
+ * Text and icons use the system's Material You accent palette, at strong tones for
+ * contrast with the wallpaper: a very deep accent tone on light wallpapers, a very pale one on
  * dark or colored wallpapers. The round buttons and folders use the same.
  *
  * The overlay is tinted with the same palette rather than plain black or white, like the
@@ -63,6 +65,8 @@ private fun contrastFor(context: Context, darkText: Boolean): WallpaperContrast 
         WallpaperContrast(
             darkText = true,
             text = text,
+            // Black: there's no tone between it and the usual one.
+            strongestText = color(android.R.color.system_accent1_1000),
             accent = color(android.R.color.system_accent1_600).saturated(AccentSaturation),
             dot = color(android.R.color.system_accent3_600).asDot(),
             // The lightest accent tone, a little more colorful (it's nearly white) and more
@@ -75,6 +79,8 @@ private fun contrastFor(context: Context, darkText: Boolean): WallpaperContrast 
         WallpaperContrast(
             darkText = false,
             text = text,
+            // Still has a hint of the accent color; the only lighter tone is plain white.
+            strongestText = color(android.R.color.system_accent1_10),
             accent = color(android.R.color.system_accent1_200).saturated(AccentSaturation),
             dot = color(android.R.color.system_accent3_200).asDot(),
             // The deepest accent tone, made much more colorful for a clear tint (and a touch
