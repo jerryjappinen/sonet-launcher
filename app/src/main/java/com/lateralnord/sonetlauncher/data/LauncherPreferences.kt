@@ -89,7 +89,20 @@ class LauncherPreferencesStore(context: Context) {
         _highContrastText.value = on
     }
 
+    /**
+     * Whether opening the launcher preferences takes a much longer press than usual, and apps and
+     * widgets can't be moved.
+     */
+    private val _locked = MutableStateFlow(prefs.getBoolean(KEY_LOCKED, false))
+    val locked: StateFlow<Boolean> = _locked.asStateFlow()
+
+    fun setLocked(on: Boolean) {
+        prefs.edit { putBoolean(KEY_LOCKED, on) }
+        _locked.value = on
+    }
+
     private companion object {
+        const val KEY_LOCKED = "locked"
         const val KEY_HIGH_CONTRAST_TEXT = "high_contrast_text"
         const val KEY_SWIPE_DOWN = "swipe_down"
         const val KEY_NOTIFICATION_DOTS = "notification_dots"

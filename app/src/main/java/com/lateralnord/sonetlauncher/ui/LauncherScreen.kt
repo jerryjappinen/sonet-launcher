@@ -3,6 +3,11 @@ package com.lateralnord.sonetlauncher.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
@@ -278,6 +283,7 @@ interface LauncherActions {
     fun setStrongOverlay(strong: Boolean)
     fun setSwipeDown(on: Boolean)
     fun setHighContrastText(on: Boolean)
+    fun setLocked(on: Boolean)
     fun setHideStatusBar(hide: Boolean)
     fun setColoredIcons(colored: Boolean)
     /** Notification dots on or off; on does nothing until the user gives notification access. */
@@ -308,6 +314,9 @@ fun LauncherScreen(
     swipeDown: Boolean,
     // Chosen in Launcher preferences: even lighter (or darker) text and one-color icons in the list.
     highContrastText: Boolean,
+    // Chosen in Launcher preferences: a long press only opens them after
+    // [LockedPressMillis], and apps and widgets stay where they are.
+    locked: Boolean,
     // Chosen in Launcher preferences: no status bar on the home screen (the activity hides it).
     hideStatusBar: Boolean,
     // Chosen in Launcher preferences: app icons in their own colors ("Left with icons" only).
@@ -377,6 +386,10 @@ fun LauncherScreen(
             this@LaunchedEffect.launch { sheetShrink.animateTo(openness, spring(stiffness = Spring.StiffnessMedium)) }
         }
     }
+    // How long a press that opens the sheet takes, if longer than usual.
+    val sheetPressMillis = sheetPressMillis(locked)
+    // Says that the launcher preferences were just unlocked.
+    var unlockedToast by remember { mutableStateOf(false) }
     // Whether the sheet opens fully straight away, rather than part way.
     var sheetStartsExpanded by rememberSaveable { mutableStateOf(false) }
     // Changes to open the sheet afresh if it's already open.
@@ -800,6 +813,7 @@ fun LauncherScreen(
                     .then(if (swipeDown) Modifier.nestedScroll(openShadeOnSwipe) else Modifier)
                     .longPressOnEmptySpace(
                         areas = occupied,
+                        minMillis = sheetPressMillis,
                         onLongPress = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             sheetWidgetSlot = emptySpaceSlot(it.y, widgetSlots, itemBounds)
@@ -826,7 +840,7 @@ fun LauncherScreen(
                             widget = widget,
                             info = info,
                             host = widgetHost,
-                            onLongPress = { _, y ->
+                            onLongPress = if (locked) null else { _, y ->
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 // Held: the resize frame shows. Moved: the widget follows the finger instead.
                                 resizingWidget = widget.id
@@ -917,6 +931,7 @@ fun LauncherScreen(
                             DividerRow(
                                 gestures = Modifier.longPress(
                                     key = dividerId,
+                                    minMillis = sheetPressMillis,
                                     onLongPress = {
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                         sheetWidgetSlot = WidgetSlot.beforeDivider(dividerId)
@@ -959,6 +974,7 @@ fun LauncherScreen(
                             onClick = { launchApp(context, app) },
                             gestures = Modifier.longPressDrag(
                                 key = app.key,
+                                enabled = !locked,
                                 onLongPress = {
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                     drag.start(app, it, sectionTarget)
@@ -1128,6 +1144,7 @@ fun LauncherScreen(
                                 // else to take it off (into the list, or the folder it's dropped on).
                                 gestures = Modifier.longPressDrag(
                                     key = app.key,
+                                    enabled = !locked,
                                     onLongPress = {
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                         drag.start(app, it, section = null)
@@ -1156,6 +1173,7 @@ fun LauncherScreen(
                 onClose = { openFolder = null },
                 onRename = { group, name -> actions.renameGroup(group.id, name) },
                 onSaveSections = { group, next -> actions.saveFolderSections(group.id, next) },
+                locked = locked,
                 onLongPressEmptySpace = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     sheetWidgetSlot = WidgetSlot.BOTTOM
@@ -1216,7 +1234,8 @@ fun LauncherScreen(
     sheetWidgetSlot?.let { slot ->
         key(sheetOpenings) {
         LauncherPreferencesSheet(
-            startExpanded = sheetStartsExpanded,
+            // Someone who pressed that long for it is after the preferences.
+            startExpanded = sheetStartsExpanded || locked,
             onOpenness = { sheetOpenness = it },
             appListStyle = appListStyle,
             onAppListStyleChange = actions::setAppListStyle,
@@ -1226,6 +1245,11 @@ fun LauncherScreen(
             onSwipeDownChange = actions::setSwipeDown,
             highContrastText = highContrastText,
             onHighContrastTextChange = actions::setHighContrastText,
+            locked = locked,
+            onLockedChange = { on ->
+                actions.setLocked(on)
+                unlockedToast = !on
+            },
             hideStatusBar = hideStatusBar,
             onHideStatusBarChange = actions::setHideStatusBar,
             coloredIcons = coloredIcons,
@@ -1250,6 +1274,9 @@ fun LauncherScreen(
         )
         }
     }
+
+    // Above the sheet, which is still open.
+    TopToast(stringResource(R.string.unlocked), visible = unlockedToast, onTimeout = { unlockedToast = false })
 
     if (askingNotificationAccess) {
         NotificationAccessDialog(
@@ -1277,6 +1304,47 @@ fun LauncherScreen(
 }
 
 /**
+ * A short message at the top of the screen, which goes away by itself: [onTimeout] is when to stop
+ * showing it. Android's own toasts are always at the bottom, where the sheet is. Touches go through
+ * it, and screen readers read it out.
+ */
+@Composable
+private fun TopToast(text: String, visible: Boolean, onTimeout: () -> Unit) {
+    val currentOnTimeout by rememberUpdatedState(onTimeout)
+    LaunchedEffect(visible) {
+        if (!visible) return@LaunchedEffect
+        delay(ToastTime)
+        currentOnTimeout()
+    }
+    Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = ToastTopGap), contentAlignment = Alignment.TopCenter) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn() + slideInVertically { -it },
+            exit = fadeOut() + slideOutVertically { -it },
+        ) {
+            Text(
+                text,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+}
+
+private val ToastTopGap = 12.dp
+private const val ToastTime = 2_500L
+
+/** How long a press opens the launcher preferences when they're locked. */
+private const val LockedPressMillis = 5_000L
+
+/** The least time for a press that opens the launcher preferences: 0 is a usual long press. */
+private fun sheetPressMillis(locked: Boolean) = if (locked) LockedPressMillis else 0L
+
+/**
  * Shows the open group (or the hidden apps) as a popup; closes itself if the folder disappears
  * (e.g. emptied). An app dragged out of it goes to [onDropOut] with its group (null: hidden).
  * Dragged inside it, an app moves between the folder's sections, or starts a new one, as in the
@@ -1294,6 +1362,7 @@ private fun FolderPopupHost(
     onClose: () -> Unit,
     onRename: (AppGroup, name: String) -> Unit,
     onSaveSections: (AppGroup, List<MainSection>) -> Unit,
+    locked: Boolean,
     onLongPressEmptySpace: () -> Unit,
     onLongPressEnd: () -> Unit,
     drag: DragState,
@@ -1444,7 +1513,12 @@ private fun FolderPopupHost(
                 }
             }
         } else {
-            Modifier.longPressOnEmptySpace(occupied, onLongPress = { onLongPressEmptySpace() }, onEnd = onLongPressEnd)
+            Modifier.longPressOnEmptySpace(
+                occupied,
+                minMillis = sheetPressMillis(locked),
+                onLongPress = { onLongPressEmptySpace() },
+                onEnd = onLongPressEnd,
+            )
         },
         header = {
             FolderTitle(
@@ -1521,6 +1595,7 @@ private fun FolderPopupHost(
                 gestures = if (renaming) Modifier else {
                     Modifier.longPressDrag(
                         key = app.key,
+                        enabled = !locked,
                         onLongPress = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             pressedAt = it

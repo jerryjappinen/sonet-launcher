@@ -76,6 +76,7 @@ class WidgetHost(
  * coordinates, which are also the home screen's root coordinates.
  */
 class WidgetView(context: Context) : AppWidgetHostView(context) {
+    /** Null: no long press for the launcher, so the whole touch is the widget's. */
     var onLongPress: ((x: Float, y: Float) -> Unit)? = null
     var onLongPressMove: ((x: Float, y: Float) -> Unit)? = null
     /** The finger lifted (`canceled` false), or the system took the touch away (true). */
@@ -116,7 +117,7 @@ class WidgetView(context: Context) : AppWidgetHostView(context) {
                 longPressed = false
                 downX = event.x
                 downY = event.y
-                postDelayed(longPressCheck, ViewConfiguration.getLongPressTimeout().toLong())
+                if (onLongPress != null) postDelayed(longPressCheck, ViewConfiguration.getLongPressTimeout().toLong())
             }
             MotionEvent.ACTION_MOVE -> when {
                 longPressed -> onLongPressMove?.let { inWindow(event.rawX, event.rawY, it) }
