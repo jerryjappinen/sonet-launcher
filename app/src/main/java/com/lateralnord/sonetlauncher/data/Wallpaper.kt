@@ -1,0 +1,40 @@
+package com.lateralnord.sonetlauncher.data
+
+import androidx.annotation.ColorInt
+import androidx.annotation.RawRes
+import com.lateralnord.sonetlauncher.R
+
+/** A wallpaper that comes with Sonet. */
+sealed interface Wallpaper
+
+/** In the order they're shown: the light ones last. */
+enum class WallpaperPicture(@param:RawRes val image: Int) : Wallpaper {
+    Blue(R.raw.wallpaper_blue),
+    Green(R.raw.wallpaper_green),
+    Amber(R.raw.wallpaper_amber),
+    Violet(R.raw.wallpaper_violet),
+    Teal(R.raw.wallpaper_teal),
+    Plum(R.raw.wallpaper_plum),
+    Ice(R.raw.wallpaper_ice),
+    Peach(R.raw.wallpaper_peach),
+}
+
+/**
+ * Plain colors, in the order they're shown: from dark to light. None are in between, where neither
+ * light nor dark text is easy to read.
+ */
+enum class WallpaperColor(@param:ColorInt val color: Int) : Wallpaper {
+    /** Fully black, so an OLED screen is off there. */
+    Black(0xFF000000.toInt()),
+    Graphite(0xFF252B38.toInt()),
+    Navy(0xFF0A2152.toInt()),
+    Forest(0xFF07402B.toInt()),
+    Aubergine(0xFF3C1664.toInt()),
+    Burgundy(0xFF640C2A.toInt()),
+    Terracotta(0xFFA83C1B.toInt()),
+    Sand(0xFFF3DBA8.toInt()),
+    Blush(0xFFFBC8C1.toInt()),
+    Sage(0xFFBFE0AE.toInt()),
+    Sky(0xFFB0D7F9.toInt()),
+    White(0xFFFFFFFF.toInt()),
+}

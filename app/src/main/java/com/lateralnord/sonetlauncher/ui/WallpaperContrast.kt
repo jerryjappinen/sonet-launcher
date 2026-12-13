@@ -1,5 +1,6 @@
 package com.lateralnord.sonetlauncher.ui
 
+import com.lateralnord.sonetlauncher.ui.theme.systemPaletteKey
 import android.app.Activity
 import android.app.WallpaperColors
 import android.app.WallpaperManager
@@ -124,7 +125,7 @@ fun rememberWallpaperContrast(): WallpaperContrast {
         }
     }
 
-    return remember(darkText) { contrastFor(context, darkText) }
+    return remember(darkText, systemPaletteKey()) { contrastFor(context, darkText) }
 }
 
 /**

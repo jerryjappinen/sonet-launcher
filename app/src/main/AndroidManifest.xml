@@ -3,6 +3,8 @@
 
     <!-- Pull down the notification shade from the home screen (normal permission). -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- Set one of Sonet's own wallpapers (normal permission). -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- Show the system uninstall dialog for an app dropped on the trash. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
@@ -27,9 +29,12 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Sonet">
+        <!-- New theme colors (assetsPaths), as after a change of wallpaper, show in place: otherwise
+             Android would start the home screen over. -->
         <activity
             android:name=".MainActivity"
             android:clearTaskOnLaunch="true"
+            android:configChanges="assetsPaths"
             android:excludeFromRecents="true"
             android:exported="true"
             android:launchMode="singleTask"

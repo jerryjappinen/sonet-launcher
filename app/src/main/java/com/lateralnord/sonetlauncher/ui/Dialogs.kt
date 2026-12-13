@@ -1,18 +1,28 @@
 package com.lateralnord.sonetlauncher.ui
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import com.lateralnord.sonetlauncher.data.Wallpaper
+import com.lateralnord.sonetlauncher.data.WallpaperColor
+import com.lateralnord.sonetlauncher.data.WallpaperPicture
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.getValue
 import android.appwidget.AppWidgetProviderInfo
+import android.graphics.ImageDecoder
 import com.lateralnord.sonetlauncher.system.WidgetHost
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -31,6 +41,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
@@ -411,7 +422,7 @@ private fun SheetPanel(
     // What's behind can't be touched.
     Box(modifier.pointerInput(Unit) {}.semantics { paneTitle = name }) {
         Column(
-            Modifier.align(Alignment.Center).padding(horizontal = SheetMargin, vertical = CloseButtonSize + WidgetShelfGap),
+            Modifier.align(Alignment.Center).padding(horizontal = SheetMargin, vertical = CloseButtonSize + CloseButtonMargin),
             horizontalAlignment = Alignment.CenterHorizontally,
             content = content,
         )
@@ -419,9 +430,11 @@ private fun SheetPanel(
             Modifier
                 .align(Alignment.TopEnd)
                 .bringIntoViewRequester(top)
-                .padding(WidgetShelfGap)
+                .padding(CloseButtonMargin)
                 .size(CloseButtonSize)
                 .clip(CircleShape)
+                // Like the pills.
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .clickable(role = Role.Button, onClick = onClose),
             contentAlignment = Alignment.Center,
         ) {
@@ -435,6 +448,7 @@ private fun SheetPanel(
 }
 
 private val CloseButtonSize = 48.dp
+private val CloseButtonMargin = 16.dp
 
 /** The open-source libraries in Sonet, and their license. Closing it goes back to [AboutPanel]. */
 @Composable
@@ -576,10 +590,12 @@ fun LauncherPreferencesSheet(
     onIconShapeChange: (IconShape) -> Unit,
     notificationDots: Boolean,
     onNotificationDotsChange: (Boolean) -> Unit,
-    // Open the system's own settings for these.
-    onChangeWallpaper: () -> Unit,
+    onPickWallpaper: (Wallpaper) -> Unit,
+    // Opens the system's own wallpaper picker.
+    onMoreWallpapers: () -> Unit,
     // Asks to make Sonet the default home app. Null when it is: then there's no button for it.
     onSetAsDefault: (() -> Unit)?,
+    // Opens the system's own settings for it.
     onChangeFontSize: () -> Unit,
     widgetHost: WidgetHost,
     onPickWidget: (AppWidgetProviderInfo) -> Unit,
@@ -614,19 +630,25 @@ fun LauncherPreferencesSheet(
         // Still the one that was open while it fades out.
         var shownPanel by remember { mutableStateOf(openPanel) }
         fun open(panel: PreferencesPanel) { shownPanel = panel; openPanel = panel }
-        var moreOpen by rememberSaveable { mutableStateOf(false) }
-        BackHandler(enabled = moreOpen) { moreOpen = false }
-        val more by animateFloatAsState(if (moreOpen) 1f else 0f, tween(MoreFadeMillis), label = "more")
-        // Where the popover's pill is, within all of the content.
+        var openPopover by rememberSaveable { mutableStateOf<PreferencesPopover?>(null) }
+        BackHandler(enabled = openPopover != null) { openPopover = null }
+        val popover by animateFloatAsState(if (openPopover != null) 1f else 0f, tween(PopoverFadeMillis), label = "popover")
+        // Still the one that was open while it fades out.
+        var shownPopover by remember { mutableStateOf(openPopover) }
+        fun open(popover: PreferencesPopover) { shownPopover = popover; openPopover = popover }
+        // Where each popover's pill is, within all of the content.
         var contentCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
-        var morePill by remember { mutableStateOf(Rect.Zero) }
+        val popoverPills = remember { mutableStateMapOf<PreferencesPopover, Rect>() }
+        fun Modifier.opens(popover: PreferencesPopover) = onGloballyPositioned { pill ->
+            contentCoords?.takeIf { it.isAttached }?.let { popoverPills[popover] = it.localBoundingBoxOf(pill) }
+        }
         Box(Modifier.onGloballyPositioned { contentCoords = it }) {
             // Still laid out while a panel is there, so the sheet stays as tall.
             Column(
                 Modifier
                     // Dimmed behind the popover, which has the pills' color.
-                    .graphicsLayer { alpha = (1f - 2f * panel).coerceAtLeast(0f) * (1f - MoreDimming * more) }
-                    .then(if (openPanel != null || moreOpen) Modifier.clearAndSetSemantics {} else Modifier),
+                    .graphicsLayer { alpha = (1f - 2f * panel).coerceAtLeast(0f) * (1f - PopoverDimming * popover) }
+                    .then(if (openPanel != null || openPopover != null) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
                 // Widgets first, in rows that scroll sideways to the sheet's edges, set apart from the
                 // preferences below.
@@ -707,9 +729,10 @@ fun LauncherPreferencesSheet(
                                     onColoredIconsChange(on)
                                 },
                             )
-                            // Elsewhere, in the system's settings (as is Font size, in the popover): a
-                            // pill like the settings, but never "on".
-                            PillButton(stringResource(R.string.change_wallpaper), onClick = onChangeWallpaper)
+                            // Opens a popover: a pill like the settings, but never "on".
+                            Box(Modifier.opens(PreferencesPopover.Wallpaper)) {
+                                PillButton(stringResource(R.string.change_wallpaper), onClick = { open(PreferencesPopover.Wallpaper) })
+                            }
                         }
                         // The ones with icons, on a line of their own. Locking asks first; unlocking doesn't.
                         Row(
@@ -728,10 +751,8 @@ fun LauncherPreferencesSheet(
                             }
                             MorePill(
                                 label = stringResource(R.string.more_settings),
-                                onClick = { moreOpen = true },
-                                modifier = Modifier.onGloballyPositioned { pill ->
-                                    contentCoords?.takeIf { it.isAttached }?.let { morePill = it.localBoundingBoxOf(pill) }
-                                },
+                                onClick = { open(PreferencesPopover.More) },
+                                modifier = Modifier.opens(PreferencesPopover.More),
                             )
                         }
                     }
@@ -750,35 +771,56 @@ fun LauncherPreferencesSheet(
                     }
                 }
             }
-            if (moreOpen || more > 0f) {
+            if (openPopover != null || popover > 0f) {
                 // A tap beside the popover only closes the popover.
-                Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { moreOpen = false } })
-                MorePopover(
-                    anchor = { morePill },
-                    shown = { more },
-                    onClose = { moreOpen = false },
-                    modifier = Modifier.matchParentSize(),
-                ) {
-                    MenuToggle(
-                        label = stringResource(R.string.high_contrast_text),
-                        checked = highContrastText,
-                        onCheckedChange = onHighContrastTextChange,
-                    )
-                    MenuToggle(
-                        label = stringResource(R.string.strong_overlay),
-                        checked = strongOverlay,
-                        onCheckedChange = onStrongOverlayChange,
-                    )
-                    MenuToggle(
-                        label = stringResource(R.string.swipe_down),
-                        checked = swipeDown,
-                        onCheckedChange = onSwipeDownChange,
-                    )
-                    // Below the settings, what opens elsewhere.
-                    Spacer(Modifier.height(MenuGroupGap))
-                    MenuButton(stringResource(R.string.change_font_size)) { moreOpen = false; onChangeFontSize() }
-                    onShowHiddenApps?.let { show ->
-                        MenuButton(stringResource(R.string.hidden_apps)) { closeThen(show) }
+                Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { openPopover = null } })
+                shownPopover?.let { shown ->
+                    PillPopover(
+                        name = stringResource(
+                            when (shown) {
+                                PreferencesPopover.Wallpaper -> R.string.change_wallpaper
+                                PreferencesPopover.More -> R.string.more_settings
+                            }
+                        ),
+                        anchor = { popoverPills[shown] ?: Rect.Zero },
+                        shown = { popover },
+                        onClose = { openPopover = null },
+                        modifier = Modifier.matchParentSize(),
+                    ) {
+                        when (shown) {
+                            // Stays open, so several can be tried on the home screen above it.
+                            PreferencesPopover.Wallpaper -> {
+                                WallpaperColors(onPick = onPickWallpaper)
+                                WallpaperGrid(onPick = onPickWallpaper)
+                                MenuButton(stringResource(R.string.more_wallpapers), centered = true) {
+                                    openPopover = null
+                                    onMoreWallpapers()
+                                }
+                            }
+                            PreferencesPopover.More -> {
+                                MenuToggle(
+                                    label = stringResource(R.string.high_contrast_text),
+                                    checked = highContrastText,
+                                    onCheckedChange = onHighContrastTextChange,
+                                )
+                                MenuToggle(
+                                    label = stringResource(R.string.strong_overlay),
+                                    checked = strongOverlay,
+                                    onCheckedChange = onStrongOverlayChange,
+                                )
+                                MenuToggle(
+                                    label = stringResource(R.string.swipe_down),
+                                    checked = swipeDown,
+                                    onCheckedChange = onSwipeDownChange,
+                                )
+                                // Below the settings, what opens elsewhere.
+                                Spacer(Modifier.height(MenuGroupGap))
+                                MenuButton(stringResource(R.string.change_font_size)) { openPopover = null; onChangeFontSize() }
+                                onShowHiddenApps?.let { show ->
+                                    MenuButton(stringResource(R.string.hidden_apps)) { closeThen(show) }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -807,13 +849,16 @@ fun LauncherPreferencesSheet(
     }
 }
 
+/** What can open over the launcher preferences, from a pill. */
+private enum class PreferencesPopover { Wallpaper, More }
+
 /** What can take the place of the launcher preferences in their sheet. */
 private enum class PreferencesPanel { About, Lock }
 
 private const val PanelFadeMillis = 300
-private const val MoreFadeMillis = 150
-/** How much of the preferences fades away behind the popover. */
-private const val MoreDimming = 0.6f
+private const val PopoverFadeMillis = 150
+/** How much of the preferences fades away behind a popover. */
+private const val PopoverDimming = 0.6f
 private val SheetMargin = 24.dp
 private val SheetBottomGap = 24.dp
 internal val SheetCornerRadius = 44.dp
@@ -918,7 +963,7 @@ private fun PillToggle(label: String, checked: Boolean, onCheckedChange: (Boolea
     modifier = Modifier.toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch),
 )
 
-/** Opens something elsewhere (a system settings screen): a pill that's always "off". */
+/** Opens something: a pill that's always "off". */
 @Composable
 private fun PillButton(label: String, onClick: () -> Unit) = Pill(
     label = label,
@@ -962,12 +1007,13 @@ private fun Pill(
 }
 
 /**
- * A popover in the sheet, just above [anchor] (the pill that opens it, within the area [modifier]
- * gives it all of). [shown] is how far it has opened, from 0 to 1. It stays open while settings in
- * it are changed.
+ * A popover in the sheet, called [name], just above [anchor] (the pill that opens it, within the
+ * area [modifier] gives it all of). [shown] is how far it has opened, from 0 to 1. It stays open
+ * while settings in it are changed.
  */
 @Composable
-private fun MorePopover(
+private fun PillPopover(
+    name: String,
     anchor: () -> Rect,
     shown: () -> Float,
     onClose: () -> Unit,
@@ -977,7 +1023,6 @@ private fun MorePopover(
     // The sheet scrolls on a small screen, where the popover may start above what's in view.
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(Unit) { view.bringIntoView() }
-    val name = stringResource(R.string.more_settings)
     Box(
         modifier.layout { measurable, constraints ->
             val margin = SheetMargin.roundToPx()
@@ -997,11 +1042,11 @@ private fun MorePopover(
                 .bringIntoViewRequester(view)
                 .graphicsLayer {
                     alpha = shown()
-                    scaleX = MoreStartScale + (1f - MoreStartScale) * shown()
+                    scaleX = PopoverStartScale + (1f - PopoverStartScale) * shown()
                     scaleY = scaleX
                     transformOrigin = TransformOrigin(0.5f, 1f)
                 }
-                .clip(RoundedCornerShape(MoreCornerRadius))
+                .clip(RoundedCornerShape(PopoverCornerRadius))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 // Between its choices, a tap doesn't close it.
                 .pointerInput(Unit) { detectTapGestures {} }
@@ -1013,11 +1058,114 @@ private fun MorePopover(
     }
 }
 
-private val MoreCornerRadius = 24.dp
-private const val MoreStartScale = 0.9f
+private val PopoverCornerRadius = 24.dp
+private const val PopoverStartScale = 0.9f
 private val MenuGroupGap = 14.dp
 
-/** An on/off setting in a [MorePopover], with a small switch: a tap anywhere on the row flips it. */
+/** Sonet's own pictures, small and in rows. */
+@Composable
+private fun WallpaperGrid(onPick: (WallpaperPicture) -> Unit) {
+    Column(
+        Modifier.padding(start = WallpaperMargin, end = WallpaperMargin, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(WallpaperGap),
+    ) {
+        WallpaperPicture.entries.chunked(WALLPAPERS_PER_ROW).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(WallpaperGap)) {
+                row.forEach { WallpaperButton(it, onClick = { onPick(it) }) }
+            }
+        }
+    }
+}
+
+/** Plain colors, as circles in a row as wide as the [WallpaperGrid], which scrolls sideways. */
+@Composable
+private fun WallpaperColors(onPick: (WallpaperColor) -> Unit) {
+    Row(
+        Modifier
+            .width(WallpaperSize.width * WALLPAPERS_PER_ROW + WallpaperGap * (WALLPAPERS_PER_ROW - 1) + WallpaperMargin * 2)
+            .horizontalScroll(rememberScrollState())
+            .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(WallpaperGap),
+    ) {
+        WallpaperColor.entries.forEach { wallpaper ->
+            val label = stringResource(wallpaper.label)
+            Box(
+                Modifier
+                    .size(WallpaperColorSize)
+                    .clip(CircleShape)
+                    .background(Color(wallpaper.color))
+                    // Some are close to the popover's own color.
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                    .clickable(role = Role.Button) { onPick(wallpaper) }
+                    .semantics { contentDescription = label },
+            )
+        }
+    }
+}
+
+@Composable
+private fun WallpaperButton(wallpaper: WallpaperPicture, onClick: () -> Unit) {
+    val label = stringResource(wallpaper.label)
+    val resources = LocalResources.current
+    val width = with(LocalDensity.current) { WallpaperSize.width.roundToPx() }
+    // Read at about the size it's shown: in full, all of them would take a lot of memory.
+    val picture by produceState<ImageBitmap?>(null, wallpaper, width) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(resources, wallpaper.image)) { decoder, info, _ ->
+                    decoder.setTargetSize(width, width * info.size.height / info.size.width)
+                }.asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    Box(
+        Modifier
+            .size(WallpaperSize)
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+    ) {
+        picture?.let { Image(it, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+    }
+}
+
+private const val WALLPAPERS_PER_ROW = 4
+/** As tall for its width as the pictures are. */
+private val WallpaperSize = DpSize(56.dp, 70.dp)
+private val WallpaperGap = 8.dp
+private val WallpaperMargin = 16.dp
+private val WallpaperColorSize = 32.dp
+
+private val WallpaperPicture.label: Int
+    get() = when (this) {
+        WallpaperPicture.Blue -> R.string.wallpaper_blue
+        WallpaperPicture.Teal -> R.string.wallpaper_teal
+        WallpaperPicture.Amber -> R.string.wallpaper_amber
+        WallpaperPicture.Plum -> R.string.wallpaper_plum
+        WallpaperPicture.Green -> R.string.wallpaper_green
+        WallpaperPicture.Ice -> R.string.wallpaper_ice
+        WallpaperPicture.Violet -> R.string.wallpaper_violet
+        WallpaperPicture.Peach -> R.string.wallpaper_peach
+    }
+
+private val WallpaperColor.label: Int
+    get() = when (this) {
+        WallpaperColor.Black -> R.string.color_black
+        WallpaperColor.Graphite -> R.string.color_graphite
+        WallpaperColor.Navy -> R.string.color_navy
+        WallpaperColor.Forest -> R.string.color_forest
+        WallpaperColor.Aubergine -> R.string.color_aubergine
+        WallpaperColor.Burgundy -> R.string.color_burgundy
+        WallpaperColor.Terracotta -> R.string.color_terracotta
+        WallpaperColor.Sand -> R.string.color_sand
+        WallpaperColor.Blush -> R.string.color_blush
+        WallpaperColor.Sage -> R.string.color_sage
+        WallpaperColor.Sky -> R.string.color_sky
+        WallpaperColor.White -> R.string.color_white
+    }
+
+/** An on/off setting in a [PillPopover], with a small switch: a tap anywhere on the row flips it. */
 @Composable
 private fun MenuToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) = MenuRow(
     label = label,
@@ -1037,12 +1185,12 @@ private val SwitchDefaultSize = DpSize(52.dp, 32.dp)
 private const val MenuSwitchScale = 0.5f
 
 @Composable
-private fun MenuButton(label: String, onClick: () -> Unit) =
-    MenuRow(label, Modifier.clickable(role = Role.Button, onClick = onClick))
+private fun MenuButton(label: String, centered: Boolean = false, onClick: () -> Unit) =
+    MenuRow(label, Modifier.clickable(role = Role.Button, onClick = onClick), centered)
 
-/** A choice in a [MorePopover], with [end] after its [label]. */
+/** A choice in a [PillPopover], with [end] after its [label]. */
 @Composable
-private fun MenuRow(label: String, modifier: Modifier, end: @Composable () -> Unit = {}) {
+private fun MenuRow(label: String, modifier: Modifier, centered: Boolean = false, end: @Composable () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().then(modifier).heightIn(min = 38.dp).padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -1052,6 +1200,7 @@ private fun MenuRow(label: String, modifier: Modifier, end: @Composable () -> Un
             label,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface,
+            textAlign = if (centered) TextAlign.Center else null,
             modifier = Modifier.weight(1f),
         )
         end()

@@ -1,6 +1,7 @@
 package com.lateralnord.sonetlauncher.system
 
 import android.annotation.SuppressLint
+import android.app.WallpaperManager
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
@@ -11,8 +12,12 @@ import android.graphics.Rect
 import android.net.Uri
 import android.util.Log
 import android.widget.Toast
+import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
 import com.lateralnord.sonetlauncher.R
+import com.lateralnord.sonetlauncher.data.Wallpaper
+import com.lateralnord.sonetlauncher.data.WallpaperColor
+import com.lateralnord.sonetlauncher.data.WallpaperPicture
 import com.lateralnord.sonetlauncher.data.AppEntry
 
 private const val TAG = "SonetSystemActions"
@@ -67,6 +72,30 @@ fun expandNotificationShade(context: Context) {
         statusBar.javaClass.getMethod("expandNotificationsPanel").invoke(statusBar)
     }.onFailure { Log.w(TAG, "Could not expand notification shade", it) }
 }
+
+/**
+ * Makes [wallpaper] the wallpaper of both the home and the lock screen, and says whether that
+ * worked. Android then picks its theme colors from it, unless the user chose a color of their own.
+ * Takes a moment: not for the main thread.
+ */
+fun setWallpaper(context: Context, wallpaper: Wallpaper): Boolean = runCatching {
+    val manager = WallpaperManager.getInstance(context)
+    // Not on every device, and an organization may not allow it.
+    if (!manager.isWallpaperSupported || !manager.isSetWallpaperAllowed) return false
+    val screens = WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+    when (wallpaper) {
+        is WallpaperPicture -> context.resources.openRawResource(wallpaper.image).use { image ->
+            manager.setStream(image, null, true, screens)
+        }
+        // Android stretches it to fill the screen.
+        is WallpaperColor -> {
+            val image = createBitmap(PLAIN_WALLPAPER_SIZE, PLAIN_WALLPAPER_SIZE).apply { eraseColor(wallpaper.color) }
+            manager.setBitmap(image, null, true, screens)
+        }
+    }
+}.onFailure { Log.w(TAG, "Could not set the wallpaper", it) }.isSuccess
+
+private const val PLAIN_WALLPAPER_SIZE = 256
 
 /**
  * The system's wallpaper picker ("Wallpaper & style" on Pixels). Other apps, such as Photos,

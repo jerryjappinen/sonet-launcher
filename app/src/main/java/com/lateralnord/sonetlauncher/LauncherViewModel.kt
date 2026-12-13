@@ -1,6 +1,7 @@
 package com.lateralnord.sonetlauncher
 
 import android.app.Application
+import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lateralnord.sonetlauncher.data.cleanFolderName
@@ -20,12 +21,14 @@ import com.lateralnord.sonetlauncher.data.GroupStore
 import com.lateralnord.sonetlauncher.data.HiddenAppsStore
 import com.lateralnord.sonetlauncher.data.LauncherPreferencesStore
 import com.lateralnord.sonetlauncher.data.PlacedWidget
+import com.lateralnord.sonetlauncher.data.Wallpaper
 import com.lateralnord.sonetlauncher.data.WelcomeStep
 import com.lateralnord.sonetlauncher.data.WelcomeStore
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.data.WidgetStore
 import com.lateralnord.sonetlauncher.system.NotificationDots
 import com.lateralnord.sonetlauncher.system.isDefaultHome
+import com.lateralnord.sonetlauncher.system.setWallpaper
 import com.lateralnord.sonetlauncher.system.WidgetHost
 import com.lateralnord.sonetlauncher.data.ProfileAppsStore
 import com.lateralnord.sonetlauncher.data.ProfileKind
@@ -48,6 +51,8 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -312,6 +317,23 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     override fun setColoredIcons(colored: Boolean) = preferencesStore.setColoredIcons(colored)
 
     override fun setIconShape(shape: IconShape) = preferencesStore.setIconShape(shape)
+
+    private val settingWallpaper = Mutex()
+    private var chosenWallpaper: Wallpaper? = null
+
+    override fun setWallpaper(wallpaper: Wallpaper) {
+        chosenWallpaper = wallpaper
+        viewModelScope.launch {
+            // One at a time. If several were tapped meanwhile, only the last is set.
+            settingWallpaper.withLock {
+                if (chosenWallpaper != wallpaper) return@launch
+                chosenWallpaper = null
+                val application = getApplication<Application>()
+                val set = withContext(Dispatchers.IO) { setWallpaper(application, wallpaper) }
+                if (!set) Toast.makeText(application, R.string.could_not_set_wallpaper, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     /**
      * A widget that has been bound (and set up, if it asked to be): it goes first in [slot],

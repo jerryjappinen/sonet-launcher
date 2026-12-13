@@ -19,6 +19,7 @@ import com.lateralnord.sonetlauncher.data.cleanFolderName
 import com.lateralnord.sonetlauncher.data.AppRepository
 import com.lateralnord.sonetlauncher.data.BUTTON_SLOTS
 import com.lateralnord.sonetlauncher.data.IconShape
+import com.lateralnord.sonetlauncher.data.Wallpaper
 import androidx.compose.runtime.key
 import androidx.compose.ui.text.TextRange
 import androidx.compose.foundation.layout.isImeVisible
@@ -308,6 +309,8 @@ interface LauncherActions {
     fun setHideStatusBar(hide: Boolean)
     fun setColoredIcons(colored: Boolean)
     fun setIconShape(shape: IconShape)
+    /** For both the home and the lock screen. */
+    fun setWallpaper(wallpaper: Wallpaper)
     /** Notification dots on or off; on does nothing until the user gives notification access. */
     fun setNotificationDots(on: Boolean)
     /** Puts [app] on the round button in [slot] (0 is the bottom); see withAppInSlot. */
@@ -429,7 +432,7 @@ fun LauncherScreen(
     // Whether the sheet opens fully straight away, rather than part way.
     var sheetStartsExpanded by rememberSaveable { mutableStateOf(false) }
     // Changes to open the sheet afresh if it's already open.
-    var sheetOpenings by remember { mutableIntStateOf(0) }
+    var sheetOpenings by rememberSaveable { mutableIntStateOf(0) }
     // The widget showing its resize frame, if any, and where that frame is on screen.
     var resizingWidget by remember { mutableStateOf<Int?>(null) }
     // Where each widget is on screen, for telling touches on its resize frame from touches elsewhere.
@@ -1316,7 +1319,8 @@ fun LauncherScreen(
                 if (on && !NotificationDots.hasAccess(context)) askingNotificationAccess = true
                 else actions.setNotificationDots(on)
             },
-            onChangeWallpaper = { openWallpaperSettings(context) },
+            onPickWallpaper = actions::setWallpaper,
+            onMoreWallpapers = { openWallpaperSettings(context) },
             onSetAsDefault = if (defaultHome) null else onAskForDefaultHome,
             onChangeFontSize = { openFontSizeSettings(context) },
             widgetHost = widgetHost,

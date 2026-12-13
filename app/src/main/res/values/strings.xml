@@ -48,6 +48,31 @@
     <string name="notification_access_continue">Continue</string>
     <string name="notification_access_not_now">Not now</string>
     <string name="change_wallpaper">Wallpaper</string>
+    <!-- Opens Android's own wallpaper picker. -->
+    <string name="more_wallpapers">More wallpapers</string>
+    <string name="could_not_set_wallpaper">Couldn\'t set the wallpaper</string>
+    <!-- For screen readers: Sonet's own wallpapers. -->
+    <string name="wallpaper_blue">Blue</string>
+    <string name="wallpaper_teal">Teal</string>
+    <string name="wallpaper_amber">Amber</string>
+    <string name="wallpaper_plum">Plum</string>
+    <string name="wallpaper_green">Green</string>
+    <string name="wallpaper_ice">Ice</string>
+    <string name="wallpaper_violet">Violet</string>
+    <string name="wallpaper_peach">Peach</string>
+    <!-- For screen readers: plain colors to use as wallpaper. -->
+    <string name="color_black">Black</string>
+    <string name="color_graphite">Graphite</string>
+    <string name="color_navy">Navy</string>
+    <string name="color_forest">Forest</string>
+    <string name="color_aubergine">Aubergine</string>
+    <string name="color_burgundy">Burgundy</string>
+    <string name="color_terracotta">Terracotta</string>
+    <string name="color_sand">Sand</string>
+    <string name="color_blush">Blush</string>
+    <string name="color_sage">Sage</string>
+    <string name="color_sky">Sky</string>
+    <string name="color_white">White</string>
     <string name="change_font_size">Font size</string>
     <string name="hide_app">Hide app</string>
     <string name="unhide_app">Unhide app</string>
