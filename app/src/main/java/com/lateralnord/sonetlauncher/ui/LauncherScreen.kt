@@ -340,6 +340,8 @@ fun LauncherScreen(
     swipeDown: Boolean,
     // Chosen in Launcher preferences: even lighter (or darker) text and one-color icons in the list.
     highContrastText: Boolean,
+    // Which of Sonet's own wallpapers is in use, if any.
+    currentWallpaper: Wallpaper?,
     // Chosen in Launcher preferences: a long press only opens them after
     // [LockedPressMillis], and apps and widgets stay where they are.
     locked: Boolean,
@@ -1337,6 +1339,7 @@ fun LauncherScreen(
                 if (on && !NotificationDots.hasAccess(context)) askingNotificationAccess = true
                 else actions.setNotificationDots(on)
             },
+            currentWallpaper = currentWallpaper,
             onPickWallpaper = actions::setWallpaper,
             onMoreWallpapers = { openWallpaperSettings(context) },
             onSetAsDefault = if (defaultHome) null else onAskForDefaultHome,

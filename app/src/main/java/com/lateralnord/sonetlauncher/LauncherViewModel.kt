@@ -22,11 +22,13 @@ import com.lateralnord.sonetlauncher.data.HiddenAppsStore
 import com.lateralnord.sonetlauncher.data.LauncherPreferencesStore
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.Wallpaper
+import com.lateralnord.sonetlauncher.data.WallpaperStore
 import com.lateralnord.sonetlauncher.data.WelcomeStep
 import com.lateralnord.sonetlauncher.data.WelcomeStore
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.data.WidgetStore
 import com.lateralnord.sonetlauncher.system.NotificationDots
+import com.lateralnord.sonetlauncher.system.currentWallpaperId
 import com.lateralnord.sonetlauncher.system.isDefaultHome
 import com.lateralnord.sonetlauncher.system.setWallpaper
 import com.lateralnord.sonetlauncher.system.WidgetHost
@@ -323,16 +325,41 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private val settingWallpaper = Mutex()
     private var chosenWallpaper: Wallpaper? = null
+    private val wallpaperStore = WallpaperStore(application.noBackupFilesDir.resolve("wallpaper"))
+
+    private val _currentWallpaper = MutableStateFlow<Wallpaper?>(null)
+    /** Which of Sonet's wallpapers the home screen has, if it's one of them. */
+    val currentWallpaper: StateFlow<Wallpaper?> = _currentWallpaper.asStateFlow()
+
+    /** It can be changed outside Sonet too, so it's checked each time the home screen shows. */
+    fun checkWallpaper() {
+        viewModelScope.launch { settingWallpaper.withLock { findCurrentWallpaper() } }
+    }
+
+    private suspend fun findCurrentWallpaper() {
+        val current = withContext(Dispatchers.IO) {
+            runCatching { wallpaperStore.withId(currentWallpaperId(getApplication())) }.getOrNull()
+        }
+        // Not if another was tapped meanwhile: that one shows as the current one already.
+        if (chosenWallpaper == null) _currentWallpaper.value = current
+    }
 
     override fun setWallpaper(wallpaper: Wallpaper) {
         chosenWallpaper = wallpaper
+        // Right away: setting it takes a moment.
+        _currentWallpaper.value = wallpaper
         viewModelScope.launch {
             // One at a time. If several were tapped meanwhile, only the last is set.
             settingWallpaper.withLock {
                 if (chosenWallpaper != wallpaper) return@launch
                 chosenWallpaper = null
                 val application = getApplication<Application>()
-                val set = withContext(Dispatchers.IO) { setWallpaper(application, wallpaper) }
+                val set = withContext(Dispatchers.IO) {
+                    val id = setWallpaper(application, wallpaper)
+                    if (id != null) runCatching { wallpaperStore.save(wallpaper, id) }
+                    id != null
+                }
+                findCurrentWallpaper()
                 if (!set) Toast.makeText(application, R.string.could_not_set_wallpaper, Toast.LENGTH_SHORT).show()
             }
         }

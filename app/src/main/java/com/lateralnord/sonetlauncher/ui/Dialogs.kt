@@ -64,6 +64,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -590,6 +596,8 @@ fun LauncherPreferencesSheet(
     onIconShapeChange: (IconShape) -> Unit,
     notificationDots: Boolean,
     onNotificationDotsChange: (Boolean) -> Unit,
+    // Which of Sonet's own wallpapers is in use, if any.
+    currentWallpaper: Wallpaper?,
     onPickWallpaper: (Wallpaper) -> Unit,
     // Opens the system's own wallpaper picker.
     onMoreWallpapers: () -> Unit,
@@ -790,8 +798,8 @@ fun LauncherPreferencesSheet(
                         when (shown) {
                             // Stays open, so several can be tried on the home screen above it.
                             PreferencesPopover.Wallpaper -> {
-                                WallpaperColors(onPick = onPickWallpaper)
-                                WallpaperGrid(onPick = onPickWallpaper)
+                                WallpaperColors(currentWallpaper, onPick = onPickWallpaper)
+                                WallpaperGrid(currentWallpaper, onPick = onPickWallpaper)
                                 MenuButton(stringResource(R.string.more_wallpapers), centered = true) {
                                     openPopover = null
                                     onMoreWallpapers()
@@ -1062,28 +1070,39 @@ private val PopoverCornerRadius = 24.dp
 private const val PopoverStartScale = 0.9f
 private val MenuGroupGap = 14.dp
 
-/** Sonet's own pictures, small and in rows. */
+/** Sonet's own pictures, small and in rows, with a ring around the [current] wallpaper. */
 @Composable
-private fun WallpaperGrid(onPick: (WallpaperPicture) -> Unit) {
+private fun WallpaperGrid(current: Wallpaper?, onPick: (WallpaperPicture) -> Unit) {
     Column(
-        Modifier.padding(start = WallpaperMargin, end = WallpaperMargin, bottom = 8.dp),
+        Modifier.padding(start = WallpaperMargin, end = WallpaperMargin, bottom = 8.dp).selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(WallpaperGap),
     ) {
         WallpaperPicture.entries.chunked(WALLPAPERS_PER_ROW).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(WallpaperGap)) {
-                row.forEach { WallpaperButton(it, onClick = { onPick(it) }) }
+                row.forEach { WallpaperButton(it, selected = it == current, onClick = { onPick(it) }) }
             }
         }
     }
 }
 
-/** Plain colors, as circles in a row as wide as the [WallpaperGrid], which scrolls sideways. */
+/**
+ * Plain colors, as circles in a row as wide as the [WallpaperGrid], which scrolls sideways. If one is
+ * the [current] wallpaper, it has a ring around it, and the row starts scrolled to it.
+ */
 @Composable
-private fun WallpaperColors(onPick: (WallpaperColor) -> Unit) {
+private fun WallpaperColors(current: Wallpaper?, onPick: (WallpaperColor) -> Unit) {
+    val width = WallpaperSize.width * WALLPAPERS_PER_ROW + WallpaperGap * (WALLPAPERS_PER_ROW - 1) + WallpaperMargin * 2
+    // In the middle of the row, or as near to it as that can scroll.
+    val start = with(LocalDensity.current) {
+        val index = WallpaperColor.entries.indexOf(current as? WallpaperColor).coerceAtLeast(0)
+        val center = WallpaperMargin + (WallpaperColorSize + WallpaperGap) * index + WallpaperColorSize / 2
+        (center - width / 2).roundToPx().coerceAtLeast(0)
+    }
     Row(
         Modifier
-            .width(WallpaperSize.width * WALLPAPERS_PER_ROW + WallpaperGap * (WALLPAPERS_PER_ROW - 1) + WallpaperMargin * 2)
-            .horizontalScroll(rememberScrollState())
+            .width(width)
+            .horizontalScroll(rememberScrollState(start))
+            .selectableGroup()
             .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(WallpaperGap),
     ) {
@@ -1092,11 +1111,12 @@ private fun WallpaperColors(onPick: (WallpaperColor) -> Unit) {
             Box(
                 Modifier
                     .size(WallpaperColorSize)
+                    .currentRing(wallpaper == current, cornerRadius = WallpaperColorSize / 2)
                     .clip(CircleShape)
                     .background(Color(wallpaper.color))
                     // Some are close to the popover's own color.
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                    .clickable(role = Role.Button) { onPick(wallpaper) }
+                    .selectable(selected = wallpaper == current, role = Role.RadioButton) { onPick(wallpaper) }
                     .semantics { contentDescription = label },
             )
         }
@@ -1104,7 +1124,7 @@ private fun WallpaperColors(onPick: (WallpaperColor) -> Unit) {
 }
 
 @Composable
-private fun WallpaperButton(wallpaper: WallpaperPicture, onClick: () -> Unit) {
+private fun WallpaperButton(wallpaper: WallpaperPicture, selected: Boolean, onClick: () -> Unit) {
     val label = stringResource(wallpaper.label)
     val resources = LocalResources.current
     val width = with(LocalDensity.current) { WallpaperSize.width.roundToPx() }
@@ -1121,16 +1141,44 @@ private fun WallpaperButton(wallpaper: WallpaperPicture, onClick: () -> Unit) {
     Box(
         Modifier
             .size(WallpaperSize)
-            .clip(RoundedCornerShape(10.dp))
+            .currentRing(selected, WallpaperCornerRadius)
+            .clip(RoundedCornerShape(WallpaperCornerRadius))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(role = Role.Button, onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = label },
     ) {
         picture?.let { Image(it, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }
 }
 
+/**
+ * A ring just outside what this is on, with a gap in between so it stands out from any color. It
+ * appears when it becomes the [current] one. Goes before any clip.
+ */
+@Composable
+private fun Modifier.currentRing(current: Boolean, cornerRadius: Dp): Modifier {
+    val color = MaterialTheme.colorScheme.primary
+    val shown by animateFloatAsState(if (current) 1f else 0f, label = "currentRing")
+    return drawBehind {
+        if (shown == 0f) return@drawBehind
+        val out = (RingGap + RingWidth / 2).toPx()
+        drawRoundRect(
+            color,
+            topLeft = Offset(-out, -out),
+            size = Size(size.width + 2 * out, size.height + 2 * out),
+            cornerRadius = CornerRadius(cornerRadius.toPx() + out),
+            style = Stroke(RingWidth.toPx()),
+            alpha = shown,
+        )
+    }
+}
+
+// Together less than half of WallpaperGap, so rings never touch what's beside them.
+private val RingGap = 1.5.dp
+private val RingWidth = 2.dp
+
 private const val WALLPAPERS_PER_ROW = 4
+private val WallpaperCornerRadius = 10.dp
 /** As tall for its width as the pictures are. */
 private val WallpaperSize = DpSize(56.dp, 70.dp)
 private val WallpaperGap = 8.dp

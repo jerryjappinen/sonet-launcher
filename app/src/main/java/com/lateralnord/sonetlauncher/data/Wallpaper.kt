@@ -5,7 +5,14 @@ import androidx.annotation.RawRes
 import com.lateralnord.sonetlauncher.R
 
 /** A wallpaper that comes with Sonet. */
-sealed interface Wallpaper
+sealed interface Wallpaper {
+    /** Saved by [WallpaperStore], so no two may have the same one. */
+    val name: String
+
+    companion object {
+        val all: List<Wallpaper> get() = WallpaperPicture.entries + WallpaperColor.entries
+    }
+}
 
 /** In the order they're shown: the light ones last. */
 enum class WallpaperPicture(@param:RawRes val image: Int) : Wallpaper {

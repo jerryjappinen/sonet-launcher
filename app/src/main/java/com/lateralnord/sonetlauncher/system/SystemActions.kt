@@ -74,14 +74,14 @@ fun expandNotificationShade(context: Context) {
 }
 
 /**
- * Makes [wallpaper] the wallpaper of both the home and the lock screen, and says whether that
- * worked. Android then picks its theme colors from it, unless the user chose a color of their own.
+ * Makes [wallpaper] the wallpaper of both the home and the lock screen, and returns the ID
+ * Android gave it (see [currentWallpaperId]), or null if that didn't work. Android then picks its theme colors from it, unless the user chose a color of their own.
  * Takes a moment: not for the main thread.
  */
-fun setWallpaper(context: Context, wallpaper: Wallpaper): Boolean = runCatching {
+fun setWallpaper(context: Context, wallpaper: Wallpaper): Int? = runCatching {
     val manager = WallpaperManager.getInstance(context)
     // Not on every device, and an organization may not allow it.
-    if (!manager.isWallpaperSupported || !manager.isSetWallpaperAllowed) return false
+    if (!manager.isWallpaperSupported || !manager.isSetWallpaperAllowed) return null
     val screens = WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
     when (wallpaper) {
         is WallpaperPicture -> context.resources.openRawResource(wallpaper.image).use { image ->
@@ -93,7 +93,11 @@ fun setWallpaper(context: Context, wallpaper: Wallpaper): Boolean = runCatching 
             manager.setBitmap(image, null, true, screens)
         }
     }
-}.onFailure { Log.w(TAG, "Could not set the wallpaper", it) }.isSuccess
+}.onFailure { Log.w(TAG, "Could not set the wallpaper", it) }.getOrNull()?.takeIf { it > 0 }
+
+/** The home screen's wallpaper: each gets a new ID when it's set, by any app. */
+fun currentWallpaperId(context: Context): Int =
+    WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
 
 private const val PLAIN_WALLPAPER_SIZE = 256
 

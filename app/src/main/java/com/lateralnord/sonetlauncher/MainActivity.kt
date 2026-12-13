@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
                 val strongOverlay by viewModel.strongOverlay.collectAsStateWithLifecycle()
                 val swipeDown by viewModel.swipeDown.collectAsStateWithLifecycle()
                 val highContrastText by viewModel.highContrastText.collectAsStateWithLifecycle()
+                val currentWallpaper by viewModel.currentWallpaper.collectAsStateWithLifecycle()
                 val locked by viewModel.locked.collectAsStateWithLifecycle()
                 val hideStatusBar by viewModel.hideStatusBar.collectAsStateWithLifecycle()
                 val coloredIcons by viewModel.coloredIcons.collectAsStateWithLifecycle()
@@ -105,6 +106,7 @@ class MainActivity : ComponentActivity() {
                     strongOverlay = strongOverlay,
                     swipeDown = swipeDown,
                     highContrastText = highContrastText,
+                    currentWallpaper = currentWallpaper,
                     locked = locked,
                     hideStatusBar = hideStatusBar,
                     coloredIcons = coloredIcons,
@@ -214,6 +216,7 @@ class MainActivity : ComponentActivity() {
         // Coming back from Android's settings, notification access may have been given or taken, or
         // another home app chosen.
         viewModel.checkNotificationAccess()
+        viewModel.checkWallpaper()
         viewModel.checkDefaultHome()
     }
 
