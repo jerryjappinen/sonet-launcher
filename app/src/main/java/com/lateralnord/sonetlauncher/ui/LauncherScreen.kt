@@ -16,7 +16,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.lateralnord.sonetlauncher.data.cleanFolderName
+import com.lateralnord.sonetlauncher.data.AppRepository
 import com.lateralnord.sonetlauncher.data.BUTTON_SLOTS
+import com.lateralnord.sonetlauncher.data.IconShape
 import androidx.compose.runtime.key
 import androidx.compose.ui.text.TextRange
 import androidx.compose.foundation.layout.isImeVisible
@@ -258,7 +260,7 @@ private val HomeBlur = 16.dp
 
 /** How much smaller the list gets while the launcher preferences are open. */
 private const val SheetListShrink = 0.06f
-/** Between the end of the list and the sheet below it. */
+/** Between the sheet and the list, or the round buttons, above it. */
 private val SheetListGap = 16.dp
 
 /**
@@ -305,6 +307,7 @@ interface LauncherActions {
     fun setLocked(on: Boolean)
     fun setHideStatusBar(hide: Boolean)
     fun setColoredIcons(colored: Boolean)
+    fun setIconShape(shape: IconShape)
     /** Notification dots on or off; on does nothing until the user gives notification access. */
     fun setNotificationDots(on: Boolean)
     /** Puts [app] on the round button in [slot] (0 is the bottom); see withAppInSlot. */
@@ -340,6 +343,8 @@ fun LauncherScreen(
     hideStatusBar: Boolean,
     // Chosen in Launcher preferences: app icons in their own colors ("Left with icons" only).
     coloredIcons: Boolean,
+    // Chosen in Launcher preferences: the shape of those icons, and of the round buttons.
+    iconShape: IconShape,
     // Chosen in Launcher preferences: a dot on apps with notifications, and those apps.
     notificationDots: Boolean,
     dottedApps: Set<DottedApp>,
@@ -405,8 +410,8 @@ fun LauncherScreen(
             this@LaunchedEffect.launch { sheetShrink.animateTo(openness, spring(stiffness = Spring.StiffnessMedium)) }
         }
     }
-    // How much of the screen the sheet covers, in pixels: the list moves up to stay in view above
-    // it. Smoothed in the same way.
+    // How much of the screen the sheet covers, in pixels: the list and the round buttons move up
+    // to stay in view above it. Smoothed in the same way.
     var sheetHeight by remember { mutableFloatStateOf(0f) }
     val sheetCover = remember { Animatable(0f) }
     LaunchedEffect(sheetCover) {
@@ -804,6 +809,7 @@ fun LauncherScreen(
     CompositionLocalProvider(
         LocalAppListStyle provides appListStyle,
         LocalColoredIcons provides (coloredIcons && appListStyle.showsIcons),
+        LocalIconShape provides iconShape,
         LocalSectionLineColor provides wallpaperStyle.text,
         LocalLocked provides locked,
         LocalDottedApps provides if (notificationDots) dottedApps else emptySet(),
@@ -1143,6 +1149,15 @@ fun LauncherScreen(
                     .align(Alignment.BottomEnd)
                     .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
                     .padding(end = ButtonsMargin, bottom = buttonsBottom)
+                    // Above the sheet while it's open, like the list: changes to them show there
+                    // too. The top one stays on the screen, even if there's no room for them all.
+                    .graphicsLayer {
+                        if (sheetCover.value > 0f) {
+                            val bottom = buttonsBottom.toPx()
+                            val room = screenHeight - bottom - size.height - statusBarPadding.calculateTopPadding().toPx() - SheetListGap.toPx()
+                            translationY = -(sheetCover.value + SheetListGap.toPx() - bottom).coerceAtMost(room).coerceAtLeast(0f)
+                        }
+                    }
                     .onGloballyPositioned { buttonsArea = it.boundsInRoot() },
                 // Colored icons are smaller than the round buttons, in the same places: closer
                 // together, so they're about as far apart as the buttons look.
@@ -1291,6 +1306,8 @@ fun LauncherScreen(
             onHideStatusBarChange = actions::setHideStatusBar,
             coloredIcons = coloredIcons,
             onColoredIconsChange = actions::setColoredIcons,
+            iconShape = iconShape,
+            onIconShapeChange = actions::setIconShape,
             notificationDots = notificationDots,
             onNotificationDotsChange = { on ->
                 if (on && !NotificationDots.hasAccess(context)) askingNotificationAccess = true
@@ -1703,7 +1720,7 @@ private fun FolderPopupHost(
 }
 
 /**
- * An app's round button over the wallpaper: a filled circle in Quick Settings' colors (flipped
+ * An app's round button over the wallpaper: the chosen icon shape, filled in Quick Settings' colors (flipped
  * on light wallpapers, see [darkText]) around the app's icon (in its own colors, with "Color
  * icons"). With "Shadow" on, a soft [glow] of the overlay's tint sits behind it (clear when the
  * setting is off). [gestures] (a long press to drag it) go after the tap, so a drag doesn't
@@ -1727,9 +1744,10 @@ private fun AppButton(
     val scale by animateFloatAsState(if (highlighted) SlotHoverScale else 1f, label = "buttonScale")
     val alpha by animateFloatAsState(if (dimmed) 0.4f else 1f, label = "buttonAlpha")
     val (fill, content) = roundButtonColors(darkText)
+    val shape = LocalIconShape.current
     // With "Color icons" the app's whole icon, background and all, is the button: smaller,
-    // in the system's icon shape, centered in the button's place so the slots still line up.
-    // Otherwise, its glyph sits on a round button.
+    // centered in the button's place so the slots still line up. Otherwise, its glyph sits on
+    // a filled button. Both are in the chosen shape.
     val colored = app.coloredIcon?.takeIf { LocalColoredIcons.current }
     // Not marked as a work or paused app to see, but screen readers say so.
     val state = appState(app)
@@ -1746,7 +1764,7 @@ private fun AppButton(
             Modifier
                 .wallpaperGlow(glow, size * 0.85f)
                 .size(size)
-                .clip(if (colored != null) SystemIconShape else CircleShape)
+                .clip(shape.toShape())
                 .then(if (colored != null) Modifier else Modifier.background(fill))
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.a11y_open), onClick = onClick)
                 .semantics {
@@ -1768,7 +1786,7 @@ private fun AppButton(
         val dotGrowth by dotGrowth(hasDot(app))
         Canvas(Modifier.size(size)) {
             if (dotGrowth == 0f) return@Canvas
-            val out = this.size.width / 2 * DiagonalEdge
+            val out = this.size.width / 2 * shape.diagonalEdge
             val at = center + Offset(if (layoutDirection == LayoutDirection.Ltr) out else -out, -out)
             drawCircle(content, (ButtonDotRadius + ButtonDotRim).toPx() * dotGrowth, at)
             drawCircle(dotColor, ButtonDotRadius.toPx() * dotGrowth, at)
@@ -1930,8 +1948,8 @@ private val NotificationBarHeight = 6.dp
 private val MinTouchHeight = 48.dp
 
 /**
- * A round place to drop an app, shown while one is dragged ([visible]): a free slot for a round
- * button, or the trash. An outline in the list's text color, filled in faintly while the app is
+ * A place to drop an app, in the round buttons' shape, shown while one is dragged ([visible]): a
+ * free slot for such a button, or the trash. An outline in the list's text color, filled in faintly while the app is
  * over it ([highlighted]), with [content] inside.
  */
 @Composable
@@ -1944,13 +1962,14 @@ private fun EmptySlot(
 ) {
     val alpha by animateFloatAsState(if (visible) 1f else 0f, label = "slotAlpha")
     val scale by animateFloatAsState(if (highlighted) SlotHoverScale else 1f, label = "slotScale")
+    val shape = LocalIconShape.current.toShape()
     Box(
         modifier
             .graphicsLayer { this.alpha = alpha; scaleX = scale; scaleY = scale }
             .size(RoundButtonSize)
-            .clip(CircleShape)
+            .clip(shape)
             .background(if (highlighted) color.copy(alpha = 0.25f) else Color.Transparent)
-            .border(1.5.dp, color.copy(alpha = 0.7f), CircleShape),
+            .border(1.5.dp, color.copy(alpha = 0.7f), shape),
         contentAlignment = Alignment.Center,
     ) { content() }
 }
@@ -1959,14 +1978,20 @@ private fun EmptySlot(
 private const val SlotHoverScale = 1.12f
 private val RoundButtonIconSize = 30.dp
 // A colored icon on its own, as a button (still a comfortable touch target).
-private val ColoredButtonSize = 48.dp
+private val ColoredButtonSize = AppRepository.COLORED_ICON_SIZE_DP.dp
 
 private val ButtonDotRadius = 5.5.dp
 private val ButtonDotRim = 1.5.dp
-// How far along each axis a circle's edge is at 45 degrees, next to its radius.
-private const val DiagonalEdge = 0.707f
+/** How far along each axis the shape's edge is at 45 degrees, as a share of half its size. */
+private val IconShape.diagonalEdge: Float
+    get() = when (this) {
+        IconShape.Circle -> 0.707f
+        IconShape.Square -> 0.824f
+        IconShape.FourSided -> 0.85f
+        IconShape.SevenSided -> 0.7f
+    }
 
 // A little larger than a standard 56dp floating button.
 private val RoundButtonSize = 60.dp
 private val RoundButtonGap = 16.dp
-private val ColoredButtonGap = 6.dp
+private val ColoredButtonGap = 8.dp

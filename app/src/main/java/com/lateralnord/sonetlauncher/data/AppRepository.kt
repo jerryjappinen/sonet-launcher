@@ -2,7 +2,6 @@ package com.lateralnord.sonetlauncher.data
 
 import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
-import android.content.ComponentCallbacks
 import android.content.ComponentName
 import android.content.Context
 import android.app.admin.DevicePolicyManager
@@ -52,20 +51,19 @@ class AppRepository(
     private val ownUser = Process.myUserHandle()
 
     /**
-     * Icons already drawn, by app and by the size and light/dark mode (and, for colored icons,
-     * the system icon shape: see [IconRenderer.shapeKey]) they were drawn for, so a
-     * reload only draws the icons of apps that changed. An app's entries are dropped when its
+     * Icons already drawn, by app, by the size and light/dark mode they were drawn for, and by
+     * whether they're colored, so a reload only draws the icons of apps that changed. An app's entries are dropped when its
      * package changes (see [changes]).
      */
     private val iconCache = ConcurrentHashMap<IconKey, ImageBitmap>()
 
-    private data class IconKey(val component: ComponentName, val user: UserHandle, val px: Int, val uiMode: Int, val shape: Int? = null)
+    private data class IconKey(val component: ComponentName, val user: UserHandle, val px: Int, val uiMode: Int, val colored: Boolean = false)
 
     private fun forgetIcons(packageName: String, user: UserHandle) {
         iconCache.keys.removeAll { it.component.packageName == packageName && it.user == user }
     }
 
-    /** Emits once immediately, then whenever installed apps, profiles, the locale or the icon shape change. */
+    /** Emits once immediately, then whenever installed apps, profiles or the locale change. */
     fun changes(): Flow<Unit> = callbackFlow {
         val callback = object : LauncherApps.Callback() {
             private fun changed(user: UserHandle, vararg packages: String) {
@@ -88,17 +86,6 @@ class AppRepository(
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) { trySend(Unit) }
         }
-        // A new icon shape (from the device's settings) arrives as a configuration change.
-        var shape = IconRenderer.shapeKey()
-        val shapeWatcher = object : ComponentCallbacks {
-            override fun onConfigurationChanged(newConfig: Configuration) {
-                val now = IconRenderer.shapeKey()
-                if (now != shape) { shape = now; trySend(Unit) }
-            }
-            @Deprecated("Deprecated in Java")
-            override fun onLowMemory() = Unit
-        }
-        context.registerComponentCallbacks(shapeWatcher)
         launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
         ContextCompat.registerReceiver(
             context, receiver,
@@ -109,7 +96,6 @@ class AppRepository(
         awaitClose {
             launcherApps.unregisterCallback(callback)
             context.unregisterReceiver(receiver)
-            context.unregisterComponentCallbacks(shapeWatcher)
         }
     }
 
@@ -122,8 +108,8 @@ class AppRepository(
     suspend fun loadApps(coloredIcons: Boolean = false): InstalledApps = withContext(Dispatchers.IO) {
         val density = context.resources.displayMetrics
         val iconPx = (ICON_SIZE_DP * density.density).roundToInt()
+        val coloredIconPx = (COLORED_ICON_SIZE_DP * density.density).roundToInt()
         val uiMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        val shape = if (coloredIcons) IconRenderer.shapeKey() else null
         val profiles = profiles()
 
         val apps = profiles.flatMap { profile ->
@@ -134,7 +120,7 @@ class AppRepository(
                 .getOrDefault(emptyList())
                 .filter { it.componentName.packageName != context.packageName }
                 .mapNotNull { info ->
-                    runCatching { entryFor(info, profile, mayUninstall, iconPx, density.densityDpi, uiMode, shape) }
+                    runCatching { entryFor(info, profile, mayUninstall, iconPx, coloredIconPx, density.densityDpi, uiMode, coloredIcons) }
                         .onFailure { Log.w(TAG, "Skipped ${info.componentName}", it) }
                         .getOrNull()
                 }
@@ -159,9 +145,10 @@ class AppRepository(
         profile: Profile,
         mayUninstall: Boolean,
         iconPx: Int,
+        coloredIconPx: Int,
         densityDpi: Int,
         uiMode: Int,
-        shape: Int?,
+        colored: Boolean,
     ): AppEntry {
         val flags = info.applicationInfo.flags
         val isSystem = flags and ApplicationInfo.FLAG_SYSTEM != 0
@@ -172,10 +159,9 @@ class AppRepository(
                 .getOrElse { createBitmap(iconPx, iconPx) }
                 .asImageBitmap()
         }
-        // Only drawn while "Color icons" is on (a [shape] is given); a failure leaves the
-        // glyph in its place.
-        val coloredIcon = if (shape == null) null else iconCache.getOrPut(IconKey(info.componentName, profile.user, iconPx, uiMode, shape)) {
-            runCatching { IconRenderer.renderColored(info.getIcon(densityDpi), iconPx) }
+        // Only drawn while "Color icons" is on ([colored]); a failure leaves the glyph in its place.
+        val coloredIcon = if (!colored) null else iconCache.getOrPut(IconKey(info.componentName, profile.user, coloredIconPx, uiMode, colored = true)) {
+            runCatching { IconRenderer.renderColored(info.getIcon(densityDpi), coloredIconPx) }
                 .onFailure { Log.w(TAG, "Could not draw the colored icon of ${info.componentName}", it) }
                 .getOrNull()
                 ?.asImageBitmap()
@@ -310,6 +296,8 @@ class AppRepository(
 
     companion object {
         const val ICON_SIZE_DP = 36
+        /** The largest that colored icons are shown: on their own, as round buttons. */
+        const val COLORED_ICON_SIZE_DP = 52
         private const val TAG = "SonetApps"
         /** Profiles added, removed, switched on or off, and unlocked. */
         private val PROFILE_CHANGES = listOf(

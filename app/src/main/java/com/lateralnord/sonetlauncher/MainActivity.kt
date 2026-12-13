@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
                 val locked by viewModel.locked.collectAsStateWithLifecycle()
                 val hideStatusBar by viewModel.hideStatusBar.collectAsStateWithLifecycle()
                 val coloredIcons by viewModel.coloredIcons.collectAsStateWithLifecycle()
+                val iconShape by viewModel.iconShape.collectAsStateWithLifecycle()
                 val notificationDots by viewModel.notificationDots.collectAsStateWithLifecycle()
                 val dottedApps by NotificationDots.apps.collectAsStateWithLifecycle()
                 val shadeHasNotifications by NotificationDots.shadeHasNotifications.collectAsStateWithLifecycle()
@@ -84,6 +85,7 @@ class MainActivity : ComponentActivity() {
                     locked = locked,
                     hideStatusBar = hideStatusBar,
                     coloredIcons = coloredIcons,
+                    iconShape = iconShape,
                     notificationDots = notificationDots,
                     dottedApps = dottedApps,
                     shadeHasNotifications = shadeHasNotifications,

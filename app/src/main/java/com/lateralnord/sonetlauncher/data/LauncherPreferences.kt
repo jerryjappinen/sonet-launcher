@@ -19,6 +19,23 @@ enum class AppListStyle {
     Centered,
 }
 
+/**
+ * The shape of colored app icons and of the round buttons. Listed in the order a tap goes through
+ * them. Saved by name, so reordering is safe.
+ */
+enum class IconShape {
+    /** The default. */
+    Circle,
+    /** With very round corners. */
+    Square,
+    /** A soft square with its sides curving in. */
+    FourSided,
+    /** Like a flower, with seven soft bumps. */
+    SevenSided;
+
+    val next: IconShape get() = entries[(ordinal + 1) % entries.size]
+}
+
 /** The user's launcher preferences, from the "Launcher preferences" sheet. */
 class LauncherPreferencesStore(context: Context) {
     private val prefs = context.getSharedPreferences("launcher_preferences", Context.MODE_PRIVATE)
@@ -62,6 +79,18 @@ class LauncherPreferencesStore(context: Context) {
         _coloredIcons.value = colored
     }
 
+    private val _iconShape = MutableStateFlow(
+        prefs.getString(KEY_ICON_SHAPE, null)
+            ?.let { saved -> IconShape.entries.firstOrNull { it.name == saved } }
+            ?: IconShape.Circle
+    )
+    val iconShape: StateFlow<IconShape> = _iconShape.asStateFlow()
+
+    fun setIconShape(shape: IconShape) {
+        prefs.edit { putString(KEY_ICON_SHAPE, shape.name) }
+        _iconShape.value = shape
+    }
+
     /** Whether apps with notifications get a dot. Also needs the user's notification access. */
     private val _notificationDots = MutableStateFlow(prefs.getBoolean(KEY_NOTIFICATION_DOTS, false))
     val notificationDots: StateFlow<Boolean> = _notificationDots.asStateFlow()
@@ -103,6 +132,7 @@ class LauncherPreferencesStore(context: Context) {
 
     private companion object {
         const val KEY_LOCKED = "locked"
+        const val KEY_ICON_SHAPE = "icon_shape"
         const val KEY_HIGH_CONTRAST_TEXT = "high_contrast_text"
         const val KEY_SWIPE_DOWN = "swipe_down"
         const val KEY_NOTIFICATION_DOTS = "notification_dots"
