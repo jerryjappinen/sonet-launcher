@@ -131,6 +131,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }.stateIn(viewModelScope, SharingStarted.Eagerly, AppSections(loaded = false))
 
     init {
+        // Once the apps are there, so they show first.
+        viewModelScope.launch { apps.filterNotNull().collect { repository.saveIcons() } }
+
         // Forget widgets whose app is gone, and release ids left over from an interrupted add.
         // (Not while a profile is locked or switched off: its widgets can't be found then, but
         // they come back.)

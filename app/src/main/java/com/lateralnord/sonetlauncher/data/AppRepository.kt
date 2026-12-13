@@ -13,6 +13,7 @@ import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.graphics.Bitmap
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -24,10 +25,12 @@ import android.provider.MediaStore
 import android.provider.Telephony
 import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +61,13 @@ class AppRepository(
     private val iconCache = ConcurrentHashMap<IconKey, ImageBitmap>()
 
     private data class IconKey(val component: ComponentName, val user: UserHandle, val px: Int, val uiMode: Int, val colored: Boolean = false)
+
+    /** The same icons, for the next time Sonet starts. */
+    private val iconFiles by lazy { IconFiles(File(context.cacheDir, "icons")) }
+    /** Drawn since [saveIcons] was last called, by file name. */
+    private val unsavedIcons = ConcurrentHashMap<String, ImageBitmap>()
+    /** Every app in the last load. */
+    @Volatile private var listed: List<Pair<LauncherActivityInfo, Profile>>? = null
 
     private fun forgetIcons(packageName: String, user: UserHandle) {
         iconCache.keys.removeAll { it.component.packageName == packageName && it.user == user }
@@ -100,17 +110,47 @@ class AppRepository(
     }
 
     /**
+     * Saves the icons drawn since the last time, and removes saved ones that are out of date.
+     * Separate from [loadApps], so the apps needn't wait for it.
+     */
+    suspend fun saveIcons() = withContext(Dispatchers.IO) {
+        unsavedIcons.keys.toList().forEach { name -> unsavedIcons.remove(name)?.let { iconFiles.save(name, it.asAndroidBitmap()) } }
+        val apps = listed ?: return@withContext
+        val density = context.resources.displayMetrics.density
+        val current = HashSet<String>()
+        // Both for light and dark mode, colored or not: those not in use now may be later.
+        for ((info, profile) in apps) for (mode in listOf(Configuration.UI_MODE_NIGHT_NO, Configuration.UI_MODE_NIGHT_YES)) {
+            current += iconFile(info, profile, iconPx(density), mode, colored = false)
+            current += iconFile(info, profile, coloredIconPx(density), mode, colored = true)
+        }
+        iconFiles.keepOnly(current)
+    }
+
+    /**
+     * What an app's icon is saved as. Besides what it was drawn for, that depends on where the app
+     * is installed, which changes with each update of it (or of Android, for the apps that came
+     * with it), and in the same way on Sonet itself, which may draw icons differently after an
+     * update. Colored icons may have the system's theme colors in them.
+     */
+    private fun iconFile(info: LauncherActivityInfo, profile: Profile, px: Int, uiMode: Int, colored: Boolean): String = iconFileName(
+        info.componentName.flattenToString(), profile.serial, px, uiMode, colored,
+        info.applicationInfo.sourceDir.orEmpty(), Build.FINGERPRINT, context.applicationInfo.sourceDir.orEmpty(),
+        if (colored) context.getColor(android.R.color.system_accent1_500) else 0,
+    )
+
+    /**
      * All launchable apps in every profile, sorted alphabetically for the current locale.
-     * Icons are only drawn for apps that changed since the last load. One app that can't be
-     * read is left out (or, if only its icon fails, gets a blank one) rather than failing the
-     * whole list. (Drawing icons in parallel was measured to be slower: they share locks.)
+     * Icons are only drawn for apps that changed since they were last drawn (see [saveIcons]). One
+     * app that can't be read is left out (or, if only its icon fails, gets a blank one) rather than
+     * failing the whole list. (Drawing icons in parallel was measured to be slower: they share locks.)
      */
     suspend fun loadApps(coloredIcons: Boolean = false): InstalledApps = withContext(Dispatchers.IO) {
         val density = context.resources.displayMetrics
-        val iconPx = (ICON_SIZE_DP * density.density).roundToInt()
-        val coloredIconPx = (COLORED_ICON_SIZE_DP * density.density).roundToInt()
+        val iconPx = iconPx(density.density)
+        val coloredIconPx = coloredIconPx(density.density)
         val uiMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         val profiles = profiles()
+        val listed = ArrayList<Pair<LauncherActivityInfo, Profile>>()
 
         val apps = profiles.flatMap { profile ->
             val mayUninstall = mayUninstall(profile.user)
@@ -119,12 +159,14 @@ class AppRepository(
                 .onFailure { Log.w(TAG, "Could not list the apps of $profile", it) }
                 .getOrDefault(emptyList())
                 .filter { it.componentName.packageName != context.packageName }
+                .onEach { listed += it to profile }
                 .mapNotNull { info ->
                     runCatching { entryFor(info, profile, mayUninstall, iconPx, coloredIconPx, density.densityDpi, uiMode, coloredIcons) }
                         .onFailure { Log.w(TAG, "Skipped ${info.componentName}", it) }
                         .getOrNull()
                 }
         }.sortedWith(appOrder())
+        this@AppRepository.listed = listed
 
         val installed = apps.filter { it.profile.kind == ProfileKind.Personal }.mapTo(HashSet()) { it.packageName }
         val walletPackage = DefaultApps.WALLET_PACKAGES.firstOrNull { it in installed }
@@ -140,6 +182,9 @@ class AppRepository(
         )
     }
 
+    private fun iconPx(density: Float) = (ICON_SIZE_DP * density).roundToInt()
+    private fun coloredIconPx(density: Float) = (COLORED_ICON_SIZE_DP * density).roundToInt()
+
     private fun entryFor(
         info: LauncherActivityInfo,
         profile: Profile,
@@ -154,18 +199,19 @@ class AppRepository(
         val isSystem = flags and ApplicationInfo.FLAG_SYSTEM != 0
         val icon = iconCache.getOrPut(IconKey(info.componentName, profile.user, iconPx, uiMode)) {
             // Some apps ship icons that fail to load or draw: they get a blank icon instead.
-            runCatching { IconRenderer.render(info.getIcon(densityDpi), iconPx) }
+            savedOrDrawn(iconFile(info, profile, iconPx, uiMode, colored = false), iconPx) {
+                IconRenderer.render(info.getIcon(densityDpi), iconPx)
+            }
                 .onFailure { Log.w(TAG, "Could not draw the icon of ${info.componentName}", it) }
-                .getOrElse { createBitmap(iconPx, iconPx) }
-                .asImageBitmap()
+                .getOrElse { createBitmap(iconPx, iconPx).asImageBitmap() }
         }
         // Only drawn while "Color icons" is on ([colored]); a failure leaves the glyph in its place.
         val coloredIcon = if (!colored) null else iconCache.getOrPut(IconKey(info.componentName, profile.user, coloredIconPx, uiMode, colored = true)) {
-            runCatching { IconRenderer.renderColored(info.getIcon(densityDpi), coloredIconPx) }
+            savedOrDrawn(iconFile(info, profile, coloredIconPx, uiMode, colored = true), coloredIconPx) {
+                IconRenderer.renderColored(info.getIcon(densityDpi), coloredIconPx)
+            }
                 .onFailure { Log.w(TAG, "Could not draw the colored icon of ${info.componentName}", it) }
-                .getOrNull()
-                ?.asImageBitmap()
-                ?: icon
+                .getOrDefault(icon)
         }
         return AppEntry(
             key = appKey(info.componentName.flattenToShortString(), profile.serial.takeIf { profile.kind != ProfileKind.Personal }),
@@ -179,6 +225,11 @@ class AppRepository(
             canUninstall = !isSystem && mayUninstall && !uninstallBlocked(info.componentName.packageName, profile.user),
             paused = profile.paused || flags and ApplicationInfo.FLAG_SUSPENDED != 0,
         )
+    }
+
+    /** The icon saved as [file], or else as [draw] makes it, to be saved by [saveIcons]. */
+    private fun savedOrDrawn(file: String, px: Int, draw: () -> Bitmap): Result<ImageBitmap> = runCatching {
+        iconFiles.read(file, px)?.asImageBitmap() ?: draw().asImageBitmap().also { unsavedIcons[file] = it }
     }
 
     /**
