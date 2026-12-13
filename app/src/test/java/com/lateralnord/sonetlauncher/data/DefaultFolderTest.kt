@@ -1,0 +1,117 @@
+package com.lateralnord.sonetlauncher.data
+
+import android.content.pm.ApplicationInfo
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DefaultFolderTest {
+    private fun folderOf(
+        packageName: String,
+        category: Int = ApplicationInfo.CATEGORY_UNDEFINED,
+        roles: AppRoles = AppRoles(),
+    ) = defaultFolderOf(packageName, category, roles)
+
+    @Test
+    fun everydayAppsStayInTheMainList() {
+        assertNull(folderOf("com.google.android.deskclock"))
+        assertNull(folderOf("com.sec.android.app.popupcalculator"))
+        assertNull(folderOf("com.example.clock", roles = AppRoles(everyday = setOf("com.example.clock"))))
+        // Android counts messaging apps as social.
+        assertNull(folderOf("com.whatsapp", ApplicationInfo.CATEGORY_SOCIAL))
+    }
+
+    @Test
+    fun onlyMainAppsStayInTheMainList() {
+        val chrome = "com.android.chrome"
+        val photos = "com.google.android.apps.photos"
+        val calendar = "com.google.android.calendar"
+        val pixel = AppRoles(mainApps = setOf(chrome, photos, calendar))
+        pixel.mainApps.forEach { assertNull(folderOf(it, roles = pixel)) }
+
+        val samsung = AppRoles(mainApps = setOf("com.sec.android.app.sbrowser", "com.sec.android.gallery3d", "com.samsung.android.calendar"))
+        samsung.mainApps.forEach {
+            assertNull(folderOf(it, roles = samsung))
+            assertEquals(DefaultFolder.Samsung, folderOf(it, roles = pixel))
+        }
+        assertEquals(DefaultFolder.Other, folderOf(chrome, roles = samsung))
+        assertEquals(DefaultFolder.Google, folderOf(photos, roles = samsung))
+        assertEquals(DefaultFolder.Google, folderOf(calendar, roles = samsung))
+    }
+
+    @Test
+    fun knownAppsNeedNoCategory() {
+        assertEquals(DefaultFolder.Media, folderOf("com.spotify.music"))
+        assertEquals(DefaultFolder.Social, folderOf("com.reddit.frontpage"))
+        assertEquals(DefaultFolder.Games, folderOf("com.mojang.minecraftpe"))
+        assertEquals(DefaultFolder.Utility, folderOf("com.google.android.apps.recorder"))
+    }
+
+    @Test
+    fun knownAppsIgnoreTheirCategory() {
+        assertEquals(DefaultFolder.Google, folderOf("com.google.android.youtube", ApplicationInfo.CATEGORY_VIDEO))
+        assertEquals(DefaultFolder.Media, folderOf("tv.twitch.android.app", ApplicationInfo.CATEGORY_SOCIAL))
+        // The Google app can show alarms too.
+        val google = "com.google.android.googlequicksearchbox"
+        assertEquals(DefaultFolder.Google, folderOf(google, roles = AppRoles(everyday = setOf(google))))
+    }
+
+    @Test
+    fun samsungAppsGoByTheirPackageName() {
+        assertEquals(DefaultFolder.Samsung, folderOf("com.samsung.android.app.notes"))
+        assertEquals(DefaultFolder.Samsung, folderOf("com.sec.android.app.music", ApplicationInfo.CATEGORY_AUDIO))
+        assertEquals(DefaultFolder.Other, folderOf("com.section.example"))
+    }
+
+    @Test
+    fun otherAppsGoByTheirCategory() {
+        assertEquals(DefaultFolder.Games, folderOf("com.example", ApplicationInfo.CATEGORY_GAME))
+        assertEquals(DefaultFolder.Media, folderOf("com.example", ApplicationInfo.CATEGORY_AUDIO))
+        assertEquals(DefaultFolder.Media, folderOf("com.example", ApplicationInfo.CATEGORY_VIDEO))
+        assertEquals(DefaultFolder.Social, folderOf("com.example", ApplicationInfo.CATEGORY_SOCIAL))
+        val musicPlayer = AppRoles(musicPlayers = setOf("com.example"))
+        assertEquals(DefaultFolder.Media, folderOf("com.example", roles = musicPlayer))
+        assertEquals(DefaultFolder.Games, folderOf("com.example", ApplicationInfo.CATEGORY_GAME, musicPlayer))
+    }
+
+    @Test
+    fun everythingElseGoesInOther() {
+        assertEquals(DefaultFolder.Other, folderOf("com.example"))
+        assertEquals(DefaultFolder.Other, folderOf("com.example", ApplicationInfo.CATEGORY_NEWS))
+    }
+
+    private fun sort(vararg apps: String) = sortIntoFolders(apps.toList()) {
+        when (it[0]) {
+            'g' -> DefaultFolder.Games
+            'm' -> DefaultFolder.Media
+            'o' -> DefaultFolder.Other
+            else -> null
+        }
+    }
+
+    @Test
+    fun appsOfSmallFoldersGoInOther() {
+        assertEquals(
+            mapOf(DefaultFolder.Games to listOf("g1", "g2", "g3"), DefaultFolder.Other to listOf("m1", "m2", "o1")),
+            sort("g1", "m1", "g2", "x", "m2", "g3", "o1"),
+        )
+    }
+
+    @Test
+    fun aSingleLeftoverStaysInTheMainList() {
+        assertEquals(emptyMap<DefaultFolder, List<String>>(), sort("m1", "x"))
+    }
+
+    @Test
+    fun everyKnownAppIsInOneList() {
+        val lists = with(DefaultApps) {
+            listOf(
+                HIDDEN_PACKAGES, GOOGLE_GROUP_PACKAGES, EVERYDAY_PACKAGES, MESSAGING_PACKAGES, GAMES_PACKAGES,
+                MEDIA_PACKAGES, SOCIAL_PACKAGES, UTILITY_PACKAGES,
+            )
+        }
+        val repeated = lists.flatten().groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+        assertTrue("In several lists: $repeated", repeated.isEmpty())
+    }
+}

@@ -136,7 +136,7 @@ fun WelcomeItem(text: WelcomeText, style: RowStyle, onDismiss: () -> Unit, modif
                 .padding(
                     top = WelcomeGap,
                     // In line with the icons' shapes, which are a little inside their edges.
-                    start = if (centered) WelcomeButtonsSpace else sideMargin(RowHorizontalPadding, listStyle) + if (listStyle.showsIcons) IconInset else 0.dp,
+                    start = if (centered) WelcomeButtonsSpace else sideMargin(homeListPadding(listStyle), listStyle) + if (listStyle.showsIcons) IconInset else 0.dp,
                     // Clear of the round buttons.
                     end = WelcomeButtonsSpace,
                 ),
@@ -171,4 +171,4 @@ private val WelcomeButtonsSpace = 84.dp
 private const val WelcomeFadeMillis = 400
 private const val GreetingFadeOutMillis = 1000
 /** How long the greeting stays, with its fade-in. */
-val GreetingTime = 4.5.seconds
+val GreetingTime = 3.seconds

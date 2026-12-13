@@ -1,6 +1,13 @@
 <resources>
     <string name="app_name">Sonet Launcher</string>
-    <string name="more">More</string>
+    <!-- Names of the folders new users start with. -->
+    <string name="folder_google" translatable="false">Google</string>
+    <string name="folder_samsung" translatable="false">Samsung</string>
+    <string name="folder_games">Games</string>
+    <string name="folder_media">Media</string>
+    <string name="folder_social">Social</string>
+    <string name="folder_utility">Utility</string>
+    <string name="folder_other">Other</string>
     <!-- Name of the folder work apps start in. -->
     <string name="work">Work</string>
     <!-- Shown at the top of the home screen when the status bar is hidden. -->

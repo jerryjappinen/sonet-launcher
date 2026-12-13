@@ -4,22 +4,17 @@ package com.lateralnord.sonetlauncher.data
 object DefaultApps {
     /**
      * Hidden the first time the launcher runs: reached in other ways (Settings from the
-     * notification shade). They're in Hidden apps, from the launcher preferences.
+     * notification shade) or hardly ever opened. They're in Hidden apps, from the launcher
+     * preferences.
      */
     val HIDDEN_PACKAGES = setOf(
-        "com.android.settings", // Settings
-    )
-
-    /** Always start in More, on top of the "untouched system app" heuristic. */
-    val MORE_PACKAGES = setOf(
+        "com.android.settings",                             // Settings
         "com.google.android.apps.safetyhub",                // Safety
         "com.google.android.apps.accessibility.voiceaccess", // Voice Access
         "com.android.stk",                                  // SIM toolkit
     )
 
-    const val GOOGLE_GROUP_NAME = "Google"
-
-    /** Put into a "Google" group the first time the launcher runs (if at least two are installed). */
+    /** Start in the Google folder; see [DefaultFolder]. */
     val GOOGLE_GROUP_PACKAGES = setOf(
         "com.google.android.apps.docs",            // Drive
         "com.android.vending",                     // Play Store
@@ -37,6 +32,151 @@ object DefaultApps {
         "com.google.android.apps.docs.editors.docs",   // Docs
         "com.google.android.apps.docs.editors.sheets", // Sheets
         "com.google.android.apps.docs.editors.slides", // Slides
+    )
+
+    /** Start in the Social folder, whatever category they report. */
+    val SOCIAL_PACKAGES = setOf(
+        "com.instagram.android",    // Instagram
+        "com.instagram.barcelona",  // Threads
+        "com.facebook.katana",      // Facebook
+        "com.facebook.lite",        // Facebook Lite
+        "com.twitter.android",      // X
+        "com.zhiliaoapp.musically", // TikTok
+        "com.snapchat.android",     // Snapchat
+        "com.reddit.frontpage",     // Reddit
+        "com.pinterest",            // Pinterest
+        "com.linkedin.android",     // LinkedIn
+        "com.tumblr",               // Tumblr
+        "com.discord",              // Discord
+        "com.bereal.ft",            // BeReal
+        "xyz.blueskyweb.app",       // Bluesky
+        "org.joinmastodon.android", // Mastodon
+        "com.vkontakte.android",    // VK
+        "com.sina.weibo",           // Weibo
+        "com.quora.android",        // Quora
+        "com.nextdoor",             // Nextdoor
+        "com.tellm.android.app",    // Jodel
+    )
+
+    /** Start in the Media folder, whatever category they report. */
+    val MEDIA_PACKAGES = setOf(
+        "com.spotify.music",                       // Spotify
+        "com.google.android.apps.youtube.kids",    // YouTube Kids
+        "com.google.android.videos",               // Google TV
+        "com.amazon.mp3",                          // Amazon Music
+        "com.apple.android.music",                 // Apple Music
+        "com.aspiro.tidal",                        // TIDAL
+        "deezer.android.app",                      // Deezer
+        "com.soundcloud.android",                  // SoundCloud
+        "com.bandcamp.android",                    // Bandcamp
+        "com.pandora.android",                     // Pandora
+        "com.clearchannel.iheartradio.controller", // iHeart
+        "tunein.player",                           // TuneIn Radio
+        "com.shazam.android",                      // Shazam
+        "com.bbc.sounds",                          // BBC Sounds
+        "com.miui.player",                         // Mi Music
+        "fm.castbox.audiobook.radio.podcast",      // Castbox
+        "au.com.shiftyjelly.pocketcasts",          // Pocket Casts
+        "com.bambuna.podcastaddict",               // Podcast Addict
+        "com.audible.application",                 // Audible
+        "grit.storytel.app",                       // Storytel
+        "com.bookbeat.android",                    // BookBeat
+        "com.gtl.nextory",                         // Nextory
+        "com.sanomaentertainment.supla",           // Supla
+        "com.netflix.mediaclient",                 // Netflix
+        "com.disney.disneyplus",                   // Disney+
+        "com.amazon.avod.thirdpartyclient",        // Prime Video
+        "com.wbd.stream",                          // HBO Max
+        "com.hulu.plus",                           // Hulu
+        "com.apple.atve.androidtv.appletv",        // Apple TV
+        "com.cbs.app",                             // Paramount+
+        "com.peacocktv.peacockandroid",            // Peacock
+        "com.skyshowtime.skyshowtime.google",      // SkyShowtime
+        "com.viaplay.android",                     // Viaplay
+        "com.crunchyroll.crunchyroid",             // Crunchyroll
+        "com.tubitv",                              // Tubi
+        "com.plexapp.android",                     // Plex
+        "tv.twitch.android.app",                   // Twitch
+        "com.vimeo.android.videoapp",              // Vimeo
+        "com.dailymotion.dailymotion",             // Dailymotion
+        "bbc.iplayer.android",                     // BBC iPlayer
+        "com.yle.webtv",                           // Yle Areena
+        "com.thirdpresence.ruutu",                 // Ruutu
+        "fi.mtvkatsomo",                           // MTV Katsomo
+        "se.svt.android.svtplay",                  // SVT Play
+        "no.nrk.tv",                               // NRK TV
+        "dk.dr.webplayer",                         // DRTV
+        "org.videolan.vlc",                        // VLC
+        "com.mxtech.videoplayer.ad",               // MX Player
+    )
+
+    /** Start in the Games folder: companion apps and games that may not report being games. */
+    val GAMES_PACKAGES = setOf(
+        "com.google.android.play.games",             // Google Play Games
+        "com.valvesoftware.android.steam.community", // Steam
+        "com.microsoft.xboxone.smartglass",          // Xbox
+        "com.scee.psxandroid",                       // PlayStation
+        "com.nintendo.znca",                         // Nintendo Switch
+        "com.roblox.client",                         // Roblox
+        "com.mojang.minecraftpe",                    // Minecraft
+        "com.chess",                                 // Chess.com
+        "org.lichess.mobileV2",                      // Lichess
+    )
+
+    /** Start in the Utility folder. Android has no category for these. */
+    val UTILITY_PACKAGES = setOf(
+        "com.google.android.apps.recorder",                // Recorder
+        "com.google.android.apps.nbu.files",               // Files by Google
+        "com.google.android.documentsui",                  // Files
+        "com.google.android.apps.accessibility.magnifier", // Magnifier
+        "com.google.ar.lens",                              // Lens
+        "com.google.android.apps.adm",                     // Find Hub
+        "com.android.documentsui",                         // Files (several phone makers)
+        "com.mi.android.globalFileexplorer",               // Xiaomi File Manager
+        "com.coloros.filemanager",                         // Oppo My Files
+    )
+
+    /**
+     * Clock, weather and calculator apps start in the main list. Others are found by what they
+     * do: see [AppRepository.appRoles].
+     */
+    val EVERYDAY_PACKAGES = setOf(
+        "com.google.android.deskclock",        // Clock
+        "com.google.android.apps.weather",     // Weather
+        "com.google.android.calculator",       // Calculator
+        "com.android.deskclock",               // Clock (several phone makers)
+        "com.android.calculator2",             // Calculator (several phone makers)
+        "com.sec.android.app.clockpackage",    // Samsung Clock
+        "com.sec.android.daemonapp",           // Samsung Weather
+        "com.sec.android.app.popupcalculator", // Samsung Calculator
+        "com.miui.weather2",                   // Xiaomi Weather
+        "com.miui.calculator",                 // Xiaomi Calculator
+        "com.oneplus.deskclock",               // OnePlus Clock
+        "net.oneplus.weather",                 // OnePlus Weather
+        "com.coloros.alarmclock",              // Oppo Clock
+        "com.nothing.weather",                 // Nothing Weather
+    )
+
+    /** What the package names of Samsung's own apps start with. */
+    val SAMSUNG_PREFIXES = listOf("com.samsung.", "com.sec.")
+
+    /** Messaging apps start in the main list: they're opened often, but Android counts them as social. */
+    val MESSAGING_PACKAGES = setOf(
+        "com.whatsapp",                      // WhatsApp
+        "com.whatsapp.w4b",                  // WhatsApp Business
+        "com.facebook.orca",                 // Messenger
+        "org.thoughtcrime.securesms",        // Signal
+        "org.telegram.messenger",            // Telegram
+        "com.google.android.apps.messaging", // Google Messages
+        "com.viber.voip",                    // Viber
+        "jp.naver.line.android",             // LINE
+        "com.tencent.mm",                    // WeChat
+        "com.kakao.talk",                    // KakaoTalk
+        "ch.threema.app",                    // Threema
+        "com.imo.android.imoim",             // imo
+        "com.zing.zalo",                     // Zalo
+        "com.beeper.android",                // Beeper
+        "im.vector.app",                     // Element
     )
 
     /** Wallet apps the round buttons start with (see ButtonSlotsStore), in order of preference. */

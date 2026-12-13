@@ -64,18 +64,6 @@ class GroupStore(context: Context) {
         return grouped
     }
 
-    /**
-     * Creates a group once, the first time it's asked for under [flag]; later calls do nothing.
-     * Members already in a group are skipped; a group of fewer than [MIN_MEMBERS] isn't created.
-     */
-    fun createOnce(flag: String, name: String, members: List<String>) {
-        if (prefs.getBoolean(flag, false)) return
-        val alreadyGrouped = _groups.value.flatMapTo(HashSet()) { it.members }
-        val fresh = members.filterNot { it in alreadyGrouped }
-        if (fresh.size >= MIN_MEMBERS) create(name, fresh)
-        prefs.edit { putBoolean(flag, true) }
-    }
-
     fun rename(id: String, name: String) =
         update { groups -> groups.map { if (it.id == id) it.copy(name = name) else it } }
 
@@ -133,7 +121,6 @@ class GroupStore(context: Context) {
     }.toString()
 
     companion object {
-        const val MORE_FLAG = "more_seeded"
         /** A group of one app is just that app: it's ungrouped instead. */
         const val MIN_MEMBERS = 2
         private const val KEY = "groups"

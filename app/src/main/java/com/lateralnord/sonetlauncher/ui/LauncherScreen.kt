@@ -53,15 +53,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -160,7 +163,7 @@ import kotlin.time.Duration.Companion.seconds
 
 // Space below the last row: keeps it clear of the floating buttons, and away from the bottom
 // edge when a long list is scrolled to the end.
-private val FabAreaHeight = 120.dp
+private val FabAreaHeight = 104.dp
 private val DragIconSize = 48.dp
 private val AutoScrollEdge = 96.dp
 // The round buttons' free slots show while a dragged app is this near them. (Never while a
@@ -188,8 +191,10 @@ private val MaxListWidth = 600.dp
 private val DropLineHeight = 2.dp
 // How soft the shadow behind the list's titles is, with "Shadow" on.
 private val TextShadowBlur = 6.dp
-// The round buttons sit this much nearer the bottom right corner than the list's side margin.
-private val FabNudge = 8.dp
+// Between the round buttons and the edges of the screen: the same at the side and the bottom.
+private val ButtonsMargin = 24.dp
+// And above the system's navigation buttons, on phones that use them instead of gestures.
+private val NavButtonsGap = 16.dp
 
 // Opening or closing a folder, what's on screen fades out first ([FolderFadeOutMillis]), and
 // what replaces it starts fading in partway through ([FolderFadeInDelayMillis]), overlapping
@@ -688,6 +693,11 @@ fun LauncherScreen(
     val statusBarPadding = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues()
     val sideInset = ((with(density) { screenWidth.toDp() } - MaxListWidth) / 2).coerceAtLeast(0.dp)
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
+    // The round buttons are as far from the bottom of the screen as from its side, which clears
+    // the gesture bar. Navigation buttons are taller, and can be tapped: they need a gap.
+    val navBarHeight = navBarPadding.calculateBottomPadding()
+    val hasNavButtons = WindowInsets.tappableElement.asPaddingValues().calculateBottomPadding() > 0.dp
+    val buttonsBottom = if (hasNavButtons) navBarHeight + NavButtonsGap else navBarHeight.coerceAtLeast(ButtonsMargin)
 
     // A folder (or the hidden apps) is open over the home screen. Not while an app dragged out
     // of it is on its way into the list: the home screen comes back for the drop.
@@ -1032,7 +1042,7 @@ fun LauncherScreen(
                 darkText = contrast.darkText,
                 statusBarHeight = statusBarPadding.calculateTopPadding(),
                 statusBarShown = !hideStatusBar,
-                iconCenter = sideInset + RowHorizontalPadding + IconSize / 2,
+                iconCenter = sideInset + homeListPadding(appListStyle) + IconSize / 2,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .then(if (folderShown) Modifier.clearAndSetSemantics { } else Modifier),
@@ -1045,8 +1055,8 @@ fun LauncherScreen(
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .navigationBarsPadding()
-                    .padding(end = RowHorizontalPadding - FabNudge, bottom = 24.dp - FabNudge)
+                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+                    .padding(end = ButtonsMargin, bottom = buttonsBottom)
                     .onGloballyPositioned { buttonsArea = it.boundsInRoot() },
                 // Colored icons are smaller than the round buttons, in the same places: closer
                 // together, so they're about as far apart as the buttons look.
@@ -1132,7 +1142,7 @@ fun LauncherScreen(
                 color = wallpaperStyle.text,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = statusBarPadding.calculateTopPadding() + TrashTopGap, end = RowHorizontalPadding - FabNudge)
+                    .padding(top = statusBarPadding.calculateTopPadding() + TrashTopGap, end = ButtonsMargin)
                     .dropTarget(drag, DropTarget.Trash),
             ) {
                 Image(
@@ -1149,7 +1159,7 @@ fun LauncherScreen(
                 Box(
                     Modifier
                         .offset { IntOffset(0, (dropLineY - DropLineHeight.toPx() / 2).roundToInt()) }
-                        .padding(horizontal = sideInset + RowHorizontalPadding)
+                        .padding(horizontal = sideInset + homeListPadding(appListStyle))
                         .fillMaxWidth()
                         .height(DropLineHeight)
                         .background(wallpaperStyle.text, RoundedCornerShape(DropLineHeight / 2))
@@ -1592,7 +1602,7 @@ private fun TopTapArea(
     val buttonInset = if (LocalColoredIcons.current) (RoundButtonSize - ColoredButtonSize) / 2 else 0.dp
     val end = with(LocalDensity.current) {
         val inCorner = to > from && from > screen * 3 / 4
-        if (inCorner) (screen - from).toDp() + 8.dp else RowHorizontalPadding - FabNudge + buttonInset
+        if (inCorner) (screen - from).toDp() + 8.dp else ButtonsMargin + buttonInset
     }
     val context = LocalContext.current
     Box(
