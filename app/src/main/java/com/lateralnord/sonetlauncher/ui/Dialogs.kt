@@ -24,7 +24,12 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.text.TextStyle
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.DisposableEffect
@@ -253,31 +258,78 @@ fun NotificationAccessDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
 
 /**
  * About Sonet itself: its icon and [version], and links to its page on GitHub and the privacy
- * policy (which Google Play requires), and the licenses of the libraries in it.
+ * policy (which Google Play requires), and the licenses of the libraries in it. Takes the place
+ * of everything else in the launcher preferences, until [onClose] (the button at the top right).
  */
 @Composable
-fun AboutDialog(version: String, onOpenGitHub: () -> Unit, onOpenPrivacyPolicy: () -> Unit, onDismiss: () -> Unit) {
-    var showLicenses by rememberSaveable { mutableStateOf(false) }
-    if (showLicenses) {
-        LicensesDialog(onDismiss = { showLicenses = false })
-        return
-    }
-    InfoDialog(
-        title = stringResource(R.string.app_name),
-        text = stringResource(R.string.version, version),
-        onDismiss = onDismiss,
-        centered = true,
-        icon = { AppIcon(Modifier.size(AboutIconSize)) },
-    ) {
-        DialogOption(R.string.github, onOpenGitHub, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
-        DialogOption(R.string.privacy_policy, onOpenPrivacyPolicy, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
-        DialogOption(R.string.licenses, { showLicenses = true }, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
+private fun AboutPanel(
+    version: String,
+    onOpenGitHub: () -> Unit,
+    onOpenPrivacyPolicy: () -> Unit,
+    onShowLicenses: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // On a small screen the sheet may have been scrolled down to reach the About button.
+    val top = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) { top.bringIntoView() }
+    val name = stringResource(R.string.about)
+    // What's behind can't be touched.
+    Box(modifier.pointerInput(Unit) {}.semantics { paneTitle = name }) {
+        Column(
+            Modifier.align(Alignment.Center).padding(horizontal = SheetMargin, vertical = CloseButtonSize + WidgetShelfGap),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineSmall,
+                color = AlertDialogDefaults.titleContentColor,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
+            )
+            Row(
+                Modifier.padding(top = 12.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppIcon(Modifier.size(AboutIconSize))
+                Text(
+                    stringResource(R.string.version, version),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = AlertDialogDefaults.textContentColor,
+                )
+            }
+            // All as wide as the widest.
+            Column(Modifier.width(IntrinsicSize.Max)) {
+                DialogOption(R.string.github, onOpenGitHub, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
+                DialogOption(R.string.privacy_policy, onOpenPrivacyPolicy, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
+                DialogOption(R.string.licenses, onShowLicenses, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
+            }
+        }
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .bringIntoViewRequester(top)
+                .padding(WidgetShelfGap)
+                .size(CloseButtonSize)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClose),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_close),
+                contentDescription = stringResource(R.string.close),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
-/** The open-source libraries in Sonet, and their license. Closing it goes back to [AboutDialog]. */
+private val CloseButtonSize = 48.dp
+
+/** The open-source libraries in Sonet, and their license. Closing it goes back to [AboutPanel]. */
 @Composable
-private fun LicensesDialog(onDismiss: () -> Unit) {
+fun LicensesDialog(onDismiss: () -> Unit) {
     val resources = LocalResources.current
     val libraries = stringArrayResource(R.array.licensed_libraries)
     val license = remember(resources) {
@@ -329,19 +381,15 @@ private fun AppIcon(modifier: Modifier = Modifier) {
 }
 
 /**
- * A dialog with a [title] and some [text], with an [icon] on its left if there is one, and
- * [options] (each a [DialogOption]) below them.
+ * A dialog with a [title] and some [text], and [options] (each a [DialogOption]) below them.
  */
 @Composable
 private fun InfoDialog(
     title: String,
     text: String,
     onDismiss: () -> Unit,
-    centered: Boolean = false,
-    icon: (@Composable () -> Unit)? = null,
     options: @Composable () -> Unit,
 ) {
-    val textAlign = if (centered) TextAlign.Center else TextAlign.Start
     BasicAlertDialog(onDismissRequest = onDismiss) {
         Surface(shape = AlertDialogDefaults.shape, color = MaterialTheme.colorScheme.popupContainer) {
             Column(Modifier.padding(top = 24.dp, bottom = 12.dp)) {
@@ -353,24 +401,14 @@ private fun InfoDialog(
                         .verticalScroll(rememberScrollState())
                         .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
                 ) {
                     Text(
                         title,
                         style = MaterialTheme.typography.headlineSmall,
                         color = AlertDialogDefaults.titleContentColor,
-                        textAlign = textAlign,
                         modifier = Modifier.semantics { heading() },
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        icon?.invoke()
-                        Text(
-                            text,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = AlertDialogDefaults.textContentColor,
-                            textAlign = textAlign,
-                        )
-                    }
+                    Text(text, style = MaterialTheme.typography.bodyLarge, color = AlertDialogDefaults.textContentColor)
                 }
                 options()
             }
@@ -378,7 +416,7 @@ private fun InfoDialog(
     }
 }
 
-/** One of the choices in a dialog, across its whole width. A link is smaller than a choice: see [fontSize]. */
+/** One of the choices in a dialog (or links in [AboutPanel]), across its whole width. A link is smaller than a choice: see [fontSize]. */
 @Composable
 private fun DialogOption(label: Int, onClick: () -> Unit, fontSize: TextUnit = 20.sp, textAlign: TextAlign = TextAlign.Start) {
     Text(
@@ -398,7 +436,8 @@ private fun DialogOption(label: Int, onClick: () -> Unit, fontSize: TextUnit = 2
  * opens fully when dragged up. No dimming behind it, so each
  * choice shows on the home screen right away. Choices apply (and are saved) as soon as they're
  * picked. Picking a widget, or Hidden apps, slides the sheet away first. Swiping the sheet
- * down, tapping the home screen above it, or Back closes it.
+ * down, tapping the home screen above it, or Back closes it. About takes the place of all this
+ * until it's closed, with the sheet as tall as it was.
  */
 @Composable
 fun LauncherPreferencesSheet(
@@ -420,7 +459,10 @@ fun LauncherPreferencesSheet(
     onPickWidget: (AppWidgetProviderInfo) -> Unit,
     // Null when no apps are hidden: then there's no Hidden apps pill.
     onShowHiddenApps: (() -> Unit)?,
-    onShowAbout: () -> Unit,
+    version: String,
+    onOpenGitHub: () -> Unit,
+    onOpenPrivacyPolicy: () -> Unit,
+    onShowLicenses: () -> Unit,
     onDismiss: () -> Unit,
     // Opens fully straight away.
     startExpanded: Boolean = false,
@@ -433,115 +475,139 @@ fun LauncherPreferencesSheet(
         onOpenness = onOpenness,
         shape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius),
     ) {
-        // Widgets first, in rows that scroll sideways to the sheet's edges, set apart from the
-        // preferences below.
-        Spacer(Modifier.height(WidgetShelfGap))
-        WidgetShelf(
-            host = widgetHost,
-            onPick = { info -> closeThen { onPickWidget(info) } },
-            contentPadding = PaddingValues(horizontal = WidgetShelfGap),
-            // Building previews takes long enough to make the sheet stutter as it slides up.
-            showWidgets = settled,
-        )
-        Spacer(Modifier.height(WidgetsGap))
-        // Part way open, a single "more" pill stands in for the preferences: tapping it, or
-        // dragging the sheet up, opens the sheet fully and shows them. They're laid out all the
-        // same (unseen), so the sheet knows how tall it is when fully open.
-        val optionsShown by animateFloatAsState(if (expanded) 1f else 0f, label = "options")
+        var aboutOpen by rememberSaveable { mutableStateOf(false) }
+        BackHandler(enabled = aboutOpen) { aboutOpen = false }
+        // One fades out, then the other in.
+        val about by animateFloatAsState(if (aboutOpen) 1f else 0f, tween(AboutFadeMillis), label = "about")
         Box {
+            // Still laid out while About is there, so the sheet stays as tall.
             Column(
                 Modifier
-                    .padding(start = SheetMargin, end = SheetMargin, bottom = SheetBottomGap)
-                    .graphicsLayer { alpha = optionsShown }
-                    // Out of reach while the "more" pill stands in for them.
-                    .then(if (expanded) Modifier else Modifier.clearAndSetSemantics {}),
+                    .graphicsLayer { alpha = (1f - 2f * about).coerceAtLeast(0f) }
+                    .then(if (aboutOpen) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
-                // App list style: one round button per style, side by side and centered, each
-                // showing its layout. The pills below are as far from them as they are apart.
-                Row(
-                    Modifier.fillMaxWidth().selectableGroup().padding(vertical = OptionGap),
-                    horizontalArrangement = Arrangement.spacedBy(OptionGap, Alignment.CenterHorizontally),
-                ) {
-                    AppListStyle.entries.forEach { style ->
-                        StyleButton(
-                            icon = style.icon,
-                            label = stringResource(style.label),
-                            selected = style == appListStyle,
-                            onClick = { onAppListStyleChange(style) },
+                // Widgets first, in rows that scroll sideways to the sheet's edges, set apart from the
+                // preferences below.
+                Spacer(Modifier.height(WidgetShelfGap))
+                WidgetShelf(
+                    host = widgetHost,
+                    onPick = { info -> closeThen { onPickWidget(info) } },
+                    contentPadding = PaddingValues(horizontal = WidgetShelfGap),
+                    // Building previews takes long enough to make the sheet stutter as it slides up.
+                    showWidgets = settled,
+                )
+                Spacer(Modifier.height(WidgetsGap))
+                // Part way open, a single "more" pill stands in for the preferences: tapping it, or
+                // dragging the sheet up, opens the sheet fully and shows them. They're laid out all the
+                // same (unseen), so the sheet knows how tall it is when fully open.
+                val optionsShown by animateFloatAsState(if (expanded) 1f else 0f, label = "options")
+                Box {
+                    Column(
+                        Modifier
+                            .padding(start = SheetMargin, end = SheetMargin, bottom = SheetBottomGap)
+                            .graphicsLayer { alpha = optionsShown }
+                            // Out of reach while the "more" pill stands in for them.
+                            .then(if (expanded) Modifier else Modifier.clearAndSetSemantics {}),
+                    ) {
+                        // App list style: one round button per style, side by side and centered, each
+                        // showing its layout. The pills below are as far from them as they are apart.
+                        Row(
+                            Modifier.fillMaxWidth().selectableGroup().padding(vertical = OptionGap),
+                            horizontalArrangement = Arrangement.spacedBy(OptionGap, Alignment.CenterHorizontally),
+                        ) {
+                            AppListStyle.entries.forEach { style ->
+                                StyleButton(
+                                    icon = style.icon,
+                                    label = stringResource(style.label),
+                                    selected = style == appListStyle,
+                                    onClick = { onAppListStyleChange(style) },
+                                )
+                            }
+                        }
+                        // On/off settings and shortcuts side by side and centered, wrapping onto more lines
+                        // if they don't fit.
+                        FlowRow(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(OptionGap),
+                        ) {
+                            // On (the default) shows the status bar; saved the other way round, as "hide".
+                            PillToggle(
+                                label = stringResource(R.string.status_bar),
+                                checked = !hideStatusBar,
+                                onCheckedChange = { onHideStatusBarChange(!it) },
+                            )
+                            // Always there, so the pills don't move about when the style changes. Off with
+                            // a style without icons (the setting is kept for when icons come back), and
+                            // turning it on then switches to "Left with icons" too.
+                            PillToggle(
+                                label = stringResource(R.string.colored_icons),
+                                checked = coloredIcons && appListStyle.showsIcons,
+                                onCheckedChange = { on ->
+                                    if (on && !appListStyle.showsIcons) onAppListStyleChange(AppListStyle.LeftWithIcons)
+                                    onColoredIconsChange(on)
+                                },
+                            )
+                            PillToggle(
+                                label = stringResource(R.string.strong_overlay),
+                                checked = strongOverlay,
+                                onCheckedChange = onStrongOverlayChange,
+                            )
+                            // If Sonet has no access to notifications, turning it on explains why it's
+                            // needed, then opens Android's settings; it shows as on once it has access.
+                            PillToggle(
+                                label = stringResource(R.string.notification_dots),
+                                checked = notificationDots,
+                                onCheckedChange = onNotificationDotsChange,
+                            )
+                            // Elsewhere: the system settings that change how the home screen looks.
+                            // Pills like the settings (never "on").
+                            PillButton(stringResource(R.string.change_wallpaper), onClick = onChangeWallpaper)
+                            PillButton(stringResource(R.string.change_font_size), onClick = onChangeFontSize)
+                        }
+                        // The hidden apps and About, without a background: always on a line of
+                        // their own below the others, however those wrap.
+                        FlowRow(
+                            Modifier.fillMaxWidth().padding(top = OptionGap),
+                            horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(OptionGap),
+                        ) {
+                            onShowHiddenApps?.let { show ->
+                                PillButton(stringResource(R.string.hidden_apps), plain = true) { closeThen(show) }
+                            }
+                            PillButton(stringResource(R.string.about), plain = true, onClick = { aboutOpen = true })
+                        }
+                    }
+                    if (optionsShown < 1f) {
+                        // Above the options, so they can't be touched while unseen.
+                        Box(Modifier.matchParentSize().pointerInput(Unit) {})
+                        MorePill(
+                            onClick = ::expand,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = OptionGap)
+                                // The sheet first opens to just below this.
+                                .peekUpTo(space = SheetBottomGap)
+                                .graphicsLayer { alpha = 1f - optionsShown },
                         )
                     }
                 }
-                // On/off settings and shortcuts side by side and centered, wrapping onto more lines
-                // if they don't fit.
-                FlowRow(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(OptionGap),
-                ) {
-                    // On (the default) shows the status bar; saved the other way round, as "hide".
-                    PillToggle(
-                        label = stringResource(R.string.status_bar),
-                        checked = !hideStatusBar,
-                        onCheckedChange = { onHideStatusBarChange(!it) },
-                    )
-                    // Always there, so the pills don't move about when the style changes. Off with
-                    // a style without icons (the setting is kept for when icons come back), and
-                    // turning it on then switches to "Left with icons" too.
-                    PillToggle(
-                        label = stringResource(R.string.colored_icons),
-                        checked = coloredIcons && appListStyle.showsIcons,
-                        onCheckedChange = { on ->
-                            if (on && !appListStyle.showsIcons) onAppListStyleChange(AppListStyle.LeftWithIcons)
-                            onColoredIconsChange(on)
-                        },
-                    )
-                    PillToggle(
-                        label = stringResource(R.string.strong_overlay),
-                        checked = strongOverlay,
-                        onCheckedChange = onStrongOverlayChange,
-                    )
-                    // If Sonet has no access to notifications, turning it on explains why it's
-                    // needed, then opens Android's settings; it shows as on once it has access.
-                    PillToggle(
-                        label = stringResource(R.string.notification_dots),
-                        checked = notificationDots,
-                        onCheckedChange = onNotificationDotsChange,
-                    )
-                    // Elsewhere: the system settings that change how the home screen looks.
-                    // Pills like the settings (never "on").
-                    PillButton(stringResource(R.string.change_wallpaper), onClick = onChangeWallpaper)
-                    PillButton(stringResource(R.string.change_font_size), onClick = onChangeFontSize)
-                }
-                // The hidden apps and About, without a background: always on a line of
-                // their own below the others, however those wrap.
-                FlowRow(
-                    Modifier.fillMaxWidth().padding(top = OptionGap),
-                    horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(OptionGap),
-                ) {
-                    onShowHiddenApps?.let { show ->
-                        PillButton(stringResource(R.string.hidden_apps), plain = true) { closeThen(show) }
-                    }
-                    PillButton(stringResource(R.string.about), plain = true, onClick = onShowAbout)
-                }
             }
-            if (optionsShown < 1f) {
-                // Above the options, so they can't be touched while unseen.
-                Box(Modifier.matchParentSize().pointerInput(Unit) {})
-                MorePill(
-                    onClick = ::expand,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = OptionGap)
-                        // The sheet first opens to just below this.
-                        .peekUpTo(space = SheetBottomGap)
-                        .graphicsLayer { alpha = 1f - optionsShown },
+            if (aboutOpen || about > 0f) {
+                AboutPanel(
+                    version = version,
+                    onOpenGitHub = onOpenGitHub,
+                    onOpenPrivacyPolicy = onOpenPrivacyPolicy,
+                    onShowLicenses = onShowLicenses,
+                    onClose = { aboutOpen = false },
+                    modifier = Modifier.matchParentSize().graphicsLayer { alpha = (2f * about - 1f).coerceAtLeast(0f) },
                 )
             }
         }
     }
 }
 
+private const val AboutFadeMillis = 300
 private val SheetMargin = 24.dp
 private val SheetBottomGap = 24.dp
 internal val SheetCornerRadius = 44.dp
