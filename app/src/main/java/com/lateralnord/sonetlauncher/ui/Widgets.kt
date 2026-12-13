@@ -252,7 +252,8 @@ fun WidgetRow(
     widget: PlacedWidget,
     info: AppWidgetProviderInfo,
     host: WidgetHost,
-    onLongPress: (x: Float, y: Float) -> Unit,
+    // Null: it can't be moved or resized.
+    onLongPress: ((x: Float, y: Float) -> Unit)?,
     onLongPressMove: (x: Float, y: Float) -> Unit,
     onLongPressEnd: (canceled: Boolean) -> Unit,
     pressed: Boolean,

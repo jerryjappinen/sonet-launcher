@@ -14,6 +14,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -185,38 +189,66 @@ fun Modifier.dropTarget(
 
 /**
  * Long press without a drag. [onLongPress] fires as soon as the press is recognized, and [onEnd]
- * when the finger lifts or the gesture is canceled.
+ * when the finger lifts or the gesture is canceled. With [minMillis], the press takes at least
+ * that long.
  */
 @Composable
-fun Modifier.longPress(key: Any, onLongPress: () -> Unit, onEnd: () -> Unit): Modifier =
-    longPressDrag(key, onLongPress = { onLongPress() }, onDrag = {}, onRelease = onEnd, onCancel = onEnd)
+fun Modifier.longPress(key: Any, minMillis: Long = 0, onLongPress: () -> Unit, onEnd: () -> Unit): Modifier =
+    longPressDrag(key, minMillis = minMillis, onLongPress = { onLongPress() }, onDrag = {}, onRelease = onEnd, onCancel = onEnd)
+
+/**
+ * The pointer [id], once it has been down for a long press and at least [minMillis], or null if it
+ * lifted or moved before that, or something else (like scrolling) used it.
+ */
+private suspend fun AwaitPointerEventScope.awaitLongPress(id: PointerId, minMillis: Long): PointerInputChange? {
+    val longPress = awaitLongPressOrCancellation(id) ?: return null
+    val remaining = minMillis - viewConfiguration.longPressTimeoutMillis
+    if (remaining <= 0) return longPress
+    var latest = longPress
+    val ended = withTimeoutOrNull(remaining) {
+        while (true) {
+            // Last, after anything else that might use it.
+            val change = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == id }
+            if (change == null || !change.pressed || change.isConsumed) break
+            if ((change.position - longPress.position).getDistance() > viewConfiguration.touchSlop) break
+            latest = change
+        }
+        true
+    }
+    return if (ended == null) latest else null
+}
 
 /**
  * Long press then (optionally) drag. [onLongPress] fires when the press is recognized and
  * [onDrag] for each move, both with root coordinates; [onRelease] or [onCancel] ends it.
  * All events after the long press are consumed, so a plain tap handler on the same row
  * (placed *before* this modifier) doesn't fire on release. A touch the system cancels ends in
- * [onCancel], not [onRelease], so it never drops anything.
+ * [onCancel], not [onRelease], so it never drops anything. If not [enabled], a long press is
+ * nothing special: lifting the finger is a tap like any other.
  */
 @Composable
 fun Modifier.longPressDrag(
     key: Any,
+    minMillis: Long = 0,
+    enabled: Boolean = true,
     onLongPress: (Offset) -> Unit,
     onDrag: (Offset) -> Unit,
     onRelease: () -> Unit,
     onCancel: () -> Unit,
 ): Modifier {
+    val currentMinMillis by rememberUpdatedState(minMillis)
     val currentOnLongPress by rememberUpdatedState(onLongPress)
     val currentOnDrag by rememberUpdatedState(onDrag)
     val currentOnRelease by rememberUpdatedState(onRelease)
     val currentOnCancel by rememberUpdatedState(onCancel)
     val holder = remember { CoordinatesHolder() }
 
+    if (!enabled) return this
     return onGloballyPositioned { holder.coordinates = it }
         .pointerInput(key) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
-                val longPress = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+                val longPress = awaitLongPress(down.id, currentMinMillis) ?: return@awaitEachGesture
                 longPress.consume()
                 currentOnLongPress(holder.toRoot(longPress.position))
                 var released = false
@@ -264,9 +296,11 @@ fun Modifier.occupies(areas: OccupiedAreas, key: Any): Modifier {
 @Composable
 fun Modifier.longPressOnEmptySpace(
     areas: OccupiedAreas,
+    minMillis: Long = 0,
     onLongPress: (Offset) -> Unit,
     onEnd: () -> Unit,
 ): Modifier {
+    val currentMinMillis by rememberUpdatedState(minMillis)
     val currentOnLongPress by rememberUpdatedState(onLongPress)
     val currentOnEnd by rememberUpdatedState(onEnd)
     val holder = remember { CoordinatesHolder() }
@@ -276,7 +310,7 @@ fun Modifier.longPressOnEmptySpace(
                 val down = awaitFirstDown(requireUnconsumed = false)
                 val position = holder.toRoot(down.position)
                 if (position in areas) return@awaitEachGesture
-                val longPress = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+                val longPress = awaitLongPress(down.id, currentMinMillis) ?: return@awaitEachGesture
                 currentOnLongPress(position)
                 try {
                     while (true) {

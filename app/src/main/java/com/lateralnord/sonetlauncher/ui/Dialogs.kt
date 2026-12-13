@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.graphics.TransformOrigin
@@ -301,42 +302,83 @@ private fun AboutPanel(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // On a small screen the sheet may have been scrolled down to reach the About button.
+    SheetPanel(stringResource(R.string.about), onClose, modifier) {
+        Text(
+            stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineSmall,
+            color = AlertDialogDefaults.titleContentColor,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        Row(
+            Modifier.padding(top = 12.dp, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppIcon(Modifier.size(AboutIconSize))
+            Text(
+                stringResource(R.string.version, version),
+                style = MaterialTheme.typography.bodyLarge,
+                color = AlertDialogDefaults.textContentColor,
+            )
+        }
+        // All as wide as the widest.
+        Column(Modifier.width(IntrinsicSize.Max)) {
+            DialogOption(R.string.github, onOpenGitHub, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
+            DialogOption(R.string.privacy_policy, onOpenPrivacyPolicy, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
+            DialogOption(R.string.licenses, onShowLicenses, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+/**
+ * Asks before making the launcher preferences harder to open, in the same place as [AboutPanel]
+ * and explaining how to open them after that.
+ */
+@Composable
+private fun LockPanel(onLock: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    SheetPanel(stringResource(R.string.lock), onClose, modifier) {
+        Text(
+            stringResource(R.string.lock_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = AlertDialogDefaults.titleContentColor,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            stringResource(R.string.lock_text),
+            style = MaterialTheme.typography.bodyLarge,
+            color = AlertDialogDefaults.textContentColor,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = LockTextWidth).padding(top = 12.dp, bottom = 24.dp),
+        )
+        LockPill(stringResource(R.string.lock), on = true, onClick = onLock)
+    }
+}
+
+private val LockTextWidth = 320.dp
+
+/**
+ * Takes the place of everything else in the launcher preferences, with [content] in the middle,
+ * until [onClose] (the button at the top right). [name] is for screen readers.
+ */
+@Composable
+private fun SheetPanel(
+    name: String,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    // On a small screen the sheet may have been scrolled down to reach the button for this.
     val top = remember { BringIntoViewRequester() }
     LaunchedEffect(Unit) { top.bringIntoView() }
-    val name = stringResource(R.string.about)
     // What's behind can't be touched.
     Box(modifier.pointerInput(Unit) {}.semantics { paneTitle = name }) {
         Column(
             Modifier.align(Alignment.Center).padding(horizontal = SheetMargin, vertical = CloseButtonSize + WidgetShelfGap),
             horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineSmall,
-                color = AlertDialogDefaults.titleContentColor,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() },
-            )
-            Row(
-                Modifier.padding(top = 12.dp, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AppIcon(Modifier.size(AboutIconSize))
-                Text(
-                    stringResource(R.string.version, version),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = AlertDialogDefaults.textContentColor,
-                )
-            }
-            // All as wide as the widest.
-            Column(Modifier.width(IntrinsicSize.Max)) {
-                DialogOption(R.string.github, onOpenGitHub, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
-                DialogOption(R.string.privacy_policy, onOpenPrivacyPolicy, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
-                DialogOption(R.string.licenses, onShowLicenses, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
-            }
-        }
+            content = content,
+        )
         Box(
             Modifier
                 .align(Alignment.TopEnd)
@@ -468,8 +510,8 @@ private fun DialogOption(label: Int, onClick: () -> Unit, fontSize: TextUnit = 2
  * choice shows on the home screen right away. Choices apply (and are saved) as soon as they're
  * picked. Picking a widget, or Hidden apps, slides the sheet away first. Swiping the sheet
  * down, tapping the home screen above it, or Back closes it. The less common preferences are in a
- * popover, from a pill with an ellipsis. About takes the place of all this
- * until it's closed, with the sheet as tall as it was.
+ * popover, from a pill with an ellipsis. About, or the question whether to lock the preferences,
+ * takes the place of all this until it's closed, with the sheet as tall as it was.
  */
 @Composable
 fun LauncherPreferencesSheet(
@@ -481,6 +523,9 @@ fun LauncherPreferencesSheet(
     onSwipeDownChange: (Boolean) -> Unit,
     highContrastText: Boolean,
     onHighContrastTextChange: (Boolean) -> Unit,
+    // Whether it takes a longer press to open this sheet, and apps and widgets can't be moved.
+    locked: Boolean,
+    onLockedChange: (Boolean) -> Unit,
     hideStatusBar: Boolean,
     onHideStatusBarChange: (Boolean) -> Unit,
     // Only shown with "Left with icons", the one style that shows icons.
@@ -511,8 +556,11 @@ fun LauncherPreferencesSheet(
         onOpenness = onOpenness,
         shape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius),
     ) {
-        var aboutOpen by rememberSaveable { mutableStateOf(false) }
-        BackHandler(enabled = aboutOpen) { aboutOpen = false }
+        var openPanel by rememberSaveable { mutableStateOf<PreferencesPanel?>(null) }
+        BackHandler(enabled = openPanel != null) { openPanel = null }
+        // Still the one that was open while it fades out.
+        var shownPanel by remember { mutableStateOf(openPanel) }
+        fun open(panel: PreferencesPanel) { shownPanel = panel; openPanel = panel }
         var moreOpen by rememberSaveable { mutableStateOf(false) }
         BackHandler(enabled = moreOpen) { moreOpen = false }
         val more by animateFloatAsState(if (moreOpen) 1f else 0f, tween(MoreFadeMillis), label = "more")
@@ -520,14 +568,14 @@ fun LauncherPreferencesSheet(
         var contentCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
         var morePill by remember { mutableStateOf(Rect.Zero) }
         // One fades out, then the other in.
-        val about by animateFloatAsState(if (aboutOpen) 1f else 0f, tween(AboutFadeMillis), label = "about")
+        val panel by animateFloatAsState(if (openPanel != null) 1f else 0f, tween(PanelFadeMillis), label = "panel")
         Box(Modifier.onGloballyPositioned { contentCoords = it }) {
-            // Still laid out while About is there, so the sheet stays as tall.
+            // Still laid out while a panel is there, so the sheet stays as tall.
             Column(
                 Modifier
                     // Dimmed behind the popover, which has the pills' color.
-                    .graphicsLayer { alpha = (1f - 2f * about).coerceAtLeast(0f) * (1f - MoreDimming * more) }
-                    .then(if (aboutOpen || moreOpen) Modifier.clearAndSetSemantics {} else Modifier),
+                    .graphicsLayer { alpha = (1f - 2f * panel).coerceAtLeast(0f) * (1f - MoreDimming * more) }
+                    .then(if (openPanel != null || moreOpen) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
                 // Widgets first, in rows that scroll sideways to the sheet's edges, set apart from the
                 // preferences below.
@@ -613,6 +661,16 @@ fun LauncherPreferencesSheet(
                                 },
                             )
                         }
+                        // On a line of its own. Locking asks first; unlocking doesn't.
+                        Box(Modifier.fillMaxWidth().padding(top = OptionGap), contentAlignment = Alignment.Center) {
+                            if (locked) {
+                                LockPill(stringResource(R.string.unlock), on = true) { onLockedChange(false) }
+                            } else {
+                                SymbolPill(stringResource(R.string.lock), onClick = { open(PreferencesPanel.Lock) }) { color ->
+                                    PillIcon(R.drawable.ic_lock, color)
+                                }
+                            }
+                        }
                     }
                     if (optionsShown < 1f) {
                         // Above the options, so they can't be touched while unseen.
@@ -653,24 +711,37 @@ fun LauncherPreferencesSheet(
                     onShowHiddenApps?.let { show ->
                         MenuButton(stringResource(R.string.hidden_apps)) { closeThen(show) }
                     }
-                    MenuButton(stringResource(R.string.about)) { moreOpen = false; aboutOpen = true }
+                    MenuButton(stringResource(R.string.about)) { moreOpen = false; open(PreferencesPanel.About) }
                 }
             }
-            if (aboutOpen || about > 0f) {
-                AboutPanel(
-                    version = version,
-                    onOpenGitHub = onOpenGitHub,
-                    onOpenPrivacyPolicy = onOpenPrivacyPolicy,
-                    onShowLicenses = onShowLicenses,
-                    onClose = { aboutOpen = false },
-                    modifier = Modifier.matchParentSize().graphicsLayer { alpha = (2f * about - 1f).coerceAtLeast(0f) },
-                )
+            if (openPanel != null || panel > 0f) {
+                val panelModifier = Modifier.matchParentSize().graphicsLayer { alpha = (2f * panel - 1f).coerceAtLeast(0f) }
+                when (shownPanel) {
+                    PreferencesPanel.About -> AboutPanel(
+                        version = version,
+                        onOpenGitHub = onOpenGitHub,
+                        onOpenPrivacyPolicy = onOpenPrivacyPolicy,
+                        onShowLicenses = onShowLicenses,
+                        onClose = { openPanel = null },
+                        modifier = panelModifier,
+                    )
+                    // Back to the preferences once locked, where the pill now unlocks them.
+                    PreferencesPanel.Lock -> LockPanel(
+                        onLock = { onLockedChange(true); openPanel = null },
+                        onClose = { openPanel = null },
+                        modifier = panelModifier,
+                    )
+                    null -> {}
+                }
             }
         }
     }
 }
 
-private const val AboutFadeMillis = 300
+/** What can take the place of the launcher preferences in their sheet. */
+private enum class PreferencesPanel { About, Lock }
+
+private const val PanelFadeMillis = 300
 private const val MoreFadeMillis = 150
 /** How much of the preferences fades away behind the popover. */
 private const val MoreDimming = 0.6f
@@ -740,20 +811,36 @@ private fun PillButton(label: String, onClick: () -> Unit) = Pill(
 )
 
 /**
- * A pill with its [label]: in the accent color when [on], plain otherwise. [modifier]
+ * A pill with its [label], after an [icon] if it has one: in the accent color when [on], plain otherwise. [modifier]
  * (its tap handling) goes inside the pill's shape, so the ripple is clipped to it.
  */
 @Composable
-private fun Pill(label: String, on: Boolean, modifier: Modifier) = Pill(on, modifier) { color ->
-    Text(label, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
+private fun Pill(label: String, on: Boolean, modifier: Modifier, icon: Int? = null) = Pill(
+    on = on,
+    modifier = modifier,
+    startPadding = if (icon != null) PillIconPadding else PillPadding,
+) { color ->
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) PillIcon(icon, color)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
+    }
 }
+
+private val PillPadding = 16.dp
+/** Before an icon with a label: less, as an icon fills the pill's round end better than text does. */
+private val PillIconPadding = 11.dp
 
 /**
  * A pill with any [content], given the color to draw it in. [modifier] goes inside the pill's
  * shape (for tap handling, so the ripple is clipped to it).
  */
 @Composable
-private fun Pill(on: Boolean, modifier: Modifier = Modifier, content: @Composable (Color) -> Unit) {
+private fun Pill(
+    on: Boolean,
+    modifier: Modifier = Modifier,
+    startPadding: Dp = PillPadding,
+    content: @Composable (Color) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(if (on) colors.primary else colors.surfaceContainerHighest, label = "pill")
     val contentColor by animateColorAsState(if (on) colors.onPrimary else colors.onSurfaceVariant, label = "pillLabel")
@@ -763,7 +850,7 @@ private fun Pill(on: Boolean, modifier: Modifier = Modifier, content: @Composabl
             .clip(CircleShape)
             .background(container)
             .then(modifier)
-            .padding(horizontal = 16.dp),
+            .padding(start = startPadding, end = PillPadding),
         contentAlignment = Alignment.Center,
     ) {
         content(contentColor)
@@ -869,6 +956,16 @@ private fun MorePill(label: String, onClick: () -> Unit, modifier: Modifier = Mo
         }
     }
 
+/** A pill with a padlock and its [label], which locks or unlocks the preferences. */
+@Composable
+private fun LockPill(label: String, on: Boolean, onClick: () -> Unit) =
+    Pill(label, on, Modifier.clickable(role = Role.Button, onClick = onClick), icon = R.drawable.ic_lock)
+
+/** An icon in a pill, about as tall as a label. */
+@Composable
+private fun PillIcon(icon: Int, color: Color) =
+    Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+
 /** A pill with a chevron pointing up, which opens the sheet fully. */
 @Composable
 private fun ExpandPill(onClick: () -> Unit, modifier: Modifier = Modifier) =
@@ -878,7 +975,7 @@ private fun ExpandPill(onClick: () -> Unit, modifier: Modifier = Modifier) =
 
 /** A pill with a symbol instead of text; [label] is for screen readers. */
 @Composable
-private fun SymbolPill(label: String, onClick: () -> Unit, modifier: Modifier, symbol: @Composable (Color) -> Unit) {
+private fun SymbolPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, symbol: @Composable (Color) -> Unit) {
     Box(modifier) {
         Pill(
             on = false,
