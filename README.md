@@ -6,7 +6,7 @@ Sonet Launcher is a delightful home screen for Android. It is thoughtfully desig
 
 Apps are shown in a simple vertical list and can be grouped into folders. Material You is fully supported, and you can find further customisation options by long pressing on your wallpaper.
 
-Sonet Launcher comes with **lockdown mode** that prevents accidental dragging, swiping, resizing and all other nonsense. This is designed for people who have a hard time getting accustomed to modern smartphones, or otherwise strive for the simplest possible experience.
+Sonet Launcher comes with **lockdown mode** that prevents accidental manipulation of the home screen. This is designed for people who have a hard time getting accustomed to modern smartphones, or otherwise strive for the simplest possible experience.
 
 Sonet Launcher is free and has no ads. If you paid for it or see ads, you have been scammed. Sonet Launcher is available on Google Play (coming soon) and on GitHub ([jerryjappinen/sonet-launcher](https://github.com/jerryjappinen/sonet-launcher)).
 
