@@ -35,6 +35,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TileMode
@@ -161,9 +163,10 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-// Space below the last row: keeps it clear of the floating buttons, and away from the bottom
-// edge when a long list is scrolled to the end.
-private val FabAreaHeight = 104.dp
+// Space below the list when it ends with a widget, or with the welcome, which is drawn in it.
+// Otherwise there's less: see listBottom.
+private val TallListBottom = 104.dp
+private const val ListBottomMillis = 500
 private val DragIconSize = 48.dp
 private val AutoScrollEdge = 96.dp
 /** How far to scroll in each frame at most, in pixels. */
@@ -714,6 +717,15 @@ fun LauncherScreen(
     val navBarHeight = navBarPadding.calculateBottomPadding()
     val hasNavButtons = WindowInsets.tappableElement.asPaddingValues().calculateBottomPadding() > 0.dp
     val buttonsBottom = if (hasNavButtons) navBarHeight + NavButtonsGap else navBarHeight.coerceAtLeast(ButtonsMargin)
+    val bottomWidgets = shownWidgets.any { (w, _) -> effectiveSlot(w, widgetSlots) == WidgetSlot.BOTTOM }
+    // The last app or folder is right above the lowest round button.
+    val listBottom by animateDpAsState(
+        targetValue = if (bottomWidgets || welcomeText != WelcomeText.None) navBarHeight + TallListBottom
+        else buttonsBottom + RoundButtonSize,
+        // The list only glides down after the welcome; otherwise its rows animate by themselves.
+        animationSpec = if (welcomed) tween(ListBottomMillis) else snap(),
+        label = "listBottom",
+    )
 
     // A folder (or the hidden apps) is open over the home screen. Not while an app dragged out
     // of it is on its way into the list: the home screen comes back for the drop.
@@ -794,7 +806,7 @@ fun LauncherScreen(
                     start = sideInset,
                     end = sideInset,
                     top = statusBarPadding.calculateTopPadding() + ListTopGap,
-                    bottom = navBarPadding.calculateBottomPadding() + FabAreaHeight,
+                    bottom = listBottom,
                 ),
             ) {
                 /** The widgets in [slot]. */
@@ -866,7 +878,6 @@ fun LauncherScreen(
                     }
                 }
                 val topWidgets = shownWidgets.any { (w, _) -> effectiveSlot(w, widgetSlots) == WidgetSlot.TOP }
-                val bottomWidgets = shownWidgets.any { (w, _) -> effectiveSlot(w, widgetSlots) == WidgetSlot.BOTTOM }
 
                 widgetItems(WidgetSlot.TOP)
 
