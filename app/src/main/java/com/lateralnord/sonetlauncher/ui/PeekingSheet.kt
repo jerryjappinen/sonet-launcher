@@ -41,6 +41,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -62,6 +63,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+private const val OverlayAlpha = 0.5f
 
 /** Where the sheet can come to rest. */
 private enum class SheetStop { Hidden, Peek, Expanded }
@@ -94,18 +97,23 @@ interface PeekingSheetScope {
  *
  * With [startExpanded] it opens fully straight away instead.
  *
- * There's no dimming behind it. A tap above it, Back, or dragging it down closes it, and then
- * [onDismiss] is called.
+ * There's no dimming behind it, unless [overlay] is above 0 (up to 1 for all of it). A tap above
+ * it, Back, or dragging it down closes it, and then [onDismiss] is called. With [onTapAbove], a
+ * tap above it does that instead.
  *
  * [onOpenness] follows how far it's open: from 0 (hidden) to 1 (where it first opens to, or
- * further), also while it's dragged.
+ * further), also while it's dragged. [onHeight] follows how much of the screen it covers, in
+ * pixels from the bottom.
  */
 @Composable
 fun PeekingSheet(
     onDismiss: () -> Unit,
     shape: Shape,
     startExpanded: Boolean = false,
+    overlay: () -> Float = { 0f },
+    onTapAbove: (() -> Unit)? = null,
     onOpenness: (Float) -> Unit = {},
+    onHeight: (Float) -> Unit = {},
     content: @Composable PeekingSheetScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -168,7 +176,14 @@ fun PeekingSheet(
             if (openness.isNaN()) 0f else openness.coerceIn(0f, 1f)
         }.collect { currentOnOpenness(it) }
     }
-    DisposableEffect(Unit) { onDispose { currentOnOpenness(0f) } }
+    val currentOnHeight by rememberUpdatedState(onHeight)
+    LaunchedEffect(state) {
+        snapshotFlow {
+            val height = state.anchors.positionOf(SheetStop.Hidden) - state.offset
+            if (height.isNaN()) 0f else height.coerceAtLeast(0f)
+        }.collect { currentOnHeight(it) }
+    }
+    DisposableEffect(Unit) { onDispose { currentOnOpenness(0f); currentOnHeight(0f) } }
 
     BackHandler { close(onDismiss) }
 
@@ -206,7 +221,20 @@ fun PeekingSheet(
         }
 
         // Above the screen, so the home screen behind can't be used: a tap closes the sheet.
-        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { close(onDismiss) } })
+        val currentOnTapAbove by rememberUpdatedState(onTapAbove)
+        val overlayColor = MaterialTheme.colorScheme.scrim
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    val shade = overlay()
+                    if (shade == 0f || state.offset.isNaN() || sheetHeight == 0) return@drawBehind
+                    // Goes away with the sheet.
+                    val open = ((fullHeight - state.offset) / sheetHeight).coerceIn(0f, 1f)
+                    drawRect(overlayColor, alpha = OverlayAlpha * shade * open)
+                }
+                .pointerInput(Unit) { detectTapGestures { currentOnTapAbove?.invoke() ?: close(onDismiss) } },
+        )
 
         var sheetCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
         var peekCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
