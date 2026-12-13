@@ -46,6 +46,8 @@ data class WallpaperContrast(
      * towards the screen's edges: see [WallpaperScrim].
      */
     val scrim: Color,
+    /** Behind an open folder, over the home screen: stronger than [scrim], and with less color. */
+    val folderScrim: Color,
     /** Soft shadow behind text on the wallpaper, also only with "Shadow" on. */
     val textShadow: Color,
 )
@@ -73,6 +75,7 @@ private fun contrastFor(context: Context, darkText: Boolean): WallpaperContrast 
             // The lightest accent tone, a little more colorful (it's nearly white) and more
             // opaque than before, to match the dark overlay's strength.
             scrim = color(android.R.color.system_accent1_50).saturated(LightScrimSaturation).copy(alpha = LightScrimAlpha),
+            folderScrim = color(android.R.color.system_accent1_50).saturated(FolderScrimSaturation).copy(alpha = FolderScrimAlpha),
             textShadow = color(android.R.color.system_accent1_50).copy(alpha = 0.7f),
         )
     } else {
@@ -90,6 +93,7 @@ private fun contrastFor(context: Context, darkText: Boolean): WallpaperContrast 
             scrim = color(android.R.color.system_accent1_900)
                 .saturated(DarkScrimSaturation, brightness = DarkScrimBrightness)
                 .copy(alpha = DarkScrimAlpha),
+            folderScrim = color(android.R.color.system_accent1_900).saturated(FolderScrimSaturation).copy(alpha = FolderScrimAlpha),
             textShadow = color(android.R.color.system_accent1_900).copy(alpha = 0.7f),
         )
     }
@@ -153,9 +157,10 @@ private const val LightColorLuminance = 0.55f
  * edge of the screen. The wallpaper is drawn by the system behind Sonet's window, so when the
  * system scales the home screen in and out (unlocking, switching apps) the wallpaper stays put
  * while this tint shrinks with the window: with no color at its edges, it shows no edge.
+ * [fadeY] is how much of the height it takes to fade out, at the top and at the bottom.
  */
 @Composable
-fun WallpaperScrim(color: Color, centered: Boolean, modifier: Modifier = Modifier) {
+fun WallpaperScrim(color: Color, centered: Boolean, modifier: Modifier = Modifier, fadeY: Float = ScrimFadeY) {
     if (color.alpha == 0f) return
     Spacer(
         modifier
@@ -167,7 +172,7 @@ fun WallpaperScrim(color: Color, centered: Boolean, modifier: Modifier = Modifie
                 } else {
                     Brush.horizontalGradient(*edgeFadeStops(color, ScrimFadeLeft, ScrimFadeRight))
                 }
-                val down = Brush.verticalGradient(*edgeFadeStops(Color.Black, ScrimFadeY, ScrimFadeY))
+                val down = Brush.verticalGradient(*edgeFadeStops(Color.Black, fadeY, fadeY))
                 onDrawBehind {
                     drawRect(across)
                     drawRect(down, blendMode = BlendMode.DstIn)
@@ -194,6 +199,10 @@ private const val AccentSaturation = 1.7f
 private const val LightScrimSaturation = 2f
 private const val LightScrimAlpha = 0.72f
 
+/** How colorful the shadow behind an open folder is next to the accent tone it's made of, and how opaque. */
+private const val FolderScrimSaturation = 0.8f
+private const val FolderScrimAlpha = 0.76f
+
 /**
  * This color with its saturation multiplied by [factor] and its brightness by [brightness]
  * (each up to full), keeping its hue.
@@ -219,6 +228,8 @@ private const val ScrimFadeCentered = 0.38f
 // Vertically it fades over almost half the height from each end: a gentle rise to the middle
 // rather than a band, since the screen is tall.
 private const val ScrimFadeY = 0.45f
+/** Behind an open folder: shorter, as its apps can be anywhere on the screen. */
+internal const val FolderScrimFadeY = 0.25f
 
 /**
  * Gradient stops for [color] that rise from clear at 0 to full across [start], stay full, and
