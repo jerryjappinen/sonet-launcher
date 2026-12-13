@@ -34,7 +34,7 @@ import androidx.core.view.WindowCompat
 data class WallpaperContrast(
     val darkText: Boolean,
     val text: Color,
-    /** [text] with "High contrast text" on: the last tone of the palette, or (nearly) so. */
+    /** [text] with "High contrast" on: the last tone of the palette, or (nearly) so. */
     val strongestText: Color,
     /** Text buttons: a much more colorful accent tone than [text], but still readable. */
     val accent: Color,

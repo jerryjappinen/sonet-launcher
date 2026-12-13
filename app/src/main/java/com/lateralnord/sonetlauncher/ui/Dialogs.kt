@@ -699,8 +699,14 @@ fun LauncherPreferencesSheet(
                                 },
                             )
                         }
-                        // On a line of its own. Locking asks first; unlocking doesn't.
-                        Box(Modifier.fillMaxWidth().padding(top = OptionGap), contentAlignment = Alignment.Center) {
+                        // On a line of their own: About, and the lock. Locking asks first; unlocking doesn't.
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = OptionGap),
+                            horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
+                        ) {
+                            SymbolPill(stringResource(R.string.about), onClick = { open(PreferencesPanel.About) }) { color ->
+                                PillIcon(R.drawable.ic_info, color)
+                            }
                             if (locked) {
                                 Pill(
                                     label = stringResource(R.string.unlock),
@@ -754,7 +760,6 @@ fun LauncherPreferencesSheet(
                     onShowHiddenApps?.let { show ->
                         MenuButton(stringResource(R.string.hidden_apps)) { closeThen(show) }
                     }
-                    MenuButton(stringResource(R.string.about)) { moreOpen = false; open(PreferencesPanel.About) }
                 }
             }
             if (openPanel != null || panel > 0f) {
