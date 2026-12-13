@@ -1,6 +1,7 @@
 package com.lateralnord.sonetlauncher.data
 
 import android.content.ComponentName
+import android.content.pm.ApplicationInfo
 import android.os.UserHandle
 import androidx.compose.ui.graphics.ImageBitmap
 import java.text.Collator
@@ -16,8 +17,8 @@ data class AppEntry(
     val icon: ImageBitmap,
     /** The icon in its own colors, without its background; only loaded with "Color icons" on. */
     val coloredIcon: ImageBitmap? = null,
-    /** Whether the heuristic puts this app in the More group on first run. */
-    val inMoreByDefault: Boolean,
+    /** What the app or its store says it is: one of [ApplicationInfo]'s categories. Often undefined. */
+    val category: Int,
     /** False for preinstalled system apps, and where the profile's admin doesn't allow it. */
     val canUninstall: Boolean,
     /** Can't be opened for now: its profile is switched off, or an admin suspended the app. */

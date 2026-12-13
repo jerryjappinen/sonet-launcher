@@ -18,7 +18,6 @@ import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.GroupStore
 import com.lateralnord.sonetlauncher.data.HiddenAppsStore
 import com.lateralnord.sonetlauncher.data.LauncherPreferencesStore
-import com.lateralnord.sonetlauncher.data.LegacyMoreFolder
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.WelcomeStep
 import com.lateralnord.sonetlauncher.data.WelcomeStore
@@ -28,10 +27,12 @@ import com.lateralnord.sonetlauncher.system.NotificationDots
 import com.lateralnord.sonetlauncher.system.WidgetHost
 import com.lateralnord.sonetlauncher.data.ProfileAppsStore
 import com.lateralnord.sonetlauncher.data.ProfileKind
+import com.lateralnord.sonetlauncher.data.defaultFolderOf
 import com.lateralnord.sonetlauncher.data.packageOf
 import com.lateralnord.sonetlauncher.data.partitionApps
 import com.lateralnord.sonetlauncher.data.personalKeyOf
 import com.lateralnord.sonetlauncher.data.profileSerialOf
+import com.lateralnord.sonetlauncher.data.sortIntoFolders
 import com.lateralnord.sonetlauncher.data.withNextTo
 import com.lateralnord.sonetlauncher.data.withAppInSlot
 import com.lateralnord.sonetlauncher.ui.LauncherActions
@@ -60,8 +61,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val repository = AppRepository(application, ::onUninstalled)
     private val profileApps = ProfileAppsStore(application)
     private val workName = application.getString(R.string.work)
-    private val legacyMore = LegacyMoreFolder(application)
-    private val moreName = application.getString(R.string.more)
     private val dividerStore = DividerStore(application)
     private val hiddenStore = HiddenAppsStore(application)
     private val preferencesStore = LauncherPreferencesStore(application)
@@ -120,9 +119,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (placed != saved) widgetStore.save(placed)
         widgetHost.deleteAllExcept(placed.mapTo(HashSet()) { it.id })
 
-        // First run: hide the default hidden apps (e.g. Settings), put the common Google apps
-        // in a "Google" group and the phone apps in a section at the top, once the app list
-        // is known. Only personal apps: see placeProfileApps for the others.
+        // First run: hide the default hidden apps (e.g. Settings), sort apps into the default
+        // folders and put the phone apps in a section at the top, once the app list is known.
+        // Only personal apps: see placeProfileApps for the others.
         viewModelScope.launch {
             val installed = apps.filterNotNull().first()
             // The round buttons start with the camera at the bottom and a wallet app above it,
@@ -141,17 +140,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     .filter { it.packageName in packages && it.packageName !in installed.buttons.packages && it.key !in hiddenApps }
                     .map { it.key }
             } else emptyList()
-            val googleApps = personalApps.filter { it.packageName in DefaultApps.GOOGLE_GROUP_PACKAGES }
-            groupStore.seedDefaultsOnce(mapOf(DefaultApps.GOOGLE_GROUP_NAME to googleApps.map { it.key }))
-            // Then rarely used apps go in a "More" group, an ordinary group like any other.
-            // On launchers from before More was a group, this keeps what the user put in it.
-            val buttons = installed.buttons.packages
-            val hiddenApps = hiddenStore.hidden.value
-            val moreApps = personalApps.filter {
-                it.packageName !in buttons && it.key !in hiddenApps && it.key !in topApps && legacyMore.wasInMore(it)
+            if (firstRun) {
+                val musicPackages = withContext(Dispatchers.IO) { repository.musicPackages() }
+                val hiddenApps = hiddenStore.hidden.value
+                val loose = personalApps.filter {
+                    it.packageName !in installed.buttons.packages && it.key !in hiddenApps && it.key !in topApps
+                }
+                val folders = sortIntoFolders(loose) {
+                    defaultFolderOf(it.packageName, it.category, isMusicPlayer = it.packageName in musicPackages)
+                }
+                groupStore.seedDefaultsOnce(
+                    folders.entries.associate { (folder, apps) -> application.getString(folder.title) to apps.map { it.key } }
+                )
             }
-            groupStore.createOnce(GroupStore.MORE_FLAG, moreName, moreApps.map { it.key })
-            legacyMore.clear()
 
             // The phone apps get the first section to themselves: every other app, including
             // apps installed later, is in the section below.

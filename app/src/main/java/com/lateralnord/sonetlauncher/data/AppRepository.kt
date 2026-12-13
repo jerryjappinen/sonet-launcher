@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
-import androidx.core.net.toUri
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -122,7 +121,6 @@ class AppRepository(
         val density = context.resources.displayMetrics
         val iconPx = (ICON_SIZE_DP * density.density).roundToInt()
         val uiMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        val essentials = essentialPackages()
         val shape = if (coloredIcons) IconRenderer.shapeKey() else null
         val profiles = profiles()
 
@@ -134,7 +132,7 @@ class AppRepository(
                 .getOrDefault(emptyList())
                 .filter { it.componentName.packageName != context.packageName }
                 .mapNotNull { info ->
-                    runCatching { entryFor(info, profile, mayUninstall, iconPx, density.densityDpi, uiMode, essentials, shape) }
+                    runCatching { entryFor(info, profile, mayUninstall, iconPx, density.densityDpi, uiMode, shape) }
                         .onFailure { Log.w(TAG, "Skipped ${info.componentName}", it) }
                         .getOrNull()
                 }
@@ -161,12 +159,10 @@ class AppRepository(
         iconPx: Int,
         densityDpi: Int,
         uiMode: Int,
-        essentials: Set<String>,
         shape: Int?,
     ): AppEntry {
         val flags = info.applicationInfo.flags
         val isSystem = flags and ApplicationInfo.FLAG_SYSTEM != 0
-        val isUpdated = flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0
         val icon = iconCache.getOrPut(IconKey(info.componentName, profile.user, iconPx, uiMode)) {
             // Some apps ship icons that fail to load or draw: they get a blank icon instead.
             runCatching { IconRenderer.render(info.getIcon(densityDpi), iconPx) }
@@ -190,9 +186,7 @@ class AppRepository(
             label = info.label.toString().trim(),
             icon = icon,
             coloredIcon = coloredIcon,
-            // A heuristic: preinstalled system apps that were never updated through the store
-            // are usually rarely used utilities.
-            inMoreByDefault = isSystem && !isUpdated && info.componentName.packageName !in essentials,
+            category = categoryOf(info.applicationInfo),
             // A system app stays on the phone: at most its updates can be uninstalled.
             canUninstall = !isSystem && mayUninstall && !uninstallBlocked(info.componentName.packageName, profile.user),
             paused = profile.paused || flags and ApplicationInfo.FLAG_SUSPENDED != 0,
@@ -272,21 +266,18 @@ class AppRepository(
         pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
             ?.takeIf { it != "android" } // the chooser, when no default is set
 
-    /** Default handlers for core tasks stay in the main list even if they're stock system apps. */
-    private fun essentialPackages(): Set<String> {
-        val intents = listOf(
-            Intent(Intent.ACTION_DIAL),
-            Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
-            Intent(Intent.ACTION_VIEW, "https://example.com".toUri()),
-            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY),
-            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_EMAIL),
-        )
-        return buildSet {
-            intents.mapNotNullTo(this, ::resolvePackage)
-            Telephony.Sms.getDefaultSmsPackage(context)?.let(::add)
-            add(PLAY_STORE)
-        }
+    /** Older games only have the flag that came before categories. */
+    @Suppress("DEPRECATION")
+    private fun categoryOf(app: ApplicationInfo): Int = when {
+        app.category != ApplicationInfo.CATEGORY_UNDEFINED -> app.category
+        app.flags and ApplicationInfo.FLAG_IS_GAME != 0 -> ApplicationInfo.CATEGORY_GAME
+        else -> ApplicationInfo.CATEGORY_UNDEFINED
     }
+
+    /** The apps that say they're music players (those that can be the phone's music app). */
+    fun musicPackages(): Set<String> =
+        pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC), 0)
+            .mapTo(HashSet()) { it.activityInfo.packageName }
 
     companion object {
         const val ICON_SIZE_DP = 36
@@ -304,6 +295,5 @@ class AppRepository(
             "android.intent.action.PROFILE_ADDED",
             "android.intent.action.PROFILE_REMOVED",
         )
-        private const val PLAY_STORE = "com.android.vending"
     }
 }
