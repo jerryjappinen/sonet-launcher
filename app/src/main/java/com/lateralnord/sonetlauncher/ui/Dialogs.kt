@@ -694,22 +694,12 @@ fun LauncherPreferencesSheet(
                             // Elsewhere, in the system's settings (as is Font size, in the popover): a
                             // pill like the settings, but never "on".
                             PillButton(stringResource(R.string.change_wallpaper), onClick = onChangeWallpaper)
-                            MorePill(
-                                label = stringResource(R.string.more_settings),
-                                onClick = { moreOpen = true },
-                                modifier = Modifier.onGloballyPositioned { pill ->
-                                    contentCoords?.takeIf { it.isAttached }?.let { morePill = it.localBoundingBoxOf(pill) }
-                                },
-                            )
                         }
-                        // On a line of their own: About, and the lock. Locking asks first; unlocking doesn't.
+                        // The ones with icons, on a line of their own. Locking asks first; unlocking doesn't.
                         Row(
                             Modifier.fillMaxWidth().padding(top = OptionGap),
                             horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
                         ) {
-                            SymbolPill(stringResource(R.string.about), onClick = { open(PreferencesPanel.About) }) { color ->
-                                PillIcon(R.drawable.ic_info, color)
-                            }
                             SymbolPill(
                                 label = stringResource(if (locked) R.string.unlock else R.string.lock),
                                 onClick = { if (locked) onLockedChange(false) else open(PreferencesPanel.Lock) },
@@ -717,6 +707,16 @@ fun LauncherPreferencesSheet(
                             ) { color ->
                                 PillIcon(R.drawable.ic_lock, color)
                             }
+                            SymbolPill(stringResource(R.string.about), onClick = { open(PreferencesPanel.About) }) { color ->
+                                PillIcon(R.drawable.ic_info, color)
+                            }
+                            MorePill(
+                                label = stringResource(R.string.more_settings),
+                                onClick = { moreOpen = true },
+                                modifier = Modifier.onGloballyPositioned { pill ->
+                                    contentCoords?.takeIf { it.isAttached }?.let { morePill = it.localBoundingBoxOf(pill) }
+                                },
+                            )
                         }
                     }
                     if (optionsShown < 1f) {
@@ -991,10 +991,10 @@ private fun MorePill(label: String, onClick: () -> Unit, modifier: Modifier = Mo
         }
     }
 
-/** An icon in a pill, about as tall as a label. */
+/** An icon in a pill. */
 @Composable
 private fun PillIcon(icon: Int, color: Color) =
-    Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+    Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
 
 /** A pill with a chevron pointing up, which opens the sheet fully. */
 @Composable
@@ -1018,10 +1018,14 @@ private fun SymbolPill(
             modifier = Modifier
                 .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
                 .semantics { contentDescription = label },
-            content = symbol,
-        )
+        ) { color ->
+            Box(Modifier.width(PillSymbolWidth), contentAlignment = Alignment.Center) { symbol(color) }
+        }
     }
 }
+
+/** The same for every symbol, so their pills are as wide as each other. */
+private val PillSymbolWidth = 24.dp
 
 private val MoreDotSize = 5.dp
 private val MoreDotGap = 4.dp
