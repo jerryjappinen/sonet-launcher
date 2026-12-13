@@ -1,5 +1,6 @@
 package com.lateralnord.sonetlauncher.ui
 
+import com.lateralnord.sonetlauncher.ui.theme.systemPaletteKey
 import android.appwidget.AppWidgetProviderInfo
 import android.os.Bundle
 import android.os.Process
@@ -270,7 +271,8 @@ fun WidgetRow(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val view = remember(widget.id, context) {
+    // Made again for new theme colors, which a widget only reads when its view is made.
+    val view = remember(widget.id, context, systemPaletteKey()) {
         (host.host.createView(context, widget.id, info) as WidgetView).apply { setPadding(0, 0, 0, 0) }
     }
     view.onLongPress = onLongPress
@@ -289,7 +291,7 @@ fun WidgetRow(
     // Tell the widget how much room it has, so it can pick a layout to suit; not on every
     // step of a resize, only once it settles.
     var size by remember { mutableStateOf(IntSize.Zero) }
-    LaunchedEffect(size, resizingNow) {
+    LaunchedEffect(view, size, resizingNow) {
         if (size == IntSize.Zero || resizingNow) return@LaunchedEffect
         val w = with(density) { size.width.toDp().value }
         val h = with(density) { size.height.toDp().value }
@@ -327,16 +329,19 @@ fun WidgetRow(
                     }
                 }
         ) {
-            AndroidView(
-                factory = { view.also { (it.parent as? android.view.ViewGroup)?.removeView(it) } },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(height)
-                    .graphicsLayer { scaleX = scale; scaleY = scale; translationY = dragOffset() }
-                    // Rounded like widgets on other home screens; the system says how round.
-                    .clip(RoundedCornerShape(corner))
-                    .onSizeChanged { size = it },
-            )
+            // A new view needs a new place.
+            key(view) {
+                AndroidView(
+                    factory = { view.also { (it.parent as? android.view.ViewGroup)?.removeView(it) } },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(height)
+                        .graphicsLayer { scaleX = scale; scaleY = scale; translationY = dragOffset() }
+                        // Rounded like widgets on other home screens; the system says how round.
+                        .clip(RoundedCornerShape(corner))
+                        .onSizeChanged { size = it },
+                )
+            }
             if (resizing) {
                 fun dragVertically(dy: Dp) {
                     dragHeight = ((dragHeight ?: height) + dy).coerceIn(heights.start, heights.endInclusive)
@@ -633,7 +638,7 @@ private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, onClick: (
         val homeWidth = if (wanted > 0.dp) wanted.coerceAtMost(screenWidth) else screenWidth
         // The widget, made once, and how big its content wants to be at that size: some draw
         // at a fixed size larger than what launchers give them, and would be cut off.
-        val hostView = remember(choice) {
+        val hostView = remember(choice, systemPaletteKey()) {
             if (preview !is WidgetPreview.Layout && preview !is WidgetPreview.InitialLayout) null else {
                 AppWidgetHostView(context).apply {
                     setPadding(0, 0, 0, 0)
@@ -672,7 +677,7 @@ private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, onClick: (
                         .graphicsLayer { scaleX = scale; scaleY = scale }
                         .clip(RoundedCornerShape(corner))
                 ) {
-                AndroidView(factory = { hostView!! }, modifier = Modifier.fillMaxSize())
+                    key(hostView) { AndroidView(factory = { hostView!! }, modifier = Modifier.fillMaxSize()) }
                 }
                 // Above the widget's own views, so a tap picks the widget instead of reaching them.
                 Box(Modifier.matchParentSize().pointerInput(Unit) {})

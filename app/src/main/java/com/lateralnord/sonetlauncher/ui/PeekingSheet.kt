@@ -3,6 +3,7 @@ package com.lateralnord.sonetlauncher.ui
 import androidx.compose.runtime.getValue
 import com.lateralnord.sonetlauncher.ui.theme.popupContainer
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
@@ -126,7 +127,11 @@ fun PeekingSheet(
     // From the sheet's top to where it first opens to.
     var peekHeight by remember { mutableFloatStateOf(Float.NaN) }
     // Once fully open, the sheet doesn't stop part way again.
-    var expandedOnce by remember { mutableStateOf(startExpanded) }
+    var expandedOnce by rememberSaveable { mutableStateOf(startExpanded) }
+    // Android starts the home screen over when the theme changes, as it does with the wallpaper:
+    // a sheet that was open is then back where it was straight away.
+    var wasOpen by rememberSaveable { mutableStateOf(false) }
+    val reopening = remember { wasOpen }
     var shown by remember { mutableStateOf(false) }
     // What to do once the sheet has slid away: [onDismiss], or what [closeThen] was given.
     var afterClose by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -152,8 +157,8 @@ fun PeekingSheet(
         snapshotFlow { state.settledValue }.collect { stop ->
             when (stop) {
                 SheetStop.Hidden -> if (shown) finish()
-                SheetStop.Peek -> { shown = true; afterClose = null }
-                SheetStop.Expanded -> { shown = true; afterClose = null; expandedOnce = true }
+                SheetStop.Peek -> { shown = true; wasOpen = true; afterClose = null }
+                SheetStop.Expanded -> { shown = true; wasOpen = true; afterClose = null; expandedOnce = true }
             }
         }
     }
@@ -209,7 +214,8 @@ fun PeekingSheet(
             state.updateAnchors(anchors, target)
             // Then the first time, slide up from the bottom.
             if (!shown && afterClose == null && state.settledValue == SheetStop.Hidden) {
-                state.animateTo(if (anchors.hasPositionFor(SheetStop.Peek)) SheetStop.Peek else SheetStop.Expanded)
+                val first = if (anchors.hasPositionFor(SheetStop.Peek)) SheetStop.Peek else SheetStop.Expanded
+                if (reopening) state.snapTo(first) else state.animateTo(first)
             }
             // If the stops change while the sheet is settling after a swipe (as they do once it's
             // fully open), the state counts as animating forever, and the sheet then takes every tap
