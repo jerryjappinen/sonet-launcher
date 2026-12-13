@@ -71,7 +71,27 @@ class LauncherPreferencesStore(context: Context) {
         _notificationDots.value = on
     }
 
+    /** Whether swiping down anywhere on the home screen opens the notification shade. */
+    private val _swipeDown = MutableStateFlow(prefs.getBoolean(KEY_SWIPE_DOWN, true))
+    val swipeDown: StateFlow<Boolean> = _swipeDown.asStateFlow()
+
+    fun setSwipeDown(on: Boolean) {
+        prefs.edit { putBoolean(KEY_SWIPE_DOWN, on) }
+        _swipeDown.value = on
+    }
+
+    /** Whether the list's text and one-color icons are in the palette's most extreme tones. */
+    private val _highContrastText = MutableStateFlow(prefs.getBoolean(KEY_HIGH_CONTRAST_TEXT, false))
+    val highContrastText: StateFlow<Boolean> = _highContrastText.asStateFlow()
+
+    fun setHighContrastText(on: Boolean) {
+        prefs.edit { putBoolean(KEY_HIGH_CONTRAST_TEXT, on) }
+        _highContrastText.value = on
+    }
+
     private companion object {
+        const val KEY_HIGH_CONTRAST_TEXT = "high_contrast_text"
+        const val KEY_SWIPE_DOWN = "swipe_down"
         const val KEY_NOTIFICATION_DOTS = "notification_dots"
         const val KEY_COLORED_ICONS = "colored_icons"
         const val KEY_HIDE_STATUS_BAR = "hide_status_bar"

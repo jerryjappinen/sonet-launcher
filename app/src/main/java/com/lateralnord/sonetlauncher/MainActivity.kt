@@ -61,6 +61,8 @@ class MainActivity : ComponentActivity() {
                 val sections by viewModel.sections.collectAsStateWithLifecycle()
                 val appListStyle by viewModel.appListStyle.collectAsStateWithLifecycle()
                 val strongOverlay by viewModel.strongOverlay.collectAsStateWithLifecycle()
+                val swipeDown by viewModel.swipeDown.collectAsStateWithLifecycle()
+                val highContrastText by viewModel.highContrastText.collectAsStateWithLifecycle()
                 val hideStatusBar by viewModel.hideStatusBar.collectAsStateWithLifecycle()
                 val coloredIcons by viewModel.coloredIcons.collectAsStateWithLifecycle()
                 val notificationDots by viewModel.notificationDots.collectAsStateWithLifecycle()
@@ -76,6 +78,8 @@ class MainActivity : ComponentActivity() {
                     sections = sections,
                     appListStyle = appListStyle,
                     strongOverlay = strongOverlay,
+                    swipeDown = swipeDown,
+                    highContrastText = highContrastText,
                     hideStatusBar = hideStatusBar,
                     coloredIcons = coloredIcons,
                     notificationDots = notificationDots,

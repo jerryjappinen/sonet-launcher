@@ -276,6 +276,8 @@ interface LauncherActions {
     fun saveFolderSections(groupId: String, sections: List<MainSection>)
     fun setAppListStyle(style: AppListStyle)
     fun setStrongOverlay(strong: Boolean)
+    fun setSwipeDown(on: Boolean)
+    fun setHighContrastText(on: Boolean)
     fun setHideStatusBar(hide: Boolean)
     fun setColoredIcons(colored: Boolean)
     /** Notification dots on or off; on does nothing until the user gives notification access. */
@@ -301,6 +303,11 @@ fun LauncherScreen(
     appListStyle: AppListStyle,
     // Chosen in Launcher preferences: a stronger tint over the wallpaper.
     strongOverlay: Boolean,
+    // Chosen in Launcher preferences: swiping down anywhere opens the notification shade. From the
+    // top of the screen it always does.
+    swipeDown: Boolean,
+    // Chosen in Launcher preferences: even lighter (or darker) text and one-color icons in the list.
+    highContrastText: Boolean,
     // Chosen in Launcher preferences: no status bar on the home screen (the activity hides it).
     hideStatusBar: Boolean,
     // Chosen in Launcher preferences: app icons in their own colors ("Left with icons" only).
@@ -334,6 +341,7 @@ fun LauncherScreen(
     val contrast = rememberWallpaperContrast()
     // With "Shadow" on, a soft shadow (no offset, just blur) behind the list's titles.
     val wallpaperStyle = contrast.rowStyle(
+        highContrast = highContrastText,
         textShadow = if (strongOverlay) Shadow(contrast.textShadow, blurRadius = with(density) { TextShadowBlur.toPx() }) else null,
     )
     val drag = remember { DragState(moveThresholdPx = with(density) { 16.dp.toPx() }) }
@@ -423,7 +431,7 @@ fun LauncherScreen(
         }
     }
 
-    val swipeDown = remember(listState) {
+    val openShadeOnSwipe = remember(listState) {
         SwipeDownToOpenShade(
             listState = listState,
             thresholdPx = with(density) { 48.dp.toPx() },
@@ -789,7 +797,7 @@ fun LauncherScreen(
                         scaleX = scale
                         scaleY = scale
                     }
-                    .nestedScroll(swipeDown)
+                    .then(if (swipeDown) Modifier.nestedScroll(openShadeOnSwipe) else Modifier)
                     .longPressOnEmptySpace(
                         areas = occupied,
                         onLongPress = {
@@ -1214,6 +1222,10 @@ fun LauncherScreen(
             onAppListStyleChange = actions::setAppListStyle,
             strongOverlay = strongOverlay,
             onStrongOverlayChange = actions::setStrongOverlay,
+            swipeDown = swipeDown,
+            onSwipeDownChange = actions::setSwipeDown,
+            highContrastText = highContrastText,
+            onHighContrastTextChange = actions::setHighContrastText,
             hideStatusBar = hideStatusBar,
             onHideStatusBarChange = actions::setHideStatusBar,
             coloredIcons = coloredIcons,
