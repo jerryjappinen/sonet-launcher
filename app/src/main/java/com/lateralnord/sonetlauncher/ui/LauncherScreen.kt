@@ -1379,8 +1379,12 @@ private fun TopToast(message: Int?, onTimeout: () -> Unit) {
 private val ToastTopGap = 12.dp
 private const val ToastTime = 2_500L
 
-/** How long a press opens the launcher preferences when they're locked. */
-private const val LockedPressMillis = 5_000L
+/**
+ * How long a press opens the launcher preferences when they're locked.
+ * A second less than the 5 that R.string.lock_text promises, on purpose: people tend to start
+ * counting from 1 as they press down.
+ */
+private const val LockedPressMillis = 4_000L
 
 /** The least time for a press that opens the launcher preferences: 0 is a usual long press. */
 private fun sheetPressMillis(locked: Boolean) = if (locked) LockedPressMillis else 0L

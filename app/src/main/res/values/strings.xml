@@ -70,6 +70,7 @@
     <string name="locked">Launcher locked</string>
     <string name="unlocked">Launcher unlocked</string>
     <string name="lock_title">Lock down?</string>
+    <!-- It really takes 4 seconds, on purpose: see LockedPressMillis. -->
     <string name="lock_text">Apps and widgets cannot be moved or resized. Opening this sheet will require a 5-second long press.</string>
     <string name="no_widgets">No widgets available</string>
     <string name="remove_widget">Remove widget</string>
