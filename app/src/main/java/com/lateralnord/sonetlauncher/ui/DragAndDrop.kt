@@ -28,7 +28,7 @@ sealed interface DropTarget {
     data class Slot(val index: Int) : DropTarget
     data class App(val key: String) : DropTarget
     data class Group(val id: String) : DropTarget
-    /** A main-list section, by the id of the divider above it (null for the first section). */
+    /** A section of the main list or the open folder, by the id of the divider above it (null for the first section). */
     data class Section(val dividerId: String?) : DropTarget
     /**
      * The space between two sections (above the one with divider [beforeDividerId]), or
@@ -42,12 +42,13 @@ sealed interface DropTarget {
 }
 
 /**
- * Drag-and-drop state for the main list, while an app is being dragged.
+ * Drag-and-drop state for the main list, or inside an open folder, while an app is being dragged.
  * Rows register their on-screen bounds with [dropTarget]; while an app is dragged,
- * [hovered] is the target under the finger.
+ * [hovered] is the target under the finger. [canGroup]: whether an app can be dropped onto
+ * another to group the two. Not inside a folder, as there are no folders in folders.
  */
 @Stable
-class DragState(private val moveThresholdPx: Float) {
+class DragState(private val moveThresholdPx: Float, private val canGroup: Boolean = true) {
     var dragging by mutableStateOf<AppEntry?>(null)
         private set
     /** Finger position in root (screen) coordinates. */
@@ -60,7 +61,7 @@ class DragState(private val moveThresholdPx: Float) {
     var hovered by mutableStateOf<DropTarget?>(null)
         private set
     /**
-     * The main-list section the dragged app would land in, shown live in the list. It sticks
+     * The section the dragged app would land in, shown live in the list. It sticks
      * while the finger is over something that isn't a section edge (another app's middle,
      * a folder, empty space), so the list doesn't jump back and forth.
      */
@@ -110,7 +111,7 @@ class DragState(private val moveThresholdPx: Float) {
         val margin = rect.height / 4
         val nearEdge = pointer.y < rect.top + margin || pointer.y > rect.bottom - margin
         val result = when {
-            edge != null && (nearEdge || target == self) -> edge
+            edge != null && (!canGroup || nearEdge || target == self) -> edge
             target == self -> null
             else -> target
         }

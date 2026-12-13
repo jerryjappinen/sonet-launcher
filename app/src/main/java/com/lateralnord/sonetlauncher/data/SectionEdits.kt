@@ -1,7 +1,7 @@
 package com.lateralnord.sonetlauncher.data
 
 /**
- * The main-list sections with [app] moved into the section below [dividerId] (null: the
+ * The sections (of the main list or a folder) with [app] moved into the section below [dividerId] (null: the
  * first section), in alphabetical place. A section left empty disappears with its divider.
  */
 fun List<MainSection>.withAppIn(app: AppEntry, dividerId: String?): List<MainSection> {
@@ -14,7 +14,7 @@ fun List<MainSection>.withAppIn(app: AppEntry, dividerId: String?): List<MainSec
 }
 
 /**
- * The main-list sections with [app] moved into a section of its own, with divider [newId],
+ * The sections (of the main list or a folder) with [app] moved into a section of its own, with divider [newId],
  * just above the section with divider [beforeDividerId] (null: after the last section).
  * A section left empty disappears with its divider.
  */
@@ -28,7 +28,7 @@ fun List<MainSection>.withNewSection(app: AppEntry, beforeDividerId: String?, ne
 }
 
 /**
- * The main-list sections with [app] moved into a section of its own at the very top. The first
+ * The sections (of the main list or a folder) with [app] moved into a section of its own at the very top. The first
  * section is the one without a divider, so [app] takes that place, and the apps that were in
  * it move below a new divider, [newId]. A section left empty disappears with its divider.
  */
