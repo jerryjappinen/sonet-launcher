@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -21,6 +22,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.system.NotificationDots
 import com.lateralnord.sonetlauncher.system.batteryLow
+import com.lateralnord.sonetlauncher.system.defaultHomeRequest
+import com.lateralnord.sonetlauncher.system.openDefaultHomeSettings
 import com.lateralnord.sonetlauncher.ui.LauncherScreen
 import com.lateralnord.sonetlauncher.ui.theme.SonetTheme
 import kotlinx.coroutines.channels.BufferOverflow
@@ -44,6 +47,25 @@ class MainActivity : ComponentActivity() {
     /** The system's "Allow Sonet to create widgets?" dialog, when Sonet can't bind on its own. */
     private val bindWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) configureOrPlaceWidget() else cancelPendingWidget()
+    }
+
+    private var homeRequestedAt = 0L
+
+    /** Android's dialog asking to make Sonet the default home app. */
+    private val requestDefaultHome = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        viewModel.checkDefaultHome()
+        // After "Don't ask again", Android says no without showing it. Nobody answers it this
+        // fast, so then Android's settings open instead.
+        val unseen = SystemClock.elapsedRealtime() - homeRequestedAt < UNSEEN_DIALOG_MILLIS
+        if (result.resultCode != RESULT_OK && unseen) openDefaultHomeSettings(this)
+    }
+
+    private fun askForDefaultHome() {
+        homeRequestedAt = SystemClock.elapsedRealtime()
+        runCatching { requestDefaultHome.launch(defaultHomeRequest(this)) }.onFailure {
+            Log.w("SonetHome", "Could not ask to be the default home app", it)
+            openDefaultHomeSettings(this)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,6 +98,7 @@ class MainActivity : ComponentActivity() {
                 val setUp by viewModel.setUp.collectAsStateWithLifecycle()
                 LaunchedEffect(hideStatusBar) { applyStatusBarVisibility() }
                 val widgets by viewModel.widgets.collectAsStateWithLifecycle()
+                val defaultHome by viewModel.defaultHome.collectAsStateWithLifecycle()
                 LauncherScreen(
                     sections = sections,
                     appListStyle = appListStyle,
@@ -98,6 +121,8 @@ class MainActivity : ComponentActivity() {
                     setUp = setUp,
                     preferencesRequested = preferencesRequested,
                     onPreferencesOpened = PreferencesActivity::handled,
+                    defaultHome = defaultHome,
+                    onAskForDefaultHome = ::askForDefaultHome,
                     actions = viewModel,
                 )
             }
@@ -186,8 +211,10 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Coming back from an app, the bar may have been shown again.
         applyStatusBarVisibility()
-        // Coming back from Android's settings, notification access may have been given or taken.
+        // Coming back from Android's settings, notification access may have been given or taken, or
+        // another home app chosen.
         viewModel.checkNotificationAccess()
+        viewModel.checkDefaultHome()
     }
 
     override fun onStart() {
@@ -212,6 +239,7 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val REQUEST_CONFIGURE_WIDGET = 1
+        const val UNSEEN_DIALOG_MILLIS = 1_000L
         const val PENDING_WIDGET = "pending-widget"
         const val PENDING_WIDGET_SLOT = "pending-widget-slot"
     }

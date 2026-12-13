@@ -364,6 +364,9 @@ fun LauncherScreen(
     // Opened from Android's settings: show the preferences, then call [onPreferencesOpened].
     preferencesRequested: Boolean,
     onPreferencesOpened: () -> Unit,
+    // Whether Sonet is the default home app; if not, the preferences have a button that asks for it.
+    defaultHome: Boolean,
+    onAskForDefaultHome: () -> Unit,
     actions: LauncherActions,
 ) {
     val context = LocalContext.current
@@ -1314,6 +1317,7 @@ fun LauncherScreen(
                 else actions.setNotificationDots(on)
             },
             onChangeWallpaper = { openWallpaperSettings(context) },
+            onSetAsDefault = if (defaultHome) null else onAskForDefaultHome,
             onChangeFontSize = { openFontSizeSettings(context) },
             widgetHost = widgetHost,
             onPickWidget = { sheetWidgetSlot = null; onAddWidget(it, slot) },
