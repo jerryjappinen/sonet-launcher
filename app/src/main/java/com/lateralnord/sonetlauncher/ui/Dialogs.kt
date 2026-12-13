@@ -435,11 +435,11 @@ fun LauncherPreferencesSheet(
     ) {
         // Widgets first, in rows that scroll sideways to the sheet's edges, set apart from the
         // preferences below.
-        Spacer(Modifier.height(SheetTopGap))
+        Spacer(Modifier.height(WidgetShelfGap))
         WidgetShelf(
             host = widgetHost,
             onPick = { info -> closeThen { onPickWidget(info) } },
-            contentPadding = PaddingValues(horizontal = SheetMargin - WidgetShelfInset),
+            contentPadding = PaddingValues(horizontal = WidgetShelfGap),
             // Building previews takes long enough to make the sheet stutter as it slides up.
             showWidgets = settled,
         )
@@ -544,12 +544,8 @@ fun LauncherPreferencesSheet(
 
 private val SheetMargin = 24.dp
 private val SheetBottomGap = 24.dp
-private val SheetCornerRadius = 44.dp
-// Each widget's preview has this much space round it in its cell: the shelf starts this much
-// further out, so the previews themselves line up with the rest of the sheet.
-private val WidgetShelfInset = 8.dp
-// Above the widgets (where the drag handle used to be), and between them and the preferences.
-private val SheetTopGap = 24.dp
+internal val SheetCornerRadius = 44.dp
+// Between the widgets and the preferences.
 private val WidgetsGap = 24.dp
 /** Space between the sheet's option buttons and pills, side by side and from row to row. */
 private val OptionGap = 8.dp

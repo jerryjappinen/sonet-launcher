@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -73,6 +72,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.key
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
@@ -553,7 +554,7 @@ private fun loadWidgetPreview(context: Context, host: WidgetHost, info: AppWidge
  * Every widget on the phone, grouped by app, shown as a preview of the widget itself, to pick
  * one to add: two rows that scroll sideways, for the top of the preferences sheet.
  * [contentPadding] lets the rows reach the sheet's edges while starting in line with the rest.
- * Until [showWidgets], only their space is there.
+ * Until [showWidgets], only their backgrounds are there.
  */
 @Composable
 fun WidgetShelf(
@@ -564,32 +565,40 @@ fun WidgetShelf(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    // Null until loaded, in the background: the shelf's space is kept free meanwhile.
+    // Null until loaded, in the background: empty cells stand in meanwhile.
     val loaded by produceState<List<WidgetChoice>?>(null) {
         value = withContext(Dispatchers.IO) { loadWidgetChoices(context, host) }
     }
-    val choices = if (showWidgets) loaded.orEmpty() else emptyList()
     if (loaded?.isEmpty() == true) {
         Text(stringResource(R.string.no_widgets), modifier.padding(contentPadding).padding(vertical = 16.dp))
         return
     }
     LazyHorizontalGrid(
         rows = GridCells.Fixed(2),
-        modifier = modifier.height(ShelfCellHeight * 2 + ShelfGap),
+        modifier = modifier.height(ShelfCellHeight * 2 + WidgetShelfGap),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(ShelfGap),
-        horizontalArrangement = Arrangement.spacedBy(ShelfGap),
+        verticalArrangement = Arrangement.spacedBy(WidgetShelfGap),
+        horizontalArrangement = Arrangement.spacedBy(WidgetShelfGap),
     ) {
-        items(choices, key = { it.info.provider.flattenToString() + it.info.profile }) { choice ->
-            WidgetPreviewItem(choice, host) { onPick(choice.info) }
+        // By position, so a cell that's already there stays as its widget appears in it.
+        items(loaded?.size ?: PlaceholderCells) { index ->
+            val choice = loaded?.getOrNull(index)?.takeIf { showWidgets }
+            Box(
+                Modifier
+                    .size(ShelfCellWidth, ShelfCellHeight)
+                    .clip(RoundedCornerShape(ShelfCellCornerRadius))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            ) {
+                if (choice != null) key(choice) { WidgetPreviewItem(choice, host) { onPick(choice.info) } }
+            }
         }
     }
 }
 
 /**
- * One widget in the shelf: its preview, centered in a cell. Previews are laid out at the
+ * One widget in the shelf: its preview, centered in its cell. Previews are laid out at the
  * size the widget will have when added, then scaled down to fit the cell, so they look like
- * the real thing in miniature. The cell is empty (but can be picked) until the preview has
+ * the real thing in miniature. The cell is blank (but can be picked) until the preview has
  * loaded, in the background; then it fades in.
  */
 @Composable
@@ -607,12 +616,12 @@ private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, onClick: (
     val screenWidth = LocalWindowInfo.current.containerDpSize.width - WidgetHorizontalPadding * 2
     BoxWithConstraints(
         Modifier
-            .size(ShelfCellWidth, ShelfCellHeight)
-            .clip(RoundedCornerShape(corner))
+            .fillMaxSize()
             .clickable(onClick = onClick)
             // Read out as the widget's name, not as whatever the preview happens to show.
             .clearAndSetSemantics { contentDescription = choice.label; role = Role.Button }
-            .graphicsLayer { alpha = shown },
+            .graphicsLayer { alpha = shown }
+            .padding(ShelfCellPadding),
         contentAlignment = Alignment.Center,
     ) {
         val preview = choice.preview ?: return@BoxWithConstraints
@@ -684,4 +693,10 @@ private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, onClick: (
 // Narrow enough that on a phone a third column peeks in, showing that the shelf scrolls.
 private val ShelfCellWidth = 152.dp
 private val ShelfCellHeight = 140.dp
-private val ShelfGap = 4.dp
+/** Between the widgets in the shelf, and between them and the sheet's top and sides. */
+internal val WidgetShelfGap = 12.dp
+/** Follows the curve of the sheet's corners, that much further in. */
+private val ShelfCellCornerRadius = SheetCornerRadius - WidgetShelfGap
+private val ShelfCellPadding = 10.dp
+/** More than fit on a screen at once, for while the widgets are loading. */
+private const val PlaceholderCells = 24
