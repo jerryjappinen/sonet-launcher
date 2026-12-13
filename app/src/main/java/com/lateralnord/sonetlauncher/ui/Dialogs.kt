@@ -361,11 +361,35 @@ private fun LockPanel(onLock: () -> Unit, onClose: () -> Unit, modifier: Modifie
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = LockTextWidth).padding(top = 12.dp, bottom = 24.dp),
         )
-        LockPill(stringResource(R.string.lock), on = true, onClick = onLock)
+        LockButton(onLock)
     }
 }
 
 private val LockTextWidth = 320.dp
+
+/** The panel's one choice: a big button, with text as large as the choices in dialogs. */
+@Composable
+private fun LockButton(onClick: () -> Unit) {
+    val color = MaterialTheme.colorScheme.onPrimary
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 60.dp)
+            // Less before the icon, in the same proportion as in a pill.
+            .padding(start = 22.dp, end = 32.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_lock), contentDescription = null, tint = color)
+        Text(
+            stringResource(R.string.lock),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = DialogOptionSize, lineHeight = 26.sp),
+            color = color,
+        )
+    }
+}
 
 /**
  * Takes the place of everything else in the launcher preferences, with [content] in the middle,
@@ -498,9 +522,11 @@ private fun InfoDialog(
     }
 }
 
+private val DialogOptionSize = 20.sp
+
 /** One of the choices in a dialog (or links in [AboutPanel]), across its whole width. A link is smaller than a choice: see [fontSize]. */
 @Composable
-private fun DialogOption(label: Int, onClick: () -> Unit, fontSize: TextUnit = 20.sp, textAlign: TextAlign = TextAlign.Start) {
+private fun DialogOption(label: Int, onClick: () -> Unit, fontSize: TextUnit = DialogOptionSize, textAlign: TextAlign = TextAlign.Start) {
     Text(
         stringResource(label),
         style = MaterialTheme.typography.bodyLarge.copy(fontSize = fontSize, lineHeight = 26.sp, textAlign = textAlign),
@@ -535,6 +561,8 @@ fun LauncherPreferencesSheet(
     // Whether it takes a longer press to open this sheet, and apps and widgets can't be moved.
     locked: Boolean,
     onLockedChange: (Boolean) -> Unit,
+    // Locked, and the sheet has slid away.
+    onLocked: () -> Unit,
     hideStatusBar: Boolean,
     onHideStatusBarChange: (Boolean) -> Unit,
     // Only shown with "Left with icons", the one style that shows icons.
@@ -671,10 +699,21 @@ fun LauncherPreferencesSheet(
                                 },
                             )
                         }
-                        // On a line of its own. Locking asks first; unlocking doesn't.
-                        Box(Modifier.fillMaxWidth().padding(top = OptionGap), contentAlignment = Alignment.Center) {
+                        // On a line of their own: About, and the lock. Locking asks first; unlocking doesn't.
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = OptionGap),
+                            horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
+                        ) {
+                            SymbolPill(stringResource(R.string.about), onClick = { open(PreferencesPanel.About) }) { color ->
+                                PillIcon(R.drawable.ic_info, color)
+                            }
                             if (locked) {
-                                LockPill(stringResource(R.string.unlock), on = true) { onLockedChange(false) }
+                                Pill(
+                                    label = stringResource(R.string.unlock),
+                                    on = true,
+                                    modifier = Modifier.clickable(role = Role.Button) { onLockedChange(false) },
+                                    icon = R.drawable.ic_lock,
+                                )
                             } else {
                                 SymbolPill(stringResource(R.string.lock), onClick = { open(PreferencesPanel.Lock) }) { color ->
                                     PillIcon(R.drawable.ic_lock, color)
@@ -721,7 +760,6 @@ fun LauncherPreferencesSheet(
                     onShowHiddenApps?.let { show ->
                         MenuButton(stringResource(R.string.hidden_apps)) { closeThen(show) }
                     }
-                    MenuButton(stringResource(R.string.about)) { moreOpen = false; open(PreferencesPanel.About) }
                 }
             }
             if (openPanel != null || panel > 0f) {
@@ -736,9 +774,9 @@ fun LauncherPreferencesSheet(
                         onClose = { openPanel = null },
                         modifier = panelModifier,
                     )
-                    // Back to the preferences once locked, where the pill now unlocks them.
+                    // Locking is the last thing to do here, so it closes the sheet.
                     PreferencesPanel.Lock -> LockPanel(
-                        onLock = { onLockedChange(true); openPanel = null },
+                        onLock = { onLockedChange(true); closeThen(onLocked) },
                         onClose = { openPanel = null },
                         modifier = panelModifier,
                     )
@@ -966,11 +1004,6 @@ private fun MorePill(label: String, onClick: () -> Unit, modifier: Modifier = Mo
             repeat(3) { Box(Modifier.size(MoreDotSize).background(color, CircleShape)) }
         }
     }
-
-/** A pill with a padlock and its [label], which locks or unlocks the preferences. */
-@Composable
-private fun LockPill(label: String, on: Boolean, onClick: () -> Unit) =
-    Pill(label, on, Modifier.clickable(role = Role.Button, onClick = onClick), icon = R.drawable.ic_lock)
 
 /** An icon in a pill, about as tall as a label. */
 @Composable

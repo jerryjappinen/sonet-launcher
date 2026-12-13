@@ -30,7 +30,7 @@
     <string name="app_list_style_left">Left</string>
     <string name="app_list_style_centered">Centered</string>
     <string name="strong_overlay">Shadow</string>
-    <string name="high_contrast_text">High contrast text</string>
+    <string name="high_contrast_text">High contrast</string>
     <string name="status_bar">Status bar</string>
     <string name="colored_icons">Color icons</string>
     <string name="notification_dots">Notifications</string>
@@ -67,9 +67,10 @@
     <string name="more_settings">More settings</string>
     <string name="lock">Lock</string>
     <string name="unlock">Unlock</string>
+    <string name="locked">Launcher locked</string>
     <string name="unlocked">Launcher unlocked</string>
     <string name="lock_title">Lock down?</string>
-    <string name="lock_text">This sheet will require a 5-second long press, so it is harder to trigger accidentally. Apps and widgets can\'t be moved, resized or removed. Unlock to go back to normal.</string>
+    <string name="lock_text">Apps and widgets cannot be moved or resized. Opening this sheet will require a 5-second long press.</string>
     <string name="no_widgets">No widgets available</string>
     <string name="remove_widget">Remove widget</string>
     <!-- For screen readers and other assistive tech only: never shown on screen. -->
