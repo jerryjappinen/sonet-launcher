@@ -24,8 +24,8 @@ private const val MIN_APPS = 3
 
 /** What the phone says about its apps, by package name; see [defaultFolderOf]. */
 data class AppRoles(
-    /** The main browser. */
-    val browser: String? = null,
+    /** The main browser, gallery and calendar. */
+    val mainApps: Set<String> = emptySet(),
     /** Clock, weather and calculator apps. */
     val everyday: Set<String> = emptySet(),
     val musicPlayers: Set<String> = emptySet(),
@@ -33,11 +33,12 @@ data class AppRoles(
 
 /**
  * The folder an app starts in, or null for the main list: that's only for the main browser,
- * messaging apps, and clock, weather and calculator apps. Otherwise the lists of known apps in
- * [DefaultApps] come first, and other apps go by the [category] they report, if any.
+ * gallery and calendar, messaging apps, and clock, weather and calculator apps. Otherwise the
+ * lists of known apps in [DefaultApps] come first, and other apps go by the [category] they
+ * report, if any.
  */
 fun defaultFolderOf(packageName: String, category: Int, roles: AppRoles): DefaultFolder? = when (packageName) {
-    roles.browser, in DefaultApps.EVERYDAY_PACKAGES, in DefaultApps.MESSAGING_PACKAGES -> null
+    in roles.mainApps, in DefaultApps.EVERYDAY_PACKAGES, in DefaultApps.MESSAGING_PACKAGES -> null
     in DefaultApps.GOOGLE_GROUP_PACKAGES -> DefaultFolder.Google
     in roles.everyday -> null
     in DefaultApps.GAMES_PACKAGES -> DefaultFolder.Games

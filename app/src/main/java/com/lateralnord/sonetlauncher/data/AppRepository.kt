@@ -278,17 +278,25 @@ class AppRepository(
 
     /** What the phone's apps are for, where that decides which folder they start in. */
     fun appRoles() = AppRoles(
-        browser = browserPackage(),
+        mainApps = setOfNotNull(
+            mainPackageFor(Intent(Intent.ACTION_VIEW, "https://example.com".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)),
+            mainPackageFor(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY)),
+            mainPackageFor(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)),
+        ),
         everyday = everydayPackages(),
         musicPlayers = packagesFor(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC)),
     )
 
-    /** The default browser or, if none is chosen, one that came with the phone. */
-    private fun browserPackage(): String? {
-        val intent = Intent(Intent.ACTION_VIEW, "https://example.com".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
-        return resolvePackage(intent) ?: pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
-            .firstOrNull { it.activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
-            ?.activityInfo?.packageName
+    /**
+     * The default app for [intent] or, if none is chosen, one that came with the phone: the phone
+     * maker's own, rather than Google's, if it has both.
+     */
+    private fun mainPackageFor(intent: Intent): String? {
+        val apps = pm.queryIntentActivities(intent, PackageManager.MATCH_ALL).map { it.activityInfo }
+        return resolvePackage(intent)?.takeIf { default -> apps.any { it.packageName == default } }
+            ?: apps.filter { it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
+                .map { it.packageName }
+                .minByOrNull { it in DefaultApps.GOOGLE_GROUP_PACKAGES }
     }
 
     /** Clock, calculator and weather apps, by what they say they do. */

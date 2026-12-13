@@ -23,11 +23,21 @@ class DefaultFolderTest {
     }
 
     @Test
-    fun onlyTheMainBrowserStaysInTheMainList() {
-        val roles = AppRoles(browser = "com.sec.android.app.sbrowser")
-        assertNull(folderOf("com.sec.android.app.sbrowser", roles = roles))
-        assertEquals(DefaultFolder.Other, folderOf("com.android.chrome", roles = roles))
-        assertEquals(DefaultFolder.Samsung, folderOf("com.sec.android.app.sbrowser", roles = AppRoles(browser = "com.android.chrome")))
+    fun onlyMainAppsStayInTheMainList() {
+        val chrome = "com.android.chrome"
+        val photos = "com.google.android.apps.photos"
+        val calendar = "com.google.android.calendar"
+        val pixel = AppRoles(mainApps = setOf(chrome, photos, calendar))
+        pixel.mainApps.forEach { assertNull(folderOf(it, roles = pixel)) }
+
+        val samsung = AppRoles(mainApps = setOf("com.sec.android.app.sbrowser", "com.sec.android.gallery3d", "com.samsung.android.calendar"))
+        samsung.mainApps.forEach {
+            assertNull(folderOf(it, roles = samsung))
+            assertEquals(DefaultFolder.Samsung, folderOf(it, roles = pixel))
+        }
+        assertEquals(DefaultFolder.Other, folderOf(chrome, roles = samsung))
+        assertEquals(DefaultFolder.Google, folderOf(photos, roles = samsung))
+        assertEquals(DefaultFolder.Google, folderOf(calendar, roles = samsung))
     }
 
     @Test
