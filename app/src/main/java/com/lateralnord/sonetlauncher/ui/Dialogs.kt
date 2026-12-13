@@ -77,6 +77,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.draw.scale
+import androidx.compose.material3.Switch
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
@@ -679,11 +683,6 @@ fun LauncherPreferencesSheet(
                                 checked = strongOverlay,
                                 onCheckedChange = onStrongOverlayChange,
                             )
-                            PillToggle(
-                                label = stringResource(R.string.high_contrast_text),
-                                checked = highContrastText,
-                                onCheckedChange = onHighContrastTextChange,
-                            )
                             // If Sonet has no access to notifications, turning it on explains why it's
                             // needed, then opens Android's settings; it shows as on once it has access.
                             PillToggle(
@@ -743,6 +742,11 @@ fun LauncherPreferencesSheet(
                     onClose = { moreOpen = false },
                     modifier = Modifier.matchParentSize(),
                 ) {
+                    MenuToggle(
+                        label = stringResource(R.string.high_contrast_text),
+                        checked = highContrastText,
+                        onCheckedChange = onHighContrastTextChange,
+                    )
                     // On (the default) shows the status bar; saved the other way round, as "hide".
                     MenuToggle(
                         label = stringResource(R.string.status_bar),
@@ -754,6 +758,8 @@ fun LauncherPreferencesSheet(
                         checked = swipeDown,
                         onCheckedChange = onSwipeDownChange,
                     )
+                    // Below the settings, what opens elsewhere.
+                    Spacer(Modifier.height(MenuGroupGap))
                     MenuButton(stringResource(R.string.change_font_size)) { moreOpen = false; onChangeFontSize() }
                     onShowHiddenApps?.let { show ->
                         MenuButton(stringResource(R.string.hidden_apps)) { closeThen(show) }
@@ -938,7 +944,7 @@ private fun MorePopover(
                 .pointerInput(Unit) { detectTapGestures {} }
                 .semantics { paneTitle = name; dismiss { onClose(); true } }
                 .width(IntrinsicSize.Max)
-                .padding(vertical = 8.dp),
+                .padding(vertical = 12.dp),
             content = content,
         )
     }
@@ -946,24 +952,36 @@ private fun MorePopover(
 
 private val MoreCornerRadius = 24.dp
 private const val MoreStartScale = 0.9f
+private val MenuGroupGap = 14.dp
 
-/** An on/off setting in a [MorePopover], with a check mark when it's on. */
+/** An on/off setting in a [MorePopover], with a small switch: a tap anywhere on the row flips it. */
 @Composable
 private fun MenuToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) = MenuRow(
     label = label,
     modifier = Modifier.toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch),
-    checked = checked,
-)
+) {
+    // Scaling only changes how it's drawn, so the box gives it the size it looks to have.
+    Box(Modifier.size(SwitchDefaultSize * MenuSwitchScale), contentAlignment = Alignment.Center) {
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            modifier = Modifier.requiredSize(SwitchDefaultSize).scale(MenuSwitchScale),
+        )
+    }
+}
+
+private val SwitchDefaultSize = DpSize(52.dp, 32.dp)
+private const val MenuSwitchScale = 0.5f
 
 @Composable
 private fun MenuButton(label: String, onClick: () -> Unit) =
     MenuRow(label, Modifier.clickable(role = Role.Button, onClick = onClick))
 
+/** A choice in a [MorePopover], with [end] after its [label]. */
 @Composable
-private fun MenuRow(label: String, modifier: Modifier, checked: Boolean = false) {
-    val check by animateFloatAsState(if (checked) 1f else 0f, label = "check")
+private fun MenuRow(label: String, modifier: Modifier, end: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().then(modifier).heightIn(min = 48.dp).padding(horizontal = 20.dp),
+        Modifier.fillMaxWidth().then(modifier).heightIn(min = 38.dp).padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -973,12 +991,7 @@ private fun MenuRow(label: String, modifier: Modifier, checked: Boolean = false)
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
-        Icon(
-            painterResource(R.drawable.ic_check),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(20.dp).graphicsLayer { alpha = check },
-        )
+        end()
     }
 }
 
