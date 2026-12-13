@@ -162,6 +162,7 @@ import com.lateralnord.sonetlauncher.system.uninstallApp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
@@ -725,8 +726,10 @@ fun LauncherScreen(
     }
 
     // A tick each time the dragged app moves over a new target.
-    LaunchedEffect(drag.hovered) {
-        if (drag.hovered != null) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    LaunchedEffect(drag) {
+        snapshotFlow { drag.hovered }.collect {
+            if (it != null) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
     }
     // ...and each time the list rearranges under a drag.
     LaunchedEffect(drag.targetSection) {
@@ -1150,7 +1153,11 @@ fun LauncherScreen(
             // The round buttons, from the bottom up. While an app is dragged, the free slots are
             // there too, showing once the finger nears the corner.
             val appDragged = drag.dragging != null && drag.moved
-            val nearButtons = appDragged && buttonsArea.inflate(with(density) { SlotRevealDistance.toPx() }).contains(drag.pointer)
+            // Derived, so that not every move of the finger composes all this again.
+            val nearButtons by remember(drag, density) {
+                val distance = with(density) { SlotRevealDistance.toPx() }
+                derivedStateOf { drag.dragging != null && drag.moved && buttonsArea.inflate(distance).contains(drag.pointer) }
+            }
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
