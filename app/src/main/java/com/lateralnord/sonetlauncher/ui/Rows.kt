@@ -98,12 +98,15 @@ val AppListStyle.showsIcons: Boolean get() = this == AppListStyle.LeftWithIcons
 /** Extra side margin for the "Left" style, which has no icons. */
 private val LeftStyleExtraMargin = 12.dp
 
-/** How much further in the home screen's list is than the round buttons, when it's left-aligned. */
-private val LeftAlignedInset = 8.dp
-
-/** The base side margin of the home screen's list, for [sideMargin]. */
-internal fun homeListPadding(style: AppListStyle): Dp =
-    if (style == AppListStyle.Centered) RowHorizontalPadding else RowHorizontalPadding + LeftAlignedInset
+/**
+ * The base side margin of the home screen's list, for [sideMargin]. Left-aligned lists are a
+ * little closer to the center, more so without icons, which would take up some of that space.
+ */
+internal fun homeListPadding(style: AppListStyle): Dp = RowHorizontalPadding + when (style) {
+    AppListStyle.LeftWithIcons -> 8.dp
+    AppListStyle.Left -> 16.dp
+    AppListStyle.Centered -> 0.dp
+}
 
 /** Side margin of list content (rows and section lines) for [style]. */
 internal fun sideMargin(base: Dp, style: AppListStyle): Dp =
