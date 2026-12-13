@@ -13,6 +13,7 @@ import com.lateralnord.sonetlauncher.data.DefaultApps
 import com.lateralnord.sonetlauncher.data.Divider
 import com.lateralnord.sonetlauncher.data.SectionLayout
 import com.lateralnord.sonetlauncher.data.DividerStore
+import com.lateralnord.sonetlauncher.data.IconShape
 import com.lateralnord.sonetlauncher.data.InstalledApps
 import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.GroupStore
@@ -84,6 +85,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val locked: StateFlow<Boolean> = preferencesStore.locked
     val hideStatusBar: StateFlow<Boolean> = preferencesStore.hideStatusBar
     val coloredIcons: StateFlow<Boolean> = preferencesStore.coloredIcons
+    val iconShape: StateFlow<IconShape> = preferencesStore.iconShape
 
     private val notificationAccess = MutableStateFlow(NotificationDots.hasAccess(application))
 
@@ -298,6 +300,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun setColoredIcons(colored: Boolean) = preferencesStore.setColoredIcons(colored)
+
+    override fun setIconShape(shape: IconShape) = preferencesStore.setIconShape(shape)
 
     /**
      * A widget that has been bound (and set up, if it asked to be): it goes first in [slot],

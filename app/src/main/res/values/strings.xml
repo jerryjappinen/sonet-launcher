@@ -29,6 +29,12 @@
     <string name="app_list_style_left_with_icons">Left with icons</string>
     <string name="app_list_style_left">Left</string>
     <string name="app_list_style_centered">Centered</string>
+    <!-- For screen readers: the button shows the shapes. -->
+    <string name="icon_shape">Icon shape</string>
+    <string name="icon_shape_circle">Circle</string>
+    <string name="icon_shape_square">Rounded square</string>
+    <string name="icon_shape_four_sided">Four-sided cookie</string>
+    <string name="icon_shape_seven_sided">Seven-sided cookie</string>
     <string name="strong_overlay">Shadow</string>
     <string name="high_contrast_text">High contrast</string>
     <string name="status_bar">Status bar</string>

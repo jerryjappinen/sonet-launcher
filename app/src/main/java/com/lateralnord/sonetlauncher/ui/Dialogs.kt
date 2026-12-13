@@ -70,6 +70,7 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import com.lateralnord.sonetlauncher.data.IconShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -93,6 +94,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.unit.sp
@@ -570,6 +572,8 @@ fun LauncherPreferencesSheet(
     // Only shown with "Left with icons", the one style that shows icons.
     coloredIcons: Boolean,
     onColoredIconsChange: (Boolean) -> Unit,
+    iconShape: IconShape,
+    onIconShapeChange: (IconShape) -> Unit,
     notificationDots: Boolean,
     onNotificationDotsChange: (Boolean) -> Unit,
     // Open the system's own settings for these.
@@ -646,19 +650,23 @@ fun LauncherPreferencesSheet(
                             .then(if (expanded) Modifier else Modifier.clearAndSetSemantics {}),
                     ) {
                         // App list style: one round button per style, side by side and centered, each
-                        // showing its layout. The pills below are as far from them as they are apart.
+                        // showing its layout, then a single button that goes through the icon shapes.
+                        // The pills below are as far from them as they are apart.
                         Row(
-                            Modifier.fillMaxWidth().selectableGroup().padding(vertical = OptionGap),
+                            Modifier.fillMaxWidth().padding(vertical = OptionGap),
                             horizontalArrangement = Arrangement.spacedBy(OptionGap, Alignment.CenterHorizontally),
                         ) {
-                            AppListStyle.entries.forEach { style ->
-                                StyleButton(
-                                    icon = style.icon,
-                                    label = stringResource(style.label),
-                                    selected = style == appListStyle,
-                                    onClick = { onAppListStyleChange(style) },
-                                )
+                            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(OptionGap)) {
+                                AppListStyle.entries.forEach { style ->
+                                    StyleButton(
+                                        icon = style.icon,
+                                        label = stringResource(style.label),
+                                        selected = style == appListStyle,
+                                        onClick = { onAppListStyleChange(style) },
+                                    )
+                                }
                             }
+                            IconShapeButton(iconShape, onClick = { onIconShapeChange(iconShape.next) })
                         }
                         // On/off settings and shortcuts side by side and centered, wrapping onto more lines
                         // if they don't fit.
@@ -678,10 +686,11 @@ fun LauncherPreferencesSheet(
                                     onColoredIconsChange(on)
                                 },
                             )
+                            // On (the default) shows the status bar; saved the other way round, as "hide".
                             PillToggle(
-                                label = stringResource(R.string.strong_overlay),
-                                checked = strongOverlay,
-                                onCheckedChange = onStrongOverlayChange,
+                                label = stringResource(R.string.status_bar),
+                                checked = !hideStatusBar,
+                                onCheckedChange = { onHideStatusBarChange(!it) },
                             )
                             // If Sonet has no access to notifications, turning it on explains why it's
                             // needed, then opens Android's settings; it shows as on once it has access.
@@ -747,11 +756,10 @@ fun LauncherPreferencesSheet(
                         checked = highContrastText,
                         onCheckedChange = onHighContrastTextChange,
                     )
-                    // On (the default) shows the status bar; saved the other way round, as "hide".
                     MenuToggle(
-                        label = stringResource(R.string.status_bar),
-                        checked = !hideStatusBar,
-                        onCheckedChange = { onHideStatusBarChange(!it) },
+                        label = stringResource(R.string.strong_overlay),
+                        checked = strongOverlay,
+                        onCheckedChange = onStrongOverlayChange,
                     )
                     MenuToggle(
                         label = stringResource(R.string.swipe_down),
@@ -826,7 +834,7 @@ private fun StyleButton(icon: Int, label: String, selected: Boolean, onClick: ()
     val content by animateColorAsState(if (selected) colors.onPrimary else colors.onSurfaceVariant, label = "styleButtonIcon")
     Box(
         modifier
-            .size(52.dp)
+            .size(StyleButtonSize)
             .clip(CircleShape)
             .background(container)
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
@@ -836,6 +844,53 @@ private fun StyleButton(icon: Int, label: String, selected: Boolean, onClick: ()
         Icon(painterResource(icon), contentDescription = null, tint = content)
     }
 }
+
+private val StyleButtonSize = 52.dp
+
+/**
+ * The shape of colored icons and the round buttons: all of them, small, in a square, with the
+ * [current] one in the accent color. A tap goes on to the next.
+ */
+@Composable
+private fun IconShapeButton(current: IconShape, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val label = stringResource(R.string.icon_shape)
+    val state = stringResource(current.label)
+    Column(
+        Modifier
+            .size(StyleButtonSize)
+            // Less round than the buttons beside it, which leaves more room in the corners.
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.surfaceContainerHighest)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label; stateDescription = state },
+        verticalArrangement = Arrangement.spacedBy(ShapeSampleGap, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        IconShape.entries.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(ShapeSampleGap)) {
+                pair.forEach { shape ->
+                    val color by animateColorAsState(
+                        if (shape == current) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.4f),
+                        label = "shapeSample",
+                    )
+                    Box(Modifier.size(ShapeSampleSize).background(color, shape.toShape()))
+                }
+            }
+        }
+    }
+}
+
+private val ShapeSampleSize = 14.dp
+private val ShapeSampleGap = 5.dp
+
+private val IconShape.label: Int
+    get() = when (this) {
+        IconShape.Circle -> R.string.icon_shape_circle
+        IconShape.Square -> R.string.icon_shape_square
+        IconShape.FourSided -> R.string.icon_shape_four_sided
+        IconShape.SevenSided -> R.string.icon_shape_seven_sided
+    }
 
 private val AppListStyle.label: Int
     get() = when (this) {

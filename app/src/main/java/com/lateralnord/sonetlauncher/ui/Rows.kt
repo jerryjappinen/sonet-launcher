@@ -21,13 +21,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.ProfileKind
-import androidx.core.graphics.drawable.toDrawable
-import android.graphics.drawable.AdaptiveIconDrawable
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Outline
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
+import com.lateralnord.sonetlauncher.data.IconShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asComposePath
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -511,10 +509,10 @@ fun appState(app: AppEntry): String? = listOfNotNull(
 
 @Composable
 fun AppIcon(app: AppEntry, size: Dp = IconSize) {
-    // With "Color icons", the whole icon as the system draws it, in the system's icon shape.
+    // With "Color icons", the whole icon, in the chosen shape.
     val colored = app.coloredIcon?.takeIf { LocalColoredIcons.current }
     if (colored != null) {
-        Image(bitmap = colored, contentDescription = null, modifier = Modifier.size(size))
+        Image(bitmap = colored, contentDescription = null, modifier = Modifier.size(size).clip(LocalIconShape.current.toShape()))
         return
     }
     // Otherwise icons are one-color glyphs that take the color of the text next to them.
@@ -572,21 +570,17 @@ val LocalSectionLineColor = compositionLocalOf { Color.Unspecified }
 /** Whether the launcher is locked, so that rows can't be held to move them. */
 val LocalLocked = compositionLocalOf { false }
 
-/**
- * The system's icon shape (the mask adaptive icons are cut to, which follows the device's icon
- * shape setting where it has one), for things that should match the colored icons.
- */
-object SystemIconShape : Shape {
-    // Adaptive icon masks are paths in a 100 × 100 box.
-    private const val MASK_SIZE = 100f
+/** The shape of colored app icons and the round buttons. */
+val LocalIconShape = compositionLocalOf { IconShape.Circle }
 
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val mask = AdaptiveIconDrawable(0.toDrawable(), 0.toDrawable()).iconMask
-        val path = android.graphics.Path(mask).apply {
-            transform(android.graphics.Matrix().apply { setScale(size.width / MASK_SIZE, size.height / MASK_SIZE) })
-        }
-        return Outline.Generic(path.asComposePath())
-    }
+/** This shape to clip to or draw: Material's own, as in the Pixel launcher's settings. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun IconShape.toShape(): Shape = when (this) {
+    IconShape.Circle -> CircleShape
+    IconShape.Square -> MaterialShapes.Square.toShape()
+    IconShape.FourSided -> MaterialShapes.Cookie4Sided.toShape()
+    IconShape.SevenSided -> MaterialShapes.Cookie7Sided.toShape()
 }
 
 /** Whether app icons show in their own colors ("Color icons", with "Left with icons"). */

@@ -14,6 +14,7 @@ import android.graphics.RectF
 import androidx.core.graphics.drawable.toBitmap
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 /**
  * Renders every app icon as a one-color glyph without a background: only its alpha matters,
@@ -26,7 +27,7 @@ import kotlin.math.max
  *    knocked out, so what's left is the logo's outline and details.
  * Each glyph is then trimmed and scaled to the same size.
  *
- * [renderColored] draws the whole icon in its own colors instead, in the system's icon shape.
+ * [renderColored] draws the whole icon in its own colors instead.
  */
 object IconRenderer {
     // Apps draw their glyphs at very different sizes within the icon, so each one is trimmed
@@ -68,26 +69,22 @@ object IconRenderer {
     }
 
     /**
-     * The whole icon in its own colors, as the system draws it: an adaptive icon's background
-     * and foreground, cut to the system's icon shape ([AdaptiveIconDrawable.getIconMask], which
-     * follows the device's icon shape setting where it has one). Old, single-image icons go
-     * on a white background in that shape, as the Pixel launcher shows them.
+     * The whole icon in its own colors, filling the square: an adaptive icon's background and
+     * foreground, to be cut to the chosen icon shape when shown. Old, single-image icons go on
+     * a white background, as the Pixel launcher shows them.
      */
     fun renderColored(icon: Drawable, px: Int): Bitmap {
         val adaptive = icon as? AdaptiveIconDrawable
             ?: AdaptiveIconDrawable(Color.WHITE.toDrawable(), InsetDrawable(icon, LEGACY_INSET))
-        return adaptive.toBitmap(px, px)
-    }
-
-    /**
-     * Identifies the system's icon shape, so icons drawn in an old shape aren't reused after it
-     * changes: a hash of the mask drawn small.
-     */
-    fun shapeKey(): Int {
-        val size = 32
-        val mask = AdaptiveIconDrawable(Color.BLACK.toDrawable(), Color.BLACK.toDrawable()).toBitmap(size, size)
-        val pixels = IntArray(size * size).also { mask.getPixels(it, 0, size, 0, 0, size, size) }
-        return pixels.contentHashCode()
+        val bitmap = createBitmap(px, px)
+        val canvas = Canvas(bitmap)
+        // The layers are larger than what's shown of them: see [viewport].
+        val margin = (px * AdaptiveIconDrawable.getExtraInsetFraction()).roundToInt()
+        for (layer in listOfNotNull(adaptive.background, adaptive.foreground)) {
+            layer.setBounds(-margin, -margin, px + margin, px + margin)
+            layer.draw(canvas)
+        }
+        return bitmap
     }
 
     /**

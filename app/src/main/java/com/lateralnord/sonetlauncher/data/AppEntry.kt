@@ -15,7 +15,7 @@ data class AppEntry(
     val label: String,
     /** One-color glyph without a background, tinted when drawn; see [IconRenderer]. */
     val icon: ImageBitmap,
-    /** The icon in its own colors, without its background; only loaded with "Color icons" on. */
+    /** The whole icon in its own colors, as a full square; only loaded with "Color icons" on. */
     val coloredIcon: ImageBitmap? = null,
     /** What the app or its store says it is: one of [ApplicationInfo]'s categories. Often undefined. */
     val category: Int,
