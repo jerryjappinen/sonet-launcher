@@ -101,9 +101,10 @@
     <string name="unlock">Unlock</string>
     <string name="locked">Launcher locked</string>
     <string name="unlocked">Launcher unlocked</string>
-    <string name="lock_title">Lock down?</string>
+    <string name="lock_title">Prevent accidental use</string>
     <!-- It really takes 4 seconds, on purpose: see LockedPressMillis. -->
-    <string name="lock_text">Apps and widgets cannot be moved or resized. Opening this sheet will require a 5-second long press.</string>
+    <string name="lock_text">Apps and widgets cannot be moved or resized. To unlock, press the wallpaper for 5 seconds.</string>
+    <string name="lock_down">Lock down</string>
     <string name="no_widgets">No widgets available</string>
     <string name="remove_widget">Remove widget</string>
     <!-- For screen readers and other assistive tech only: never shown on screen. -->

@@ -361,6 +361,12 @@ private fun AboutLink(label: Int, onClick: () -> Unit) = Text(
 @Composable
 private fun LockPanel(onLock: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
     SheetPanel(stringResource(R.string.lock), onClose, modifier) {
+        Icon(
+            painterResource(R.drawable.ic_lock),
+            contentDescription = null,
+            tint = AlertDialogDefaults.iconContentColor,
+            modifier = Modifier.padding(bottom = 12.dp).size(36.dp),
+        )
         Text(
             stringResource(R.string.lock_title),
             style = MaterialTheme.typography.headlineSmall,
@@ -384,23 +390,19 @@ private val LockTextWidth = 320.dp
 /** The panel's one choice: a big button, with text as large as the choices in dialogs. */
 @Composable
 private fun LockButton(onClick: () -> Unit) {
-    val color = MaterialTheme.colorScheme.onPrimary
-    Row(
+    Box(
         Modifier
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.primary)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 60.dp)
-            // Less before the icon, as it fills the round end better than text does.
-            .padding(start = 22.dp, end = 32.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 32.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(R.drawable.ic_lock), contentDescription = null, tint = color)
         Text(
-            stringResource(R.string.lock),
+            stringResource(R.string.lock_down),
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = DialogOptionSize, lineHeight = 26.sp),
-            color = color,
+            color = MaterialTheme.colorScheme.onPrimary,
         )
     }
 }
