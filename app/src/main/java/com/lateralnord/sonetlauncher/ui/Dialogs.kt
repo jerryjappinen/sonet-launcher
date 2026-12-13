@@ -471,6 +471,8 @@ fun LauncherPreferencesSheet(
     onAppListStyleChange: (AppListStyle) -> Unit,
     strongOverlay: Boolean,
     onStrongOverlayChange: (Boolean) -> Unit,
+    swipeDown: Boolean,
+    onSwipeDownChange: (Boolean) -> Unit,
     hideStatusBar: Boolean,
     onHideStatusBarChange: (Boolean) -> Unit,
     // Only shown with "Left with icons", the one style that shows icons.
@@ -585,6 +587,11 @@ fun LauncherPreferencesSheet(
                                 label = stringResource(R.string.notification_dots),
                                 checked = notificationDots,
                                 onCheckedChange = onNotificationDotsChange,
+                            )
+                            PillToggle(
+                                label = stringResource(R.string.swipe_down),
+                                checked = swipeDown,
+                                onCheckedChange = onSwipeDownChange,
                             )
                             // Elsewhere: the system settings that change how the home screen looks.
                             // Pills like the settings (never "on").

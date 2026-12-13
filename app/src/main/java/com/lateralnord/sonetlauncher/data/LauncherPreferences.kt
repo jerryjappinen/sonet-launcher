@@ -71,7 +71,17 @@ class LauncherPreferencesStore(context: Context) {
         _notificationDots.value = on
     }
 
+    /** Whether swiping down anywhere on the home screen opens the notification shade. */
+    private val _swipeDown = MutableStateFlow(prefs.getBoolean(KEY_SWIPE_DOWN, true))
+    val swipeDown: StateFlow<Boolean> = _swipeDown.asStateFlow()
+
+    fun setSwipeDown(on: Boolean) {
+        prefs.edit { putBoolean(KEY_SWIPE_DOWN, on) }
+        _swipeDown.value = on
+    }
+
     private companion object {
+        const val KEY_SWIPE_DOWN = "swipe_down"
         const val KEY_NOTIFICATION_DOTS = "notification_dots"
         const val KEY_COLORED_ICONS = "colored_icons"
         const val KEY_HIDE_STATUS_BAR = "hide_status_bar"
