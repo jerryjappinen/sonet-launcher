@@ -104,7 +104,7 @@ enum class WelcomeText { Hint, Greeting, None }
 /**
  * The welcome, at the end of the list: how to customize the home screen, with a button to dismiss
  * it ([onDismiss]), then a greeting. Takes no space in the list: it's drawn in the empty space
- * kept below the last row, so nothing moves when it goes away. [modifier] is for what's drawn, not
+ * kept below the last row, which the list only fills once it's gone. [modifier] is for what's drawn, not
  * for the list item: fading something without a height would cut off all of it.
  */
 @Composable
