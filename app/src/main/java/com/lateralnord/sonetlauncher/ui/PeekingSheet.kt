@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.TargetedFlingBehavior
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Where the sheet can come to rest. */
@@ -193,6 +195,13 @@ fun PeekingSheet(
             // Then the first time, slide up from the bottom.
             if (!shown && afterClose == null && state.settledValue == SheetStop.Hidden) {
                 state.animateTo(if (anchors.hasPositionFor(SheetStop.Peek)) SheetStop.Peek else SheetStop.Expanded)
+            }
+            // If the stops change while the sheet is settling after a swipe (as they do once it's
+            // fully open), the state counts as animating forever, and the sheet then takes every tap
+            // on its content for a drag. Snapping to where it already is ends that.
+            if (target != SheetStop.Hidden && state.isAnimationRunning) {
+                snapshotFlow { abs(state.offset - anchors.positionOf(target)) < 0.5f }.first { it }
+                if (state.isAnimationRunning) state.snapTo(target)
             }
         }
 
