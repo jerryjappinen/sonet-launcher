@@ -171,4 +171,4 @@ private val WelcomeButtonsSpace = 84.dp
 private const val WelcomeFadeMillis = 400
 private const val GreetingFadeOutMillis = 1000
 /** How long the greeting stays, with its fade-in. */
-val GreetingTime = 4.5.seconds
+val GreetingTime = 4.seconds
