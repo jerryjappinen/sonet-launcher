@@ -271,7 +271,12 @@ fun ListRow(
 ) {
     // Touched or held: shrinks and fades a little rather than lighting up.
     var touch by remember { mutableStateOf(PressStage.None) }
-    val press = if (pressed) PressStage.Held else touch
+    val press = when {
+        pressed -> PressStage.Held
+        // Holding it does nothing: it's still a tap.
+        LocalLocked.current && touch == PressStage.Held -> PressStage.Touched
+        else -> touch
+    }
     val pressScale by animateFloatAsState(press.scale, tween(PressMillis), label = "pressScale")
     val pressAlpha by animateFloatAsState(press.alpha, tween(PressMillis), label = "pressAlpha")
     // Drop-target highlight: a faint wash of the row's own text color, so it suits both dark
@@ -563,6 +568,9 @@ fun DragGhost(app: AppEntry, pointer: () -> Offset, style: RowStyle, iconSize: D
  * it to its text color, so it follows the wallpaper rather than the system dark mode.
  */
 val LocalSectionLineColor = compositionLocalOf { Color.Unspecified }
+
+/** Whether the launcher is locked, so that rows can't be held to move them. */
+val LocalLocked = compositionLocalOf { false }
 
 /**
  * The system's icon shape (the mask adaptive icons are cut to, which follows the device's icon

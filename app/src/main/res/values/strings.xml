@@ -67,6 +67,7 @@
     <string name="more_settings">More settings</string>
     <string name="lock">Lock</string>
     <string name="unlock">Unlock</string>
+    <string name="locked">Launcher locked</string>
     <string name="unlocked">Launcher unlocked</string>
     <string name="lock_title">Lock down?</string>
     <string name="lock_text">This sheet will require a 5-second long press, so it is harder to trigger accidentally. Apps and widgets can\'t be moved, resized or removed. Unlock to go back to normal.</string>

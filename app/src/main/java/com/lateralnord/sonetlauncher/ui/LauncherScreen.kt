@@ -389,8 +389,8 @@ fun LauncherScreen(
     }
     // How long a press that opens the sheet takes, if longer than usual.
     val sheetPressMillis = sheetPressMillis(locked)
-    // Says that the launcher preferences were just unlocked.
-    var unlockedToast by remember { mutableStateOf(false) }
+    // A message at the top of the screen (a string resource), while there is one.
+    var toast by remember { mutableStateOf<Int?>(null) }
     // Whether the sheet opens fully straight away, rather than part way.
     var sheetStartsExpanded by rememberSaveable { mutableStateOf(false) }
     // Changes to open the sheet afresh if it's already open.
@@ -778,6 +778,7 @@ fun LauncherScreen(
         LocalAppListStyle provides appListStyle,
         LocalColoredIcons provides (coloredIcons && appListStyle.showsIcons),
         LocalSectionLineColor provides wallpaperStyle.text,
+        LocalLocked provides locked,
         LocalDottedApps provides if (notificationDots) dottedApps else emptySet(),
     ) {
         Box(
@@ -1249,8 +1250,9 @@ fun LauncherScreen(
             locked = locked,
             onLockedChange = { on ->
                 actions.setLocked(on)
-                unlockedToast = !on
+                toast = if (on) null else R.string.unlocked
             },
+            onLocked = { sheetWidgetSlot = null; toast = R.string.locked },
             hideStatusBar = hideStatusBar,
             onHideStatusBarChange = actions::setHideStatusBar,
             coloredIcons = coloredIcons,
@@ -1277,8 +1279,8 @@ fun LauncherScreen(
         }
     }
 
-    // Above the sheet, which is still open.
-    TopToast(stringResource(R.string.unlocked), visible = unlockedToast, onTimeout = { unlockedToast = false })
+    // Above the sheet, which may still be open.
+    TopToast(toast, onTimeout = { toast = null })
 
     if (askingNotificationAccess) {
         NotificationAccessDialog(
@@ -1306,26 +1308,29 @@ fun LauncherScreen(
 }
 
 /**
- * A short message at the top of the screen, which goes away by itself: [onTimeout] is when to stop
- * showing it. Android's own toasts are always at the bottom, where the sheet is. Touches go through
+ * A short [message] (a string resource; null for none) at the top of the screen, which goes away
+ * by itself: [onTimeout] is when to stop showing it. Android's own toasts are always at the bottom, where the sheet is. Touches go through
  * it, and screen readers read it out.
  */
 @Composable
-private fun TopToast(text: String, visible: Boolean, onTimeout: () -> Unit) {
+private fun TopToast(message: Int?, onTimeout: () -> Unit) {
+    // Still the last one while it goes away.
+    var shown by remember { mutableStateOf(message) }
+    if (message != null) shown = message
     val currentOnTimeout by rememberUpdatedState(onTimeout)
-    LaunchedEffect(visible) {
-        if (!visible) return@LaunchedEffect
+    LaunchedEffect(message) {
+        if (message == null) return@LaunchedEffect
         delay(ToastTime)
         currentOnTimeout()
     }
     Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = ToastTopGap), contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(
-            visible = visible,
+            visible = message != null,
             enter = fadeIn() + slideInVertically { -it },
             exit = fadeOut() + slideOutVertically { -it },
         ) {
             Text(
-                text,
+                shown?.let { stringResource(it) }.orEmpty(),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
