@@ -100,26 +100,29 @@ class DragState(private val moveThresholdPx: Float, private val canGroup: Boolea
      * groups the two.
      */
     fun updateHover() {
+        // Set once, and not cleared first: that would count as a change each time the finger moves,
+        // and the home screen would be composed again for each.
+        val target = targetAtPointer()
+        if (target is DropTarget.Section) targetSection = target
+        hovered = target.takeUnless { it is DropTarget.Section }
+    }
+
+    private fun targetAtPointer(): DropTarget? {
         val app = dragging
-        if (!moved || app == null) {
-            hovered = null
-            return
-        }
-        hovered = null
+        if (!moved || app == null) return null
         val self = DropTarget.App(app.key)
         // The round buttons and the trash float over the list, so they come first.
         val (target, rect) = bounds.entries.firstOrNull { (target, rect) -> (target is DropTarget.Slot || target == DropTarget.Trash) && rect.contains(pointer) }
             ?: bounds.entries.firstOrNull { (_, rect) -> rect.contains(pointer) }
-            ?: return
+            ?: return null
         val edge = edgeTargets[target]
         val margin = rect.height / 4
         val nearEdge = pointer.y < rect.top + margin || pointer.y > rect.bottom - margin
-        val result = when {
+        return when {
             edge != null && (!canGroup || nearEdge || target == self) -> edge
             target == self -> null
             else -> target
         }
-        if (result is DropTarget.Section) targetSection = result else hovered = result
     }
 
     /**
