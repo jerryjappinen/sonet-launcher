@@ -422,7 +422,7 @@ private fun SheetPanel(
     // What's behind can't be touched.
     Box(modifier.pointerInput(Unit) {}.semantics { paneTitle = name }) {
         Column(
-            Modifier.align(Alignment.Center).padding(horizontal = SheetMargin, vertical = CloseButtonSize + WidgetShelfGap),
+            Modifier.align(Alignment.Center).padding(horizontal = SheetMargin, vertical = CloseButtonSize + CloseButtonMargin),
             horizontalAlignment = Alignment.CenterHorizontally,
             content = content,
         )
@@ -430,9 +430,11 @@ private fun SheetPanel(
             Modifier
                 .align(Alignment.TopEnd)
                 .bringIntoViewRequester(top)
-                .padding(WidgetShelfGap)
+                .padding(CloseButtonMargin)
                 .size(CloseButtonSize)
                 .clip(CircleShape)
+                // Like the pills.
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .clickable(role = Role.Button, onClick = onClose),
             contentAlignment = Alignment.Center,
         ) {
@@ -446,6 +448,7 @@ private fun SheetPanel(
 }
 
 private val CloseButtonSize = 48.dp
+private val CloseButtonMargin = 16.dp
 
 /** The open-source libraries in Sonet, and their license. Closing it goes back to [AboutPanel]. */
 @Composable
