@@ -39,7 +39,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.graphics.TransformOrigin
@@ -78,6 +77,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.draw.scale
+import androidx.compose.material3.Switch
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
@@ -92,7 +95,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.heading
 import androidx.compose.material3.Surface
@@ -317,28 +319,27 @@ private fun AboutPanel(
             style = MaterialTheme.typography.bodyLarge,
             color = AlertDialogDefaults.textContentColor,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 4.dp),
         )
-        // In the links' color, as it's one too.
-        Text(
-            stringResource(R.string.author),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .padding(bottom = 16.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onOpenAuthorSite)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        )
-        // All as wide as the widest.
-        Column(Modifier.width(IntrinsicSize.Max)) {
-            DialogOption(R.string.github, onOpenGitHub, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
-            DialogOption(R.string.privacy_policy, onOpenPrivacyPolicy, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
-            DialogOption(R.string.licenses, onShowLicenses, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
-        }
+        AboutLink(R.string.author, onOpenAuthorSite)
+        Spacer(Modifier.height(24.dp))
+        AboutLink(R.string.github, onOpenGitHub)
+        AboutLink(R.string.privacy_policy, onOpenPrivacyPolicy)
+        AboutLink(R.string.licenses, onShowLicenses)
     }
 }
+
+/** A link in [AboutPanel], with text as large as the version above them. */
+@Composable
+private fun AboutLink(label: Int, onClick: () -> Unit) = Text(
+    stringResource(label),
+    style = MaterialTheme.typography.bodyLarge,
+    color = MaterialTheme.colorScheme.primary,
+    textAlign = TextAlign.Center,
+    modifier = Modifier
+        .clip(CircleShape)
+        .clickable(role = Role.Button, onClick = onClick)
+        .padding(horizontal = 16.dp, vertical = 4.dp),
+)
 
 /**
  * Asks before making the launcher preferences harder to open, in the same place as [AboutPanel]
@@ -377,7 +378,7 @@ private fun LockButton(onClick: () -> Unit) {
             .background(MaterialTheme.colorScheme.primary)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 60.dp)
-            // Less before the icon, in the same proportion as in a pill.
+            // Less before the icon, as it fills the round end better than text does.
             .padding(start = 22.dp, end = 32.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -524,12 +525,12 @@ private fun InfoDialog(
 
 private val DialogOptionSize = 20.sp
 
-/** One of the choices in a dialog (or links in [AboutPanel]), across its whole width. A link is smaller than a choice: see [fontSize]. */
+/** One of the choices in a dialog, across its whole width. */
 @Composable
-private fun DialogOption(label: Int, onClick: () -> Unit, fontSize: TextUnit = DialogOptionSize, textAlign: TextAlign = TextAlign.Start) {
+private fun DialogOption(label: Int, onClick: () -> Unit) {
     Text(
         stringResource(label),
-        style = MaterialTheme.typography.bodyLarge.copy(fontSize = fontSize, lineHeight = 26.sp, textAlign = textAlign),
+        style = MaterialTheme.typography.bodyLarge.copy(fontSize = DialogOptionSize, lineHeight = 26.sp),
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
             .fillMaxWidth()
@@ -546,7 +547,8 @@ private fun DialogOption(label: Int, onClick: () -> Unit, fontSize: TextUnit = D
  * picked. Picking a widget, or Hidden apps, slides the sheet away first. Swiping the sheet
  * down, tapping the home screen above it, or Back closes it. The less common preferences are in a
  * popover, from a pill with an ellipsis. About, or the question whether to lock the preferences,
- * takes the place of all this until it's closed, with the sheet as tall as it was.
+ * takes the place of all this until it's closed, with the sheet as tall as it was. Only then is
+ * the home screen dimmed, and a tap on it goes back to the preferences.
  */
 @Composable
 fun LauncherPreferencesSheet(
@@ -587,14 +589,21 @@ fun LauncherPreferencesSheet(
     startExpanded: Boolean = false,
     // See [PeekingSheet].
     onOpenness: (Float) -> Unit = {},
+    onHeight: (Float) -> Unit = {},
 ) {
+    var openPanel by rememberSaveable { mutableStateOf<PreferencesPanel?>(null) }
+    // The preferences fade out, then the panel in.
+    val panel by animateFloatAsState(if (openPanel != null) 1f else 0f, tween(PanelFadeMillis), label = "panel")
     PeekingSheet(
         onDismiss = onDismiss,
         startExpanded = startExpanded,
+        // Choices in the preferences show on the home screen, but there are none in a panel.
+        overlay = { panel },
+        onTapAbove = if (openPanel != null) ({ openPanel = null }) else null,
         onOpenness = onOpenness,
+        onHeight = onHeight,
         shape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius),
     ) {
-        var openPanel by rememberSaveable { mutableStateOf<PreferencesPanel?>(null) }
         BackHandler(enabled = openPanel != null) { openPanel = null }
         // Still the one that was open while it fades out.
         var shownPanel by remember { mutableStateOf(openPanel) }
@@ -605,8 +614,6 @@ fun LauncherPreferencesSheet(
         // Where the popover's pill is, within all of the content.
         var contentCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
         var morePill by remember { mutableStateOf(Rect.Zero) }
-        // One fades out, then the other in.
-        val panel by animateFloatAsState(if (openPanel != null) 1f else 0f, tween(PanelFadeMillis), label = "panel")
         Box(Modifier.onGloballyPositioned { contentCoords = it }) {
             // Still laid out while a panel is there, so the sheet stays as tall.
             Column(
@@ -676,11 +683,6 @@ fun LauncherPreferencesSheet(
                                 checked = strongOverlay,
                                 onCheckedChange = onStrongOverlayChange,
                             )
-                            PillToggle(
-                                label = stringResource(R.string.high_contrast_text),
-                                checked = highContrastText,
-                                onCheckedChange = onHighContrastTextChange,
-                            )
                             // If Sonet has no access to notifications, turning it on explains why it's
                             // needed, then opens Android's settings; it shows as on once it has access.
                             PillToggle(
@@ -691,6 +693,22 @@ fun LauncherPreferencesSheet(
                             // Elsewhere, in the system's settings (as is Font size, in the popover): a
                             // pill like the settings, but never "on".
                             PillButton(stringResource(R.string.change_wallpaper), onClick = onChangeWallpaper)
+                        }
+                        // The ones with icons, on a line of their own. Locking asks first; unlocking doesn't.
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = OptionGap),
+                            horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
+                        ) {
+                            SymbolPill(
+                                label = stringResource(if (locked) R.string.unlock else R.string.lock),
+                                onClick = { if (locked) onLockedChange(false) else open(PreferencesPanel.Lock) },
+                                on = locked,
+                            ) { color ->
+                                PillIcon(R.drawable.ic_lock, color)
+                            }
+                            SymbolPill(stringResource(R.string.about), onClick = { open(PreferencesPanel.About) }) { color ->
+                                PillIcon(R.drawable.ic_info, color)
+                            }
                             MorePill(
                                 label = stringResource(R.string.more_settings),
                                 onClick = { moreOpen = true },
@@ -698,27 +716,6 @@ fun LauncherPreferencesSheet(
                                     contentCoords?.takeIf { it.isAttached }?.let { morePill = it.localBoundingBoxOf(pill) }
                                 },
                             )
-                        }
-                        // On a line of their own: About, and the lock. Locking asks first; unlocking doesn't.
-                        Row(
-                            Modifier.fillMaxWidth().padding(top = OptionGap),
-                            horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
-                        ) {
-                            SymbolPill(stringResource(R.string.about), onClick = { open(PreferencesPanel.About) }) { color ->
-                                PillIcon(R.drawable.ic_info, color)
-                            }
-                            if (locked) {
-                                Pill(
-                                    label = stringResource(R.string.unlock),
-                                    on = true,
-                                    modifier = Modifier.clickable(role = Role.Button) { onLockedChange(false) },
-                                    icon = R.drawable.ic_lock,
-                                )
-                            } else {
-                                SymbolPill(stringResource(R.string.lock), onClick = { open(PreferencesPanel.Lock) }) { color ->
-                                    PillIcon(R.drawable.ic_lock, color)
-                                }
-                            }
                         }
                     }
                     if (optionsShown < 1f) {
@@ -745,6 +742,11 @@ fun LauncherPreferencesSheet(
                     onClose = { moreOpen = false },
                     modifier = Modifier.matchParentSize(),
                 ) {
+                    MenuToggle(
+                        label = stringResource(R.string.high_contrast_text),
+                        checked = highContrastText,
+                        onCheckedChange = onHighContrastTextChange,
+                    )
                     // On (the default) shows the status bar; saved the other way round, as "hide".
                     MenuToggle(
                         label = stringResource(R.string.status_bar),
@@ -756,6 +758,8 @@ fun LauncherPreferencesSheet(
                         checked = swipeDown,
                         onCheckedChange = onSwipeDownChange,
                     )
+                    // Below the settings, what opens elsewhere.
+                    Spacer(Modifier.height(MenuGroupGap))
                     MenuButton(stringResource(R.string.change_font_size)) { moreOpen = false; onChangeFontSize() }
                     onShowHiddenApps?.let { show ->
                         MenuButton(stringResource(R.string.hidden_apps)) { closeThen(show) }
@@ -860,24 +864,13 @@ private fun PillButton(label: String, onClick: () -> Unit) = Pill(
 )
 
 /**
- * A pill with its [label], after an [icon] if it has one: in the accent color when [on], plain otherwise. [modifier]
- * (its tap handling) goes inside the pill's shape, so the ripple is clipped to it.
+ * A pill with its [label]: in the accent color when [on], plain otherwise. [modifier] (its tap
+ * handling) goes inside the pill's shape, so the ripple is clipped to it.
  */
 @Composable
-private fun Pill(label: String, on: Boolean, modifier: Modifier, icon: Int? = null) = Pill(
-    on = on,
-    modifier = modifier,
-    startPadding = if (icon != null) PillIconPadding else PillPadding,
-) { color ->
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (icon != null) PillIcon(icon, color)
-        Text(label, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
-    }
+private fun Pill(label: String, on: Boolean, modifier: Modifier) = Pill(on = on, modifier = modifier) { color ->
+    Text(label, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
 }
-
-private val PillPadding = 16.dp
-/** Before an icon with a label: less, as an icon fills the pill's round end better than text does. */
-private val PillIconPadding = 11.dp
 
 /**
  * A pill with any [content], given the color to draw it in. [modifier] goes inside the pill's
@@ -887,7 +880,6 @@ private val PillIconPadding = 11.dp
 private fun Pill(
     on: Boolean,
     modifier: Modifier = Modifier,
-    startPadding: Dp = PillPadding,
     content: @Composable (Color) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -899,7 +891,7 @@ private fun Pill(
             .clip(CircleShape)
             .background(container)
             .then(modifier)
-            .padding(start = startPadding, end = PillPadding),
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         content(contentColor)
@@ -952,7 +944,7 @@ private fun MorePopover(
                 .pointerInput(Unit) { detectTapGestures {} }
                 .semantics { paneTitle = name; dismiss { onClose(); true } }
                 .width(IntrinsicSize.Max)
-                .padding(vertical = 8.dp),
+                .padding(vertical = 12.dp),
             content = content,
         )
     }
@@ -960,24 +952,36 @@ private fun MorePopover(
 
 private val MoreCornerRadius = 24.dp
 private const val MoreStartScale = 0.9f
+private val MenuGroupGap = 14.dp
 
-/** An on/off setting in a [MorePopover], with a check mark when it's on. */
+/** An on/off setting in a [MorePopover], with a small switch: a tap anywhere on the row flips it. */
 @Composable
 private fun MenuToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) = MenuRow(
     label = label,
     modifier = Modifier.toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch),
-    checked = checked,
-)
+) {
+    // Scaling only changes how it's drawn, so the box gives it the size it looks to have.
+    Box(Modifier.size(SwitchDefaultSize * MenuSwitchScale), contentAlignment = Alignment.Center) {
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            modifier = Modifier.requiredSize(SwitchDefaultSize).scale(MenuSwitchScale),
+        )
+    }
+}
+
+private val SwitchDefaultSize = DpSize(52.dp, 32.dp)
+private const val MenuSwitchScale = 0.5f
 
 @Composable
 private fun MenuButton(label: String, onClick: () -> Unit) =
     MenuRow(label, Modifier.clickable(role = Role.Button, onClick = onClick))
 
+/** A choice in a [MorePopover], with [end] after its [label]. */
 @Composable
-private fun MenuRow(label: String, modifier: Modifier, checked: Boolean = false) {
-    val check by animateFloatAsState(if (checked) 1f else 0f, label = "check")
+private fun MenuRow(label: String, modifier: Modifier, end: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().then(modifier).heightIn(min = 48.dp).padding(horizontal = 20.dp),
+        Modifier.fillMaxWidth().then(modifier).heightIn(min = 38.dp).padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -987,12 +991,7 @@ private fun MenuRow(label: String, modifier: Modifier, checked: Boolean = false)
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
-        Icon(
-            painterResource(R.drawable.ic_check),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(20.dp).graphicsLayer { alpha = check },
-        )
+        end()
     }
 }
 
@@ -1005,10 +1004,10 @@ private fun MorePill(label: String, onClick: () -> Unit, modifier: Modifier = Mo
         }
     }
 
-/** An icon in a pill, about as tall as a label. */
+/** An icon in a pill. */
 @Composable
 private fun PillIcon(icon: Int, color: Color) =
-    Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+    Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
 
 /** A pill with a chevron pointing up, which opens the sheet fully. */
 @Composable
@@ -1017,19 +1016,29 @@ private fun ExpandPill(onClick: () -> Unit, modifier: Modifier = Modifier) =
         Icon(painterResource(R.drawable.ic_chevron_up), contentDescription = null, tint = color)
     }
 
-/** A pill with a symbol instead of text; [label] is for screen readers. */
+/** A pill with a symbol instead of text, in the accent color when [on]; [label] is for screen readers. */
 @Composable
-private fun SymbolPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, symbol: @Composable (Color) -> Unit) {
+private fun SymbolPill(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    on: Boolean = false,
+    symbol: @Composable (Color) -> Unit,
+) {
     Box(modifier) {
         Pill(
-            on = false,
+            on = on,
             modifier = Modifier
                 .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
                 .semantics { contentDescription = label },
-            content = symbol,
-        )
+        ) { color ->
+            Box(Modifier.width(PillSymbolWidth), contentAlignment = Alignment.Center) { symbol(color) }
+        }
     }
 }
+
+/** The same for every symbol, so their pills are as wide as each other. */
+private val PillSymbolWidth = 24.dp
 
 private val MoreDotSize = 5.dp
 private val MoreDotGap = 4.dp

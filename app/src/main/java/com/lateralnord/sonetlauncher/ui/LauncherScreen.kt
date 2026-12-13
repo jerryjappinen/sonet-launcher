@@ -73,6 +73,7 @@ import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -257,6 +258,23 @@ private val HomeBlur = 16.dp
 
 /** How much smaller the list gets while the launcher preferences are open. */
 private const val SheetListShrink = 0.06f
+/** Between the end of the list and the sheet below it. */
+private val SheetListGap = 16.dp
+
+/**
+ * How far up to move the list, scaled by [scale] around its center, for it to end at [top]: only
+ * as far as its first item can go without leaving its usual place at the top of the screen. A list
+ * that fills the screen doesn't move.
+ */
+private fun LazyListLayoutInfo.liftAbove(top: Float, scale: Float): Float {
+    val first = visibleItemsInfo.firstOrNull()?.takeIf { it.index == 0 } ?: return 0f
+    val last = visibleItemsInfo.last()
+    val center = viewportSize.height / 2f
+    /** Where an item's [offset] is on the screen. */
+    fun onScreen(offset: Int) = center + (offset + beforeContentPadding - center) * scale
+    val room = onScreen(first.offset) - beforeContentPadding
+    return (onScreen(last.offset + last.size) - top).coerceAtMost(room).coerceAtLeast(0f)
+}
 
 /** The list item with the welcome message. */
 private const val WELCOME_KEY = "welcome"
@@ -385,6 +403,15 @@ fun LauncherScreen(
     LaunchedEffect(sheetShrink) {
         snapshotFlow { sheetOpenness }.collect { openness ->
             this@LaunchedEffect.launch { sheetShrink.animateTo(openness, spring(stiffness = Spring.StiffnessMedium)) }
+        }
+    }
+    // How much of the screen the sheet covers, in pixels: the list moves up to stay in view above
+    // it. Smoothed in the same way.
+    var sheetHeight by remember { mutableFloatStateOf(0f) }
+    val sheetCover = remember { Animatable(0f) }
+    LaunchedEffect(sheetCover) {
+        snapshotFlow { sheetHeight }.collect { height ->
+            this@LaunchedEffect.launch { sheetCover.animateTo(height, spring(stiffness = Spring.StiffnessMedium)) }
         }
     }
     // How long a press that opens the sheet takes, if longer than usual.
@@ -811,6 +838,12 @@ fun LauncherScreen(
                         val scale = 1f - SheetListShrink * sheetShrink.value
                         scaleX = scale
                         scaleY = scale
+                        if (sheetCover.value > 0f) {
+                            translationY = -listState.layoutInfo.liftAbove(
+                                top = size.height - sheetCover.value - SheetListGap.toPx(),
+                                scale = scale,
+                            )
+                        }
                     }
                     .then(if (swipeDown) Modifier.nestedScroll(openShadeOnSwipe) else Modifier)
                     .longPressOnEmptySpace(
@@ -1239,6 +1272,7 @@ fun LauncherScreen(
             // Someone who pressed that long for it is after the preferences.
             startExpanded = sheetStartsExpanded || locked,
             onOpenness = { sheetOpenness = it },
+            onHeight = { sheetHeight = it },
             appListStyle = appListStyle,
             onAppListStyleChange = actions::setAppListStyle,
             strongOverlay = strongOverlay,
