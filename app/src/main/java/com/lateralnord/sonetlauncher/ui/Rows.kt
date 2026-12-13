@@ -98,6 +98,13 @@ val AppListStyle.showsIcons: Boolean get() = this == AppListStyle.LeftWithIcons
 /** Extra side margin for the "Left" style, which has no icons. */
 private val LeftStyleExtraMargin = 12.dp
 
+/** How much further in the home screen's list is than the round buttons, when it's left-aligned. */
+private val LeftAlignedInset = 8.dp
+
+/** The base side margin of the home screen's list, for [sideMargin]. */
+internal fun homeListPadding(style: AppListStyle): Dp =
+    if (style == AppListStyle.Centered) RowHorizontalPadding else RowHorizontalPadding + LeftAlignedInset
+
 /** Side margin of list content (rows and section lines) for [style]. */
 internal fun sideMargin(base: Dp, style: AppListStyle): Dp =
     if (style == AppListStyle.Left) base + LeftStyleExtraMargin else base
@@ -246,7 +253,7 @@ fun ListRow(
     highlighted: Boolean = false,
     dimmed: Boolean = false,
     pressed: Boolean = false,
-    horizontalPadding: Dp = RowHorizontalPadding,
+    horizontalPadding: Dp = homeListPadding(LocalAppListStyle.current),
     verticalPadding: Dp = RowVerticalPadding,
     onClickLabel: String? = null,
     accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
@@ -380,7 +387,7 @@ private fun SectionLine() {
     val color = LocalSectionLineColor.current.takeOrElse { MaterialTheme.colorScheme.primary }
     Box(
         Modifier
-            .padding(horizontal = sideMargin(RowHorizontalPadding, LocalAppListStyle.current))
+            .padding(horizontal = sideMargin(homeListPadding(LocalAppListStyle.current), LocalAppListStyle.current))
             .fillMaxWidth()
             .height(2.dp)
             .background(color, CircleShape)
