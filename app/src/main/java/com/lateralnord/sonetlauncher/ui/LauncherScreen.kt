@@ -320,7 +320,7 @@ fun LauncherScreen(
     var trashedApp by remember { mutableStateOf<AppEntry?>(null) }
     // Explaining why notification dots need access to notifications.
     var askingNotificationAccess by rememberSaveable { mutableStateOf(false) }
-    var aboutOpen by rememberSaveable { mutableStateOf(false) }
+    var licensesOpen by rememberSaveable { mutableStateOf(false) }
     // An app is being dragged inside the open folder; outside it, [drag] takes over.
     var draggingInFolder by remember { mutableStateOf(false) }
     // The folder just made by dropping an app on another, until it's open and being named.
@@ -409,7 +409,7 @@ fun LauncherScreen(
         openFolder = null
         trashedApp = null
         askingNotificationAccess = false
-        aboutOpen = false
+        licensesOpen = false
         newFolder = null
         sheetWidgetSlot = null
         resizingWidget = null
@@ -1037,7 +1037,7 @@ fun LauncherScreen(
                 showLowBattery = hideStatusBar && batteryLow,
                 covered = openFolder != null || dragging,
                 // These take the focus too, but leave the top of the screen as it is.
-                ownPopupOpen = trashedApp != null || askingNotificationAccess || aboutOpen,
+                ownPopupOpen = trashedApp != null || askingNotificationAccess || licensesOpen,
                 style = wallpaperStyle,
                 darkText = contrast.darkText,
                 statusBarHeight = statusBarPadding.calculateTopPadding(),
@@ -1202,7 +1202,10 @@ fun LauncherScreen(
             onShowHiddenApps = if (sections.hidden.isEmpty()) null else {
                 { sheetWidgetSlot = null; folderAnchorY = null; openFolder = HIDDEN_APPS }
             },
-            onShowAbout = { aboutOpen = true },
+            version = remember { appVersion(context) },
+            onOpenGitHub = { openGitHub(context) },
+            onOpenPrivacyPolicy = { openPrivacyPolicy(context) },
+            onShowLicenses = { licensesOpen = true },
             onDismiss = { sheetWidgetSlot = null },
         )
         }
@@ -1219,14 +1222,7 @@ fun LauncherScreen(
         )
     }
 
-    if (aboutOpen) {
-        AboutDialog(
-            version = remember { appVersion(context) },
-            onOpenGitHub = { openGitHub(context) },
-            onOpenPrivacyPolicy = { openPrivacyPolicy(context) },
-            onDismiss = { aboutOpen = false },
-        )
-    }
+    if (licensesOpen) LicensesDialog(onDismiss = { licensesOpen = false })
 
     trashedApp?.let { app ->
         TrashDialog(

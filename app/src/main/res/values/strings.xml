@@ -44,6 +44,8 @@
     <string name="unhide_app">Unhide app</string>
     <string name="hidden_apps">Hidden apps</string>
     <string name="about">About</string>
+    <!-- For screen readers: the button that leaves About, back to the launcher preferences. -->
+    <string name="close">Close</string>
     <!-- The app's version, such as "Version 1.2.3". -->
     <string name="version">Version %1$s</string>
     <string name="github" translatable="false">GitHub</string>
