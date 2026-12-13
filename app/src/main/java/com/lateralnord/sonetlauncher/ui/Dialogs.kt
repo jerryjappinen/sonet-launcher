@@ -675,17 +675,6 @@ fun LauncherPreferencesSheet(
                             horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
                             verticalArrangement = Arrangement.spacedBy(OptionGap),
                         ) {
-                            // Always there, so the pills don't move about when the style changes. Off with
-                            // a style without icons (the setting is kept for when icons come back), and
-                            // turning it on then switches to "Left with icons" too.
-                            PillToggle(
-                                label = stringResource(R.string.colored_icons),
-                                checked = coloredIcons && appListStyle.showsIcons,
-                                onCheckedChange = { on ->
-                                    if (on && !appListStyle.showsIcons) onAppListStyleChange(AppListStyle.LeftWithIcons)
-                                    onColoredIconsChange(on)
-                                },
-                            )
                             // On (the default) shows the status bar; saved the other way round, as "hide".
                             PillToggle(
                                 label = stringResource(R.string.status_bar),
@@ -698,6 +687,17 @@ fun LauncherPreferencesSheet(
                                 label = stringResource(R.string.notification_dots),
                                 checked = notificationDots,
                                 onCheckedChange = onNotificationDotsChange,
+                            )
+                            // Always there, so the pills don't move about when the style changes. Off with
+                            // a style without icons (the setting is kept for when icons come back), and
+                            // turning it on then switches to "Left with icons" too.
+                            PillToggle(
+                                label = stringResource(R.string.colored_icons),
+                                checked = coloredIcons && appListStyle.showsIcons,
+                                onCheckedChange = { on ->
+                                    if (on && !appListStyle.showsIcons) onAppListStyleChange(AppListStyle.LeftWithIcons)
+                                    onColoredIconsChange(on)
+                                },
                             )
                             // Elsewhere, in the system's settings (as is Font size, in the popover): a
                             // pill like the settings, but never "on".
@@ -1062,7 +1062,7 @@ private fun MorePill(label: String, onClick: () -> Unit, modifier: Modifier = Mo
 /** An icon in a pill. */
 @Composable
 private fun PillIcon(icon: Int, color: Color) =
-    Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+    Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
 
 /** A pill with a chevron pointing up, which opens the sheet fully. */
 @Composable
