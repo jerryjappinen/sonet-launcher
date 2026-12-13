@@ -149,6 +149,7 @@ import com.lateralnord.sonetlauncher.system.expandNotificationShade
 import com.lateralnord.sonetlauncher.system.launchApp
 import com.lateralnord.sonetlauncher.system.openAppInfo
 import com.lateralnord.sonetlauncher.system.openFontSizeSettings
+import com.lateralnord.sonetlauncher.system.openAuthorSite
 import com.lateralnord.sonetlauncher.system.openGitHub
 import com.lateralnord.sonetlauncher.system.openNotificationAccessSettings
 import com.lateralnord.sonetlauncher.system.openPrivacyPolicy
@@ -1267,6 +1268,7 @@ fun LauncherScreen(
                 { sheetWidgetSlot = null; folderAnchorY = null; openFolder = HIDDEN_APPS }
             },
             version = remember { appVersion(context) },
+            onOpenAuthorSite = { openAuthorSite(context) },
             onOpenGitHub = { openGitHub(context) },
             onOpenPrivacyPolicy = { openPrivacyPolicy(context) },
             onShowLicenses = { licensesOpen = true },

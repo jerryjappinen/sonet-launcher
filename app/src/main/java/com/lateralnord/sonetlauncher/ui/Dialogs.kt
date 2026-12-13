@@ -289,13 +289,14 @@ fun NotificationAccessDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
 }
 
 /**
- * About Sonet itself: its icon and [version], and links to its page on GitHub and the privacy
- * policy (which Google Play requires), and the licenses of the libraries in it. Takes the place
+ * About Sonet itself: its icon and [version], and links to its author's website, its page on
+ * GitHub and the privacy policy (which Google Play requires), and the licenses of the libraries in it. Takes the place
  * of everything else in the launcher preferences, until [onClose] (the button at the top right).
  */
 @Composable
 private fun AboutPanel(
     version: String,
+    onOpenAuthorSite: () -> Unit,
     onOpenGitHub: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
     onShowLicenses: () -> Unit,
@@ -303,6 +304,7 @@ private fun AboutPanel(
     modifier: Modifier = Modifier,
 ) {
     SheetPanel(stringResource(R.string.about), onClose, modifier) {
+        AppIcon(Modifier.padding(bottom = 12.dp).size(AboutIconSize))
         Text(
             stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineSmall,
@@ -310,18 +312,25 @@ private fun AboutPanel(
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
-        Row(
-            Modifier.padding(top = 12.dp, bottom = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppIcon(Modifier.size(AboutIconSize))
-            Text(
-                stringResource(R.string.version, version),
-                style = MaterialTheme.typography.bodyLarge,
-                color = AlertDialogDefaults.textContentColor,
-            )
-        }
+        Text(
+            stringResource(R.string.version, version),
+            style = MaterialTheme.typography.bodyLarge,
+            color = AlertDialogDefaults.textContentColor,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        // In the links' color, as it's one too.
+        Text(
+            stringResource(R.string.author),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .padding(bottom = 16.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onOpenAuthorSite)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        )
         // All as wide as the widest.
         Column(Modifier.width(IntrinsicSize.Max)) {
             DialogOption(R.string.github, onOpenGitHub, fontSize = FolderTitleSize, textAlign = TextAlign.Center)
@@ -440,7 +449,7 @@ private fun LicenseText(text: String, style: TextStyle) = Text(text, style = sty
 internal fun reflow(text: String): List<String> =
     text.trim().split(Regex("\\n\\s*\\n")).map { paragraph -> paragraph.lines().joinToString(" ") { it.trim() } }
 
-private val AboutIconSize = 28.dp
+private val AboutIconSize = 56.dp
 
 /** Sonet's own icon, in the system's icon shape. */
 @Composable
@@ -541,6 +550,7 @@ fun LauncherPreferencesSheet(
     // Null when no apps are hidden: then they're not in the popover.
     onShowHiddenApps: (() -> Unit)?,
     version: String,
+    onOpenAuthorSite: () -> Unit,
     onOpenGitHub: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
     onShowLicenses: () -> Unit,
@@ -719,6 +729,7 @@ fun LauncherPreferencesSheet(
                 when (shownPanel) {
                     PreferencesPanel.About -> AboutPanel(
                         version = version,
+                        onOpenAuthorSite = onOpenAuthorSite,
                         onOpenGitHub = onOpenGitHub,
                         onOpenPrivacyPolicy = onOpenPrivacyPolicy,
                         onShowLicenses = onShowLicenses,
