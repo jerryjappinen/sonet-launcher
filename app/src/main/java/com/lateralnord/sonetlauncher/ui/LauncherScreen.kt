@@ -383,6 +383,7 @@ fun LauncherScreen(
         highContrast = highContrastText,
         textShadow = if (strongOverlay) Shadow(contrast.textShadow, blurRadius = with(density) { TextShadowBlur.toPx() }) else null,
     )
+    val buttonColors = roundButtonColors(contrast, highContrast = highContrastText)
     val drag = remember { DragState(moveThresholdPx = with(density) { 16.dp.toPx() }) }
 
     // Id of the group open as a popup, or HIDDEN_APPS for the hidden apps list.
@@ -1137,7 +1138,7 @@ fun LauncherScreen(
                 // These take the focus too, but leave the top of the screen as it is.
                 ownPopupOpen = trashedApp != null || askingNotificationAccess || licensesOpen,
                 style = wallpaperStyle,
-                darkText = contrast.darkText,
+                buttonColors = buttonColors,
                 statusBarHeight = statusBarPadding.calculateTopPadding(),
                 statusBarShown = !hideStatusBar,
                 iconCenter = sideInset + homeListPadding(appListStyle) + IconSize / 2,
@@ -1191,7 +1192,7 @@ fun LauncherScreen(
                     } else {
                             AppButton(
                                 app = app,
-                                darkText = contrast.darkText,
+                                buttonColors = buttonColors,
                                 dotColor = contrast.dot,
                                 glow = scrim,
                                 highlighted = drag.hovered == target && drag.dragging?.key != app.key,
@@ -1728,8 +1729,8 @@ private fun FolderPopupHost(
 }
 
 /**
- * An app's round button over the wallpaper: the chosen icon shape, filled in Quick Settings' colors (flipped
- * on light wallpapers, see [darkText]) around the app's icon (in its own colors, with "Color
+ * An app's round button over the wallpaper: the chosen icon shape, filled in [buttonColors] (Quick
+ * Settings' colors, flipped on light wallpapers) around the app's icon (in its own colors, with "Color
  * icons"). With "Shadow" on, a soft [glow] of the overlay's tint sits behind it (clear when the
  * setting is off). [gestures] (a long press to drag it) go after the tap, so a drag doesn't
  * also open the app. [highlighted] while another app is held over it; [dimmed] while it's the
@@ -1738,7 +1739,7 @@ private fun FolderPopupHost(
 @Composable
 private fun AppButton(
     app: AppEntry,
-    darkText: Boolean,
+    buttonColors: RoundButtonColors,
     dotColor: Color,
     glow: Color,
     highlighted: Boolean,
@@ -1751,7 +1752,7 @@ private fun AppButton(
 ) {
     val scale by animateFloatAsState(if (highlighted) SlotHoverScale else 1f, label = "buttonScale")
     val alpha by animateFloatAsState(if (dimmed) 0.4f else 1f, label = "buttonAlpha")
-    val (fill, content) = roundButtonColors(darkText)
+    val (fill, content) = buttonColors
     val shape = LocalIconShape.current
     // With "Color icons" the app's whole icon, background and all, is the button: smaller,
     // centered in the button's place so the slots still line up. Otherwise, its glyph sits on
@@ -1802,12 +1803,19 @@ private fun AppButton(
     }
 }
 
-/** A round button's fill and what's on it, going with the list's [darkText]. */
+/** A round button's fill, and the color of what's on it. */
+private data class RoundButtonColors(val fill: Color, val content: Color)
+
+/**
+ * The round buttons' colors, going with the list's text: light or dark like it, and with
+ * [highContrast] (the "High contrast" preference) filled in the very same color.
+ */
 @Composable
-private fun roundButtonColors(darkText: Boolean): Pair<Color, Color> {
+private fun roundButtonColors(contrast: WallpaperContrast, highContrast: Boolean): RoundButtonColors {
     val dark = colorResource(android.R.color.system_accent1_900)
     val light = colorResource(android.R.color.system_accent1_100)
-    return if (darkText) dark to light else light to dark
+    val (fill, content) = if (contrast.darkText) dark to light else light to dark
+    return RoundButtonColors(if (highContrast) contrast.strongestText else fill, content)
 }
 
 /**
@@ -1828,7 +1836,7 @@ private fun TopTapArea(
     covered: Boolean,
     ownPopupOpen: Boolean,
     style: RowStyle,
-    darkText: Boolean,
+    buttonColors: RoundButtonColors,
     statusBarHeight: Dp,
     statusBarShown: Boolean,
     iconCenter: Dp,
@@ -1899,7 +1907,7 @@ private fun TopTapArea(
                 .background(style.text, CircleShape),
         )
         if (lowBatteryAlpha > 0f) {
-            val (fill, content) = roundButtonColors(darkText)
+            val (fill, content) = buttonColors
             Text(
                 lowBattery,
                 color = content,
