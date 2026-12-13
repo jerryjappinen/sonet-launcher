@@ -5,7 +5,7 @@ One-time setup for releasing Sonet. Once it's done, each release is a few steps:
 
 | What                      | Where                                                               |
 |---------------------------|---------------------------------------------------------------------|
-| Mark a release            | `scripts/release.sh X.Y.Z`                                          |
+| Mark a release            | `scripts/release.sh X.Y.Z [notes.md]`                               |
 | Build, sign and publish   | `.github/workflows/release.yml` (runs on `vX.Y.Z` tags)             |
 | Pull request checks       | `.github/workflows/checks.yml`, `codeql.yml`, `security-review.yml` |
 | Dependency updates        | `.github/dependabot.yml`                                            |

@@ -36,17 +36,26 @@ example from internal testing to production), change the `PLAY_TRACK` and
 `PLAY_RELEASE_STATUS` repository variables first; see [Turn on uploads
 from GitHub](RELEASE_SETUP.md#4-turn-on-uploads-from-github).
 
-## 3. Tag the release
+## 3. Write the release notes
+
+Describe what's new for the people using Sonet, in Markdown, in `release-notes.md` at the top of
+the repository (Git ignores that file). `git log --no-merges v1.1.0..main` lists what changed
+since the last release, here 1.1.0.
+
+This is optional: without notes, the release only lists its pull requests.
+
+## 4. Tag the release
 
 ```bash
-scripts/release.sh 1.2.0
+scripts/release.sh 1.2.0 release-notes.md
 ```
 
 The script checks that you're on `main`, with nothing uncommitted and in sync with GitHub, and
-that the version is newer than the last one. It shows the commit it will tag and asks before
-tagging `v1.2.0` and pushing the tag. Pushing the tag starts the **Release** workflow.
+that the version is newer than the last one. It shows the commit it will tag and the notes, and
+asks before tagging `v1.2.0` and pushing the tag. The notes are saved in the tag's message.
+Pushing the tag starts the **Release** workflow.
 
-## 4. Approve and follow the build
+## 5. Approve and follow the build
 
 Open the repository's **Actions** tab and the **Release** run for the tag.
 
@@ -57,17 +66,16 @@ Open the repository's **Actions** tab and the **Release** run for the tag.
   1. checks that the tag is on `main` and works out the version code;
   2. runs the unit tests and builds the APK and app bundle, signed with the release key;
   3. publishes a GitHub release named "Sonet Launcher 1.2.0", with the APK, its SHA-256 checksum and
-     release notes made from the pull requests merged since the last release;
+     your release notes, followed by a list of the pull requests merged since the last release;
   4. **Google Play:** uploads the bundle and its R8 mapping file. Until then, the
      *Upload to Google Play* job shows as skipped.
 
 The APK, bundle and mapping file are also kept as the run's `release` artifact for 90 days.
 
-## 5. Check the results
+## 6. Check the results
 
-- **GitHub:** open the release under **Releases**. Edit the notes if you want to explain
-  the changes better than the pull request titles do. Optionally install the APK on a phone
-  to check it.
+- **GitHub:** open the release under **Releases**. You can still edit the notes
+  there. Optionally install the APK on a phone to check it.
 - **Google Play:** in the Play Console, open the track you released to.
   - With `PLAY_RELEASE_STATUS` set to `draft`, the release is waiting there: check it, add
     release notes, and click **Review release → Start rollout**.
