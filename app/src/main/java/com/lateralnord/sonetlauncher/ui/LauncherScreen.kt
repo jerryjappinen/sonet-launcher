@@ -257,8 +257,8 @@ private fun Modifier.homeContent(folderShown: Boolean, fade: Float, shrink: Floa
     .then(if (folderShown) Modifier.clearAndSetSemantics { } else Modifier)
 
 /** How much of the home screen still shows behind an open folder, and how blurred it is. */
-private const val HomeTraceAlpha = 0.3f
-private val HomeBlur = 16.dp
+private const val HomeTraceAlpha = 0.5f
+private val HomeBlur = 20.dp
 
 /** How much smaller the list gets while the launcher preferences are open. */
 private const val SheetListShrink = 0.06f
@@ -1223,6 +1223,16 @@ fun LauncherScreen(
                     }
                     }
                 }
+            }
+
+            // Behind an open folder, over the traces of the home screen. Comes and goes with them.
+            if (homeFade > 0f) {
+                WallpaperScrim(
+                    contrast.folderScrim,
+                    centered = appListStyle == AppListStyle.Centered,
+                    Modifier.matchParentSize().graphicsLayer { alpha = homeFade },
+                    fadeY = FolderScrimFadeY,
+                )
             }
 
             // Drawn in this window (not as a dialog), so an app can be dragged out of it
