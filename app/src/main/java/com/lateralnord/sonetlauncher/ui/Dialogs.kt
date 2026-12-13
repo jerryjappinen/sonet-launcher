@@ -578,6 +578,8 @@ fun LauncherPreferencesSheet(
     onNotificationDotsChange: (Boolean) -> Unit,
     // Open the system's own settings for these.
     onChangeWallpaper: () -> Unit,
+    // Asks to make Sonet the default home app. Null when it is: then there's no button for it.
+    onSetAsDefault: (() -> Unit)?,
     onChangeFontSize: () -> Unit,
     widgetHost: WidgetHost,
     onPickWidget: (AppWidgetProviderInfo) -> Unit,
@@ -637,6 +639,12 @@ fun LauncherPreferencesSheet(
                     showWidgets = settled,
                 )
                 Spacer(Modifier.height(WidgetsGap))
+                // Above what changes as the sheet opens fully, so it's there part way open too.
+                if (onSetAsDefault != null) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = SheetMargin), contentAlignment = Alignment.Center) {
+                        PillButton(stringResource(R.string.set_as_default), onClick = onSetAsDefault)
+                    }
+                }
                 // Part way open, a single pill with a chevron stands in for the preferences: tapping it, or
                 // dragging the sheet up, opens the sheet fully and shows them. They're laid out all the
                 // same (unseen), so the sheet knows how tall it is when fully open.

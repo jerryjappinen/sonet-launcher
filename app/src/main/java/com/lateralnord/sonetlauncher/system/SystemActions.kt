@@ -1,6 +1,7 @@
 package com.lateralnord.sonetlauncher.system
 
 import android.annotation.SuppressLint
+import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -98,6 +99,23 @@ fun openFontSizeSettings(context: Context) {
         context,
         Intent(ACTION_TEXT_READING_SETTINGS),
         Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS),
+    )
+}
+
+/** Whether Sonet is the phone's default home app: what pressing Home opens. */
+fun isDefaultHome(context: Context): Boolean =
+    context.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_HOME)
+
+/** Android's own dialog asking to make Sonet the default home app. To start for a result. */
+fun defaultHomeRequest(context: Context): Intent =
+    context.getSystemService(RoleManager::class.java).createRequestRoleIntent(RoleManager.ROLE_HOME)
+
+/** Where the user picks the default home app in Android's settings. */
+fun openDefaultHomeSettings(context: Context) {
+    startFirstAvailable(
+        context,
+        Intent(android.provider.Settings.ACTION_HOME_SETTINGS),
+        Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
     )
 }
 

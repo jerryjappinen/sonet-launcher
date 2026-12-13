@@ -25,6 +25,7 @@ import com.lateralnord.sonetlauncher.data.WelcomeStore
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.data.WidgetStore
 import com.lateralnord.sonetlauncher.system.NotificationDots
+import com.lateralnord.sonetlauncher.system.isDefaultHome
 import com.lateralnord.sonetlauncher.system.WidgetHost
 import com.lateralnord.sonetlauncher.data.ProfileAppsStore
 import com.lateralnord.sonetlauncher.data.ProfileKind
@@ -97,6 +98,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Android doesn't say when access changes, so it's checked each time the home screen shows. */
     fun checkNotificationAccess() {
         notificationAccess.value = NotificationDots.hasAccess(getApplication())
+    }
+
+    private val _defaultHome = MutableStateFlow(isDefaultHome(application))
+    /** Whether Sonet is the phone's default home app. */
+    val defaultHome: StateFlow<Boolean> = _defaultHome.asStateFlow()
+
+    /** Android doesn't say when this changes either, so it's checked at the same times. */
+    fun checkDefaultHome() {
+        _defaultHome.value = isDefaultHome(getApplication())
     }
 
     // Reloaded when apps change, and when "Color icons" is switched (to draw those icons).
