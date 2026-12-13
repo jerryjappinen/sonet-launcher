@@ -565,8 +565,8 @@ private fun DialogOption(label: Int, onClick: () -> Unit) {
  * picked. Picking a widget, or Hidden apps, slides the sheet away first. Swiping the sheet
  * down, tapping the home screen above it, or Back closes it. The less common preferences are in a
  * popover, from a pill with an ellipsis. About, or the question whether to lock the preferences,
- * takes the place of all this until it's closed, with the sheet as tall as it was. Only then is
- * the home screen dimmed, and a tap on it goes back to the preferences.
+ * takes the place of all this until it's closed, with the sheet as tall as it was. Only with one of
+ * those, or the less common preferences, is the home screen dimmed, and a tap on it goes back.
  */
 @Composable
 fun LauncherPreferencesSheet(
@@ -618,12 +618,18 @@ fun LauncherPreferencesSheet(
     var openPanel by rememberSaveable { mutableStateOf<PreferencesPanel?>(null) }
     // The preferences fade out, then the panel in.
     val panel by animateFloatAsState(if (openPanel != null) 1f else 0f, tween(PanelFadeMillis), label = "panel")
+    var openPopover by rememberSaveable { mutableStateOf<PreferencesPopover?>(null) }
+    val more by animateFloatAsState(if (openPopover == PreferencesPopover.More) 1f else 0f, tween(PopoverFadeMillis), label = "more")
     PeekingSheet(
         onDismiss = onDismiss,
         startExpanded = startExpanded,
-        // Choices in the preferences show on the home screen, but there are none in a panel.
-        overlay = { panel },
-        onTapAbove = if (openPanel != null) ({ openPanel = null }) else null,
+        // Not behind the wallpapers: they're tried on the home screen.
+        overlay = { maxOf(panel, more) },
+        onTapAbove = when {
+            openPanel != null -> ({ openPanel = null })
+            openPopover == PreferencesPopover.More -> ({ openPopover = null })
+            else -> null
+        },
         onOpenness = onOpenness,
         onHeight = onHeight,
         shape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius),
@@ -632,7 +638,6 @@ fun LauncherPreferencesSheet(
         // Still the one that was open while it fades out.
         var shownPanel by remember { mutableStateOf(openPanel) }
         fun open(panel: PreferencesPanel) { shownPanel = panel; openPanel = panel }
-        var openPopover by rememberSaveable { mutableStateOf<PreferencesPopover?>(null) }
         BackHandler(enabled = openPopover != null) { openPopover = null }
         val popover by animateFloatAsState(if (openPopover != null) 1f else 0f, tween(PopoverFadeMillis), label = "popover")
         // Still the one that was open while it fades out.
