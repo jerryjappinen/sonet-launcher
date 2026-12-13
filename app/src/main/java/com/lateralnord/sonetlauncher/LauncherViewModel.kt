@@ -141,14 +141,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     .map { it.key }
             } else emptyList()
             if (firstRun) {
-                val musicPackages = withContext(Dispatchers.IO) { repository.musicPackages() }
+                val roles = withContext(Dispatchers.IO) { repository.appRoles() }
                 val hiddenApps = hiddenStore.hidden.value
                 val loose = personalApps.filter {
                     it.packageName !in installed.buttons.packages && it.key !in hiddenApps && it.key !in topApps
                 }
-                val folders = sortIntoFolders(loose) {
-                    defaultFolderOf(it.packageName, it.category, isMusicPlayer = it.packageName in musicPackages)
-                }
+                val folders = sortIntoFolders(loose) { defaultFolderOf(it.packageName, it.category, roles) }
                 groupStore.seedDefaultsOnce(
                     folders.entries.associate { (folder, apps) -> application.getString(folder.title) to apps.map { it.key } }
                 )

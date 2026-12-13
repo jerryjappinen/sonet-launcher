@@ -74,7 +74,6 @@ object DefaultApps {
         "tunein.player",                           // TuneIn Radio
         "com.shazam.android",                      // Shazam
         "com.bbc.sounds",                          // BBC Sounds
-        "com.sec.android.app.music",               // Samsung Music
         "com.miui.player",                         // Mi Music
         "fm.castbox.audiobook.radio.podcast",      // Castbox
         "au.com.shiftyjelly.pocketcasts",          // Pocket Casts
@@ -126,34 +125,43 @@ object DefaultApps {
 
     /** Start in the Utility folder. Android has no category for these. */
     val UTILITY_PACKAGES = setOf(
-        "com.google.android.deskclock",                    // Clock
-        "com.google.android.calculator",                   // Calculator
         "com.google.android.apps.recorder",                // Recorder
         "com.google.android.apps.nbu.files",               // Files by Google
         "com.google.android.documentsui",                  // Files
-        "com.google.android.apps.weather",                 // Weather
         "com.google.android.apps.accessibility.magnifier", // Magnifier
         "com.google.ar.lens",                              // Lens
         "com.google.android.apps.adm",                     // Find Hub
-        "com.android.deskclock",                           // Clock (several phone makers)
-        "com.android.calculator2",                         // Calculator (several phone makers)
         "com.android.documentsui",                         // Files (several phone makers)
-        "com.sec.android.app.clockpackage",                // Samsung Clock
-        "com.sec.android.app.popupcalculator",             // Samsung Calculator
-        "com.sec.android.app.myfiles",                     // Samsung My Files
-        "com.sec.android.app.voicenote",                   // Samsung Voice Recorder
         "com.mi.android.globalFileexplorer",               // Xiaomi File Manager
-        "com.miui.calculator",                             // Xiaomi Calculator
-        "com.miui.weather2",                               // Xiaomi Weather
-        "com.oneplus.deskclock",                           // OnePlus Clock
-        "net.oneplus.weather",                             // OnePlus Weather
-        "com.coloros.alarmclock",                          // Oppo Clock
         "com.coloros.filemanager",                         // Oppo My Files
-        "com.nothing.weather",                             // Nothing Weather
     )
 
+    /**
+     * Clock, weather and calculator apps start in the main list. Others are found by what they
+     * do: see [AppRepository.appRoles].
+     */
+    val EVERYDAY_PACKAGES = setOf(
+        "com.google.android.deskclock",        // Clock
+        "com.google.android.apps.weather",     // Weather
+        "com.google.android.calculator",       // Calculator
+        "com.android.deskclock",               // Clock (several phone makers)
+        "com.android.calculator2",             // Calculator (several phone makers)
+        "com.sec.android.app.clockpackage",    // Samsung Clock
+        "com.sec.android.daemonapp",           // Samsung Weather
+        "com.sec.android.app.popupcalculator", // Samsung Calculator
+        "com.miui.weather2",                   // Xiaomi Weather
+        "com.miui.calculator",                 // Xiaomi Calculator
+        "com.oneplus.deskclock",               // OnePlus Clock
+        "net.oneplus.weather",                 // OnePlus Weather
+        "com.coloros.alarmclock",              // Oppo Clock
+        "com.nothing.weather",                 // Nothing Weather
+    )
+
+    /** What the package names of Samsung's own apps start with. */
+    val SAMSUNG_PREFIXES = listOf("com.samsung.", "com.sec.")
+
     /** Messaging apps start in the main list: they're opened often, but Android counts them as social. */
-    val UNSORTED_PACKAGES = setOf(
+    val MESSAGING_PACKAGES = setOf(
         "com.whatsapp",                      // WhatsApp
         "com.whatsapp.w4b",                  // WhatsApp Business
         "com.facebook.orca",                 // Messenger

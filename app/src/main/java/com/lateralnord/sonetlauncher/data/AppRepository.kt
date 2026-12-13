@@ -20,6 +20,7 @@ import android.os.Looper
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
+import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Telephony
 import android.util.Log
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -274,10 +276,29 @@ class AppRepository(
         else -> ApplicationInfo.CATEGORY_UNDEFINED
     }
 
-    /** The apps that say they're music players (those that can be the phone's music app). */
-    fun musicPackages(): Set<String> =
-        pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC), 0)
-            .mapTo(HashSet()) { it.activityInfo.packageName }
+    /** What the phone's apps are for, where that decides which folder they start in. */
+    fun appRoles() = AppRoles(
+        browser = browserPackage(),
+        everyday = everydayPackages(),
+        musicPlayers = packagesFor(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC)),
+    )
+
+    /** The default browser or, if none is chosen, one that came with the phone. */
+    private fun browserPackage(): String? {
+        val intent = Intent(Intent.ACTION_VIEW, "https://example.com".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
+        return resolvePackage(intent) ?: pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+            .firstOrNull { it.activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
+            ?.activityInfo?.packageName
+    }
+
+    /** Clock, calculator and weather apps, by what they say they do. */
+    private fun everydayPackages(): Set<String> =
+        packagesFor(Intent(AlarmClock.ACTION_SHOW_ALARMS)) +
+            packagesFor(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALCULATOR)) +
+            packagesFor(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_WEATHER))
+
+    private fun packagesFor(intent: Intent): Set<String> =
+        pm.queryIntentActivities(intent, 0).mapTo(HashSet()) { it.activityInfo.packageName }
 
     companion object {
         const val ICON_SIZE_DP = 36
