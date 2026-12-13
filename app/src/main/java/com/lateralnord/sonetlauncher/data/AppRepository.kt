@@ -190,10 +190,9 @@ class AppRepository(
             label = info.label.toString().trim(),
             icon = icon,
             coloredIcon = coloredIcon,
-            // A fixed list, plus a heuristic: preinstalled system apps that were never
-            // updated through the store are usually rarely used utilities.
-            inMoreByDefault = info.componentName.packageName in DefaultApps.MORE_PACKAGES ||
-                (isSystem && !isUpdated && info.componentName.packageName !in essentials),
+            // A heuristic: preinstalled system apps that were never updated through the store
+            // are usually rarely used utilities.
+            inMoreByDefault = isSystem && !isUpdated && info.componentName.packageName !in essentials,
             // A system app stays on the phone: at most its updates can be uninstalled.
             canUninstall = !isSystem && mayUninstall && !uninstallBlocked(info.componentName.packageName, profile.user),
             paused = profile.paused || flags and ApplicationInfo.FLAG_SUSPENDED != 0,

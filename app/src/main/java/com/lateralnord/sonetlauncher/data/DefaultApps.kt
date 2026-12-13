@@ -4,14 +4,11 @@ package com.lateralnord.sonetlauncher.data
 object DefaultApps {
     /**
      * Hidden the first time the launcher runs: reached in other ways (Settings from the
-     * notification shade). They're in Hidden apps, from the launcher preferences.
+     * notification shade) or hardly ever opened. They're in Hidden apps, from the launcher
+     * preferences.
      */
     val HIDDEN_PACKAGES = setOf(
-        "com.android.settings", // Settings
-    )
-
-    /** Always start in More, on top of the "untouched system app" heuristic. */
-    val MORE_PACKAGES = setOf(
+        "com.android.settings",                             // Settings
         "com.google.android.apps.safetyhub",                // Safety
         "com.google.android.apps.accessibility.voiceaccess", // Voice Access
         "com.android.stk",                                  // SIM toolkit
