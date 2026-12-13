@@ -123,6 +123,9 @@ fun appVersion(context: Context): String =
 /** Sonet's page on GitHub. */
 fun openGitHub(context: Context) = openLink(context, GITHUB_URL)
 
+/** The website of Sonet's author. */
+fun openAuthorSite(context: Context) = openLink(context, AUTHOR_URL)
+
 fun openPrivacyPolicy(context: Context) = openLink(context, PRIVACY_POLICY_URL)
 
 /** Opens in the browser (or the link's own app): Sonet can't go online itself. */
@@ -132,6 +135,7 @@ private fun openLink(context: Context, url: String) {
 }
 
 private const val GITHUB_URL = "https://github.com/jerryjappinen/sonet-launcher"
+private const val AUTHOR_URL = "https://jerryjappinen.com"
 private const val PRIVACY_POLICY_URL = "$GITHUB_URL/blob/main/PRIVACY.md"
 
 // Not in the public SDK, but exported by Settings since Android 13.
