@@ -166,6 +166,23 @@ import kotlin.time.Duration.Companion.seconds
 private val FabAreaHeight = 104.dp
 private val DragIconSize = 48.dp
 private val AutoScrollEdge = 96.dp
+/** How far to scroll in each frame at most, in pixels. */
+private const val AutoScrollStep = 24f
+
+/** How fast to scroll while something is dragged at [y]: from -1 (up, at the top edge) to 1 (down). */
+private fun edgeScrollSpeed(y: Float, edge: Float, screenHeight: Int): Float = when {
+    y < edge -> -(edge - y) / edge
+    y > screenHeight - edge -> (y - (screenHeight - edge)) / edge
+    else -> 0f
+}
+
+/** These sections after [app] is dropped on [target], a section or the space for a new one. */
+private fun List<MainSection>.afterDrop(app: AppEntry, target: DropTarget): List<MainSection> = when (target) {
+    is DropTarget.Section -> withAppIn(app, target.dividerId)
+    is DropTarget.NewSection -> withNewSection(app, target.beforeDividerId, UUID.randomUUID().toString())
+    DropTarget.NewFirstSection -> withNewFirstSection(app, UUID.randomUUID().toString())
+    else -> this
+}
 // The round buttons' free slots show while a dragged app is this near them. (Never while a
 // folder is open: an app dragged in a folder only becomes a drag once it leaves the folder,
 // which then fades away.)
@@ -182,6 +199,11 @@ private val FoldersGap = 24.dp
 // How far above the first app, or below the last one when there are no folders, a drop still
 // starts a new section.
 private val EndDropZone = 80.dp
+/**
+ * How far below an open folder's last app another can be dropped to start a new last section.
+ * Further down, it leaves the folder.
+ */
+private val FolderEndDropZone = 72.dp
 // The least space kept above the first app (below the status bar). Small, so a list that
 // fits on the screen doesn't become scrollable just because of padding; a short list sits at
 // the bottom anyway, so this only shows when the list fills the screen.
@@ -247,6 +269,8 @@ interface LauncherActions {
     fun setHidden(app: AppEntry, hidden: Boolean)
     /** Saves the main list's sections as given, e.g. after dragging an app. */
     fun saveSections(main: List<MainSection>)
+    /** The same for the sections of a folder. */
+    fun saveFolderSections(groupId: String, sections: List<MainSection>)
     fun setAppListStyle(style: AppListStyle)
     fun setStrongOverlay(strong: Boolean)
     fun setHideStatusBar(hide: Boolean)
@@ -441,11 +465,8 @@ fun LauncherScreen(
             is DropTarget.App -> sections.mainApps.firstOrNull { it.key == target.key }
                 ?.let { createFolder(app, it) }
             is DropTarget.Group -> actions.addToGroup(target.id, app)
-            is DropTarget.Section -> commitSections(sections.main.withAppIn(app, target.dividerId))
-            is DropTarget.NewSection ->
-                commitSections(sections.main.withNewSection(app, target.beforeDividerId, UUID.randomUUID().toString()))
-            DropTarget.NewFirstSection ->
-                commitSections(sections.main.withNewFirstSection(app, UUID.randomUUID().toString()))
+            is DropTarget.Section, is DropTarget.NewSection, DropTarget.NewFirstSection ->
+                commitSections(sections.main.afterDrop(app, target))
             DropTarget.Trash -> trashedApp = app
             null -> Unit
         }
@@ -468,16 +489,8 @@ fun LauncherScreen(
             is DropTarget.App -> sections.mainApps.firstOrNull { it.key == target.key }
                 ?.let { createFolder(app, it) }
             is DropTarget.Group -> if (target.id != groupId) actions.addToGroup(target.id, app)
-            is DropTarget.Section -> {
-                commitSections(sections.main.withAppIn(app, target.dividerId))
-                leave()
-            }
-            is DropTarget.NewSection -> {
-                commitSections(sections.main.withNewSection(app, target.beforeDividerId, UUID.randomUUID().toString()))
-                leave()
-            }
-            DropTarget.NewFirstSection -> {
-                commitSections(sections.main.withNewFirstSection(app, UUID.randomUUID().toString()))
+            is DropTarget.Section, is DropTarget.NewSection, DropTarget.NewFirstSection -> {
+                commitSections(sections.main.afterDrop(app, target))
                 leave()
             }
             // It stays in the folder unless the dialog then takes it out.
@@ -551,22 +564,22 @@ fun LauncherScreen(
         if (app.canUninstall) a11yAction(resources.getString(R.string.uninstall)) { uninstallApp(context, app) }
         else a11yAction(resources.getString(R.string.app_info)) { openAppInfo(context, app) },
     )
-    /** For an app in the main list's section [sectionIndex] of [mainSections]. */
-    fun mainAppActions(app: AppEntry, sectionIndex: Int, mainSections: List<MainSection>) = buildList {
-        val alone = mainSections[sectionIndex].apps.size == 1
-        val last = mainSections.lastIndex
+    /** Moving [app] from section [sectionIndex] of [all] to another; [drop] does it (as a drop there would). */
+    fun sectionActions(app: AppEntry, sectionIndex: Int, all: List<MainSection>, drop: (DropTarget) -> Unit) = buildList {
+        val alone = all[sectionIndex].apps.size == 1
+        val last = all.lastIndex
         fun move(label: Int, target: DropTarget) = add(a11yAction(resources.getString(label)) {
-            onDrop(app, target)
+            drop(target)
             announce(resources.getString(R.string.a11y_moved, app.name))
         })
-        if (sectionIndex > 0) {
-            move(R.string.a11y_move_to_previous_section, DropTarget.Section(mainSections[sectionIndex - 1].dividerId))
-        }
-        if (sectionIndex < last) {
-            move(R.string.a11y_move_to_next_section, DropTarget.Section(mainSections[sectionIndex + 1].dividerId))
-        }
+        if (sectionIndex > 0) move(R.string.a11y_move_to_previous_section, DropTarget.Section(all[sectionIndex - 1].dividerId))
+        if (sectionIndex < last) move(R.string.a11y_move_to_next_section, DropTarget.Section(all[sectionIndex + 1].dividerId))
         if (!(sectionIndex == 0 && alone)) move(R.string.a11y_move_to_new_first_section, DropTarget.NewFirstSection)
         if (!(sectionIndex == last && alone)) move(R.string.a11y_move_to_new_last_section, DropTarget.NewSection(null))
+    }
+    /** For an app in the main list's section [sectionIndex] of [mainSections]. */
+    fun mainAppActions(app: AppEntry, sectionIndex: Int, mainSections: List<MainSection>) = buildList {
+        addAll(sectionActions(app, sectionIndex, mainSections) { onDrop(app, it) })
         sections.groups.forEach { section ->
             val group = section.group
             add(a11yAction(resources.getString(R.string.a11y_add_to_folder, group.name)) {
@@ -581,6 +594,11 @@ fun LauncherScreen(
     /** For an app in the open folder [groupId] (null: the hidden apps). */
     fun folderAppActions(app: AppEntry, groupId: String?) = buildList {
         if (groupId != null) {
+            val folder = sections.group(groupId)?.sections.orEmpty()
+            val index = folder.indexOfFirst { section -> section.apps.any { it.key == app.key } }
+            if (index >= 0) {
+                addAll(sectionActions(app, index, folder) { actions.saveFolderSections(groupId, folder.afterDrop(app, it)) })
+            }
             add(a11yAction(resources.getString(R.string.a11y_remove_from_folder)) {
                 onDropFromFolder(app, groupId, null)
                 announce(resources.getString(R.string.a11y_removed_from_folder, app.name))
@@ -673,12 +691,10 @@ fun LauncherScreen(
             val overButtons = !widgetDragMoved && (buttonsArea.contains(drag.pointer) || drag.hovered == DropTarget.Trash)
             val speed = when {
                 overButtons -> 0f
-                y < edge -> -(edge - y) / edge
-                y > screenHeight - edge -> (y - (screenHeight - edge)) / edge
-                else -> 0f
+                else -> edgeScrollSpeed(y, edge, screenHeight)
             }
             if (speed != 0f) {
-                listState.scrollBy(speed * 24f)
+                listState.scrollBy(speed * AutoScrollStep)
                 if (widgetDragMoved) {
                     currentUpdateWidgetDrop()
                 } else {
@@ -1120,6 +1136,7 @@ fun LauncherScreen(
                 style = wallpaperStyle,
                 onClose = { openFolder = null },
                 onRename = { group, name -> actions.renameGroup(group.id, name) },
+                onSaveSections = { group, next -> actions.saveFolderSections(group.id, next) },
                 onLongPressEmptySpace = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     sheetWidgetSlot = WidgetSlot.BOTTOM
@@ -1239,6 +1256,8 @@ fun LauncherScreen(
 /**
  * Shows the open group (or the hidden apps) as a popup; closes itself if the folder disappears
  * (e.g. emptied). An app dragged out of it goes to [onDropOut] with its group (null: hidden).
+ * Dragged inside it, an app moves between the folder's sections, or starts a new one, as in the
+ * main list; but not onto another app, as there are no folders in folders.
  */
 @Composable
 private fun FolderPopupHost(
@@ -1251,6 +1270,7 @@ private fun FolderPopupHost(
     style: RowStyle,
     onClose: () -> Unit,
     onRename: (AppGroup, name: String) -> Unit,
+    onSaveSections: (AppGroup, List<MainSection>) -> Unit,
     onLongPressEmptySpace: () -> Unit,
     onLongPressEnd: () -> Unit,
     drag: DragState,
@@ -1281,16 +1301,33 @@ private fun FolderPopupHost(
     // Where the held app was pressed, and whether it has been dragged out of the panel.
     var pressedAt by remember { mutableStateOf(Offset.Zero) }
     var draggedOut by remember(folderId) { mutableStateOf(false) }
-    // The app being held, where the finger is, and whether it has moved far enough to count
-    // as a drag: shown straight away, before the app leaves the panel.
-    var heldApp by remember(folderId) { mutableStateOf<AppEntry?>(null) }
-    var fingerAt by remember { mutableStateOf(Offset.Zero) }
-    var movedInside by remember(folderId) { mutableStateOf(false) }
-    val dragDistance = with(density) { 16.dp.toPx() }
-    val draggingInside = heldApp != null && movedInside && !draggedOut
+    // The app being held, until it leaves the panel: from then on it's [drag]'s.
+    val inside = remember(folderId) { DragState(moveThresholdPx = with(density) { 16.dp.toPx() }, canGroup = false) }
+    val heldApp = inside.dragging
+    val draggingInside = heldApp != null && inside.moved
+    // Just dropped: shown until the saved sections come back, as in the main list.
+    val savedSections = if (isHidden) listOf(MainSection(null, apps)) else group!!.sections
+    var settling by remember(folderId) { mutableStateOf<List<MainSection>?>(null) }
+    LaunchedEffect(savedSections) { settling = null }
+    val insideTarget = inside.targetSection
+    val shownSections = settling
+        ?: if (heldApp != null && draggingInside && insideTarget != null) savedSections.withAppIn(heldApp, insideTarget.dividerId)
+        else savedSections
+    fun onDropInside(app: AppEntry, target: DropTarget?) {
+        val folder = group?.group ?: return
+        val next = savedSections.afterDrop(app, target ?: return)
+        if (next == savedSections) return
+        settling = next
+        onSaveSections(folder, next)
+    }
+    // A tick for each new target, and each time the apps rearrange.
+    LaunchedEffect(inside.hovered, inside.targetSection) {
+        if (inside.moved) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    }
     LaunchedEffect(draggingInside) { onDraggingInside(draggingInside) }
     DisposableEffect(Unit) { onDispose { onDraggingInside(false) } }
     val outMargin = with(density) { DragOutMargin.toPx() }
+    val endZone = with(density) { FolderEndDropZone.toPx() }
 
     // Renaming the folder, in place of its title: what's typed so far, if it's being renamed.
     var nameInput by remember(folderId) {
@@ -1350,10 +1387,21 @@ private fun FolderPopupHost(
             scaleOut(tween(FolderFadeOutMillis), targetScale = 1.06f, transformOrigin = origin),
     ) {
     val title = if (isHidden) stringResource(R.string.hidden_apps) else savedName ?: group!!.group.name
+    val listState = rememberLazyListState()
+    // As in the main list: near the top or bottom of the screen, a folder that's too long scrolls.
+    LaunchedEffect(draggingInside) {
+        val edge = with(density) { AutoScrollEdge.toPx() }
+        while (isActive && inside.moved) {
+            val speed = edgeScrollSpeed(inside.pointer.y, edge, screenHeight.roundToInt())
+            if (speed != 0f && listState.scrollBy(speed * AutoScrollStep) != 0f) inside.updateHover()
+            withFrameNanos { }
+        }
+    }
     FolderPopup(
         title = title,
         anchorY = anchorY,
-        apps = apps,
+        sections = shownSections,
+        listState = listState,
         onDismiss = onClose,
         hidden = draggedOut,
         atTop = renaming,
@@ -1387,7 +1435,52 @@ private fun FolderPopupHost(
                 modifier = Modifier.occupies(occupied, "title").onGloballyPositioned { titleArea = it.boundsInRoot() },
             )
         },
-    ) { app ->
+        startGap = {
+            if (group != null) StartGapRow(
+                active = inside.hovered == DropTarget.NewFirstSection,
+                // Right above the first app: the title is there too.
+                lineOffset = 2.dp,
+                linePadding = FolderRowPadding,
+                modifier = Modifier.dropTarget(
+                    inside,
+                    DropTarget.NewFirstSection,
+                    extendAbovePx = with(density) { EndDropZone.toPx() },
+                ),
+            )
+        },
+        divider = { section, index ->
+            val target = DropTarget.NewSection(section.dividerId)
+            val label = stringResource(R.string.a11y_section, index + 1)
+            DividerRow(
+                active = inside.hovered == target,
+                linePadding = FolderRowPadding,
+                modifier = Modifier
+                    .semantics { heading(); contentDescription = label }
+                    .animateItem()
+                    .dropTarget(inside, target),
+            )
+        },
+        endGap = {
+            if (group != null) EndGapRow(
+                active = inside.hovered == DropTarget.NewSection(null),
+                lineOffset = FoldersGap / 2,
+                linePadding = FolderRowPadding,
+                modifier = Modifier.dropTarget(
+                    inside,
+                    DropTarget.NewSection(null),
+                    extendBelowPx = with(density) { FolderEndDropZone.toPx() },
+                ),
+            )
+        },
+    ) { app, section ->
+        val isHeld = heldApp?.key == app.key
+        val sectionTarget = DropTarget.Section(section.dividerId)
+        // As in the main list: the held row stays composed even if it scrolls off the screen.
+        val pinnable = LocalPinnableContainer.current
+        DisposableEffect(isHeld || draggedOut) {
+            val handle = if (isHeld || draggedOut) pinnable?.pin() else null
+            onDispose { handle?.release() }
+        }
         CompositionLocalProvider(
             // Hidden apps stay out of the way: no dots.
             LocalDottedApps provides if (isHidden) emptySet() else LocalDottedApps.current,
@@ -1399,7 +1492,7 @@ private fun FolderPopupHost(
                 trailing = { AppMark(app, style) },
                 style = style,
                 onClick = { onClose(); launchApp(context, app) },
-                // Hold, then drag clearly out of the panel (or onto the trash, which may be over
+                // Hold, then drag to another section, or clearly out of the panel (or onto the trash, which may be over
                 // it) to take the app out of the folder. The panel then fades away and the drag carries on in the main list,
                 // dropping just as a main-list app would. A hidden app is unhidden by the drop.
                 gestures = if (renaming) Modifier else {
@@ -1408,16 +1501,16 @@ private fun FolderPopupHost(
                         onLongPress = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             pressedAt = it
-                            fingerAt = it
-                            heldApp = app
-                            movedInside = false
+                            inside.start(app, it, sectionTarget.takeIf { group != null })
                         },
                         onDrag = {
-                            fingerAt = it
                             if (!draggedOut) {
-                                if (!movedInside && (it - pressedAt).getDistance() > dragDistance) movedInside = true
-                                val overTrash = movedInside && drag.boundsOf(DropTarget.Trash)?.contains(it) == true
-                                if (overTrash || !panel.inflate(outMargin).contains(it)) {
+                                inside.move(it)
+                                val overTrash = inside.moved && drag.boundsOf(DropTarget.Trash)?.contains(it) == true
+                                val area = panel.inflate(outMargin)
+                                    .let { area -> if (group == null) area else area.copy(bottom = panel.bottom + endZone) }
+                                if (overTrash || !area.contains(it)) {
+                                    inside.cancel()
                                     draggedOut = true
                                     haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                                     drag.start(app, pressedAt, section = null)
@@ -1426,9 +1519,9 @@ private fun FolderPopupHost(
                             if (draggedOut) drag.move(it)
                         },
                         onRelease = {
-                            heldApp = null
-                            movedInside = false
-                            if (draggedOut) {
+                            if (!draggedOut) {
+                                inside.finish()?.let { (dropped, target) -> onDropInside(dropped, target) }
+                            } else {
                                 val dropped = drag.finish()
                                 draggedOut = false
                                 onClose()
@@ -1436,8 +1529,7 @@ private fun FolderPopupHost(
                             }
                         },
                         onCancel = {
-                            heldApp = null
-                            movedInside = false
+                            inside.cancel()
                             if (draggedOut) drag.cancel()
                             draggedOut = false
                         },
@@ -1447,9 +1539,12 @@ private fun FolderPopupHost(
                 onClickLabel = stringResource(R.string.a11y_open),
                 accessibilityActions = appActions(app),
                 // Like the main list: shrinks and fades a little while held, fades more once dragged.
-                pressed = heldApp?.key == app.key && !movedInside,
-                dimmed = heldApp?.key == app.key && movedInside,
+                pressed = isHeld && !inside.moved,
+                dimmed = isHeld && inside.moved,
                 horizontalPadding = FolderRowPadding,
+                modifier = if (group == null) Modifier else {
+                    Modifier.dropTarget(inside, DropTarget.App(app.key), edge = sectionTarget)
+                },
                 contentModifier = Modifier.occupies(occupied, app.key),
             )
         }
@@ -1459,9 +1554,8 @@ private fun FolderPopupHost(
 
     // The held app follows the finger inside the folder too. Once it's dragged out, the main
     // list's drag takes over drawing it.
-    val held = heldApp
-    if (held != null && movedInside && !draggedOut) {
-        DragGhost(held, pointer = { fingerAt }, style = style, iconSize = DragIconSize)
+    if (heldApp != null && draggingInside) {
+        DragGhost(heldApp, pointer = { inside.pointer }, style = style, iconSize = DragIconSize)
     }
 }
 

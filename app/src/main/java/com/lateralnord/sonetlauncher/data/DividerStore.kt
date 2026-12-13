@@ -9,7 +9,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * A divider in the main list and the apps in the section below it ([members] are
+ * A divider in the main list or a folder, and the apps in the section below it ([members] are
  * [AppEntry.key]s).
  */
 data class Divider(
@@ -42,7 +42,7 @@ class DividerStore(context: Context) {
             defaultDividerId = layout.defaultDividerId?.takeIf { id -> layout.dividers.any { it.id == id } },
         )
         prefs.edit {
-            putString(KEY, write(saved.dividers))
+            putString(KEY, dividersToJson(saved.dividers).toString())
             putString(KEY_TOP, JSONArray(saved.top).toString())
             if (saved.defaultDividerId != null) putString(KEY_DEFAULT, saved.defaultDividerId) else remove(KEY_DEFAULT)
         }
@@ -60,27 +60,27 @@ class DividerStore(context: Context) {
         defaultDividerId = prefs.getString(KEY_DEFAULT, null),
     )
 
-    private fun readDividers(): List<Divider> = runCatching {
-        val array = JSONArray(prefs.getString(KEY, "[]"))
-        List(array.length()) { i ->
-            val obj = array.getJSONObject(i)
-            val members = obj.getJSONArray("members")
-            Divider(id = obj.getString("id"), members = List(members.length()) { members.getString(it) })
-        }
-    }.getOrDefault(emptyList())
-
-    private fun write(dividers: List<Divider>): String = JSONArray().apply {
-        dividers.forEach { divider ->
-            put(JSONObject().apply {
-                put("id", divider.id)
-                put("members", JSONArray(divider.members))
-            })
-        }
-    }.toString()
+    private fun readDividers(): List<Divider> =
+        runCatching { dividersFromJson(JSONArray(prefs.getString(KEY, "[]"))) }.getOrDefault(emptyList())
 
     private companion object {
         const val KEY = "dividers"
         const val KEY_TOP = "top"
         const val KEY_DEFAULT = "default_section"
+    }
+}
+
+internal fun dividersFromJson(array: JSONArray): List<Divider> = List(array.length()) { i ->
+    val obj = array.getJSONObject(i)
+    val members = obj.getJSONArray("members")
+    Divider(id = obj.getString("id"), members = List(members.length()) { members.getString(it) })
+}
+
+internal fun dividersToJson(dividers: List<Divider>): JSONArray = JSONArray().apply {
+    dividers.forEach { divider ->
+        put(JSONObject().apply {
+            put("id", divider.id)
+            put("members", JSONArray(divider.members))
+        })
     }
 }

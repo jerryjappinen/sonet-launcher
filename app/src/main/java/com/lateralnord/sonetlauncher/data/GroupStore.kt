@@ -9,12 +9,56 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-/** A user-made group of apps. [members] are [AppEntry.key]s. */
+/**
+ * A user-made group of apps. [members] are [AppEntry.key]s: all of them, whatever section they're
+ * in. Below each of [dividers] is a section with its members; the others, such as apps just added
+ * to the group, are in the first section.
+ */
 data class AppGroup(
     val id: String,
     val name: String,
     val members: List<String>,
+    val dividers: List<Divider> = emptyList(),
 )
+
+/**
+ * The group without [gone]. A section left empty disappears with its divider; if that's the first
+ * section, the next one takes its place.
+ */
+internal fun AppGroup.without(gone: Set<String>): AppGroup {
+    if (members.none { it in gone }) return this
+    val left = members.filterNot { it in gone }
+    val below = dividers.map { it.copy(members = it.members.filterNot(gone::contains)) }.filter { it.members.isNotEmpty() }
+    val divided = below.flatMapTo(HashSet()) { it.members }
+    return copy(members = left, dividers = if (left.all { it in divided }) below.drop(1) else below)
+}
+
+/**
+ * The group with [added] in it, in the first section, or in the same section as [nextTo]. Apps
+ * already in it stay where they are.
+ */
+internal fun AppGroup.with(added: List<String>, nextTo: String? = null): AppGroup {
+    val new = added.distinct() - members.toSet()
+    return copy(
+        members = members + new,
+        dividers = dividers.map { if (nextTo in it.members) it.copy(members = it.members + new) else it },
+    )
+}
+
+/**
+ * The group split into [sections], top to bottom: each one's divider, and the members of it that
+ * show (the first section's divider doesn't matter: it never has one). The others (on a round
+ * button, for example) stay in their section, or go to the first one if theirs is gone.
+ */
+internal fun AppGroup.withSections(sections: List<Pair<String?, List<String>>>): AppGroup {
+    val shown = sections.flatMapTo(HashSet()) { (_, keys) -> keys }
+    val unseenIn = dividers.associate { d -> d.id to d.members.filterNot { it in shown } }
+    return copy(
+        dividers = sections.filter { (_, keys) -> keys.isNotEmpty() }.drop(1).mapNotNull { (id, keys) ->
+            id?.let { Divider(it, keys + unseenIn[it].orEmpty()) }
+        },
+    )
+}
 
 /** A folder's name as it's saved: no spaces around it, and only one at a time within it. */
 fun cleanFolderName(name: String): String = name.replace(Whitespace, " ").trim()
@@ -67,12 +111,17 @@ class GroupStore(context: Context) {
     fun rename(id: String, name: String) =
         update { groups -> groups.map { if (it.id == id) it.copy(name = name) else it } }
 
-    fun addMember(id: String, member: String) = addMembers(id, listOf(member))
+    /** Saves how a group is split into sections; see [AppGroup.withSections]. */
+    fun setSections(id: String, sections: List<MainSection>) {
+        val keys = sections.map { section -> section.dividerId to section.apps.map { it.key } }
+        update { groups -> groups.map { if (it.id == id) it.withSections(keys) else it } }
+    }
 
-    fun addMembers(id: String, members: List<String>) = update { groups ->
-        groups.withoutMembers(members).map {
-            if (it.id == id) it.copy(members = it.members + members) else it
-        }
+    /** Adds [member] to the first section, or to the section [nextTo] is in. */
+    fun addMember(id: String, member: String, nextTo: String? = null) = addMembers(id, listOf(member), nextTo)
+
+    fun addMembers(id: String, members: List<String>, nextTo: String? = null) = update { groups ->
+        groups.map { if (it.id == id) it.with(members, nextTo) else it.without(members.toSet()) }
     }
 
     fun removeMember(member: String) = update { groups -> groups.withoutMembers(listOf(member)) }
@@ -84,7 +133,7 @@ class GroupStore(context: Context) {
     }
 
     private fun List<AppGroup>.withoutMembers(members: List<String>): List<AppGroup> =
-        map { it.copy(members = it.members - members.toSet()) }
+        map { it.without(members.toSet()) }
 
     /** Every change goes through here, so no change can leave a group too small. */
     private fun update(transform: (List<AppGroup>) -> List<AppGroup>) {
@@ -102,6 +151,8 @@ class GroupStore(context: Context) {
                 id = obj.getString("id"),
                 name = obj.getString("name"),
                 members = List(members.length()) { members.getString(it) },
+                // Groups saved before they could have sections have none.
+                dividers = obj.optJSONArray("dividers")?.let(::dividersFromJson).orEmpty(),
             )
         }
     }.getOrDefault(emptyList())
@@ -116,6 +167,7 @@ class GroupStore(context: Context) {
                 put("id", group.id)
                 put("name", group.name)
                 put("members", JSONArray(group.members))
+                if (group.dividers.isNotEmpty()) put("dividers", dividersToJson(group.dividers))
             })
         }
     }.toString()

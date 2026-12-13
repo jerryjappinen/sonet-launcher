@@ -65,11 +65,18 @@ fun appOrder(): Comparator<AppEntry> {
 data class GroupSection(
     val group: AppGroup,
     val apps: List<AppEntry>,
-)
+) {
+    /** [apps] in the group's sections, without empty ones. */
+    val sections: List<MainSection> by lazy {
+        val dividerOf = buildMap { group.dividers.forEach { d -> d.members.forEach { put(it, d.id) } } }
+        val bySection = apps.groupBy { dividerOf[it.key] }
+        (listOf(null) + group.dividers.map { it.id }).mapNotNull { id -> bySection[id]?.let { MainSection(id, it) } }
+    }
+}
 
 /**
- * A run of apps in the main list, alphabetical. Every section but the first has a divider
- * above it, identified by [dividerId].
+ * A run of apps in the main list or in a folder, alphabetical. Every section but the first has a
+ * divider above it, identified by [dividerId].
  */
 data class MainSection(
     val dividerId: String?,

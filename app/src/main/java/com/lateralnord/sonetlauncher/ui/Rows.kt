@@ -358,13 +358,13 @@ fun GapRow(height: Dp, active: Boolean, modifier: Modifier = Modifier) {
  * the last app ([active]), shows a line there where its new section would start.
  */
 @Composable
-fun EndGapRow(active: Boolean, lineOffset: Dp, modifier: Modifier = Modifier) {
+fun EndGapRow(active: Boolean, lineOffset: Dp, modifier: Modifier = Modifier, linePadding: Dp? = null) {
     Box(modifier.fillMaxWidth().height(0.dp)) {
         if (active) {
             Box(
                 Modifier.fillMaxWidth().requiredHeight(lineOffset * 2).offset(y = lineOffset),
                 contentAlignment = Alignment.Center,
-            ) { SectionLine() }
+            ) { SectionLine(linePadding) }
         }
     }
 }
@@ -374,23 +374,24 @@ fun EndGapRow(active: Boolean, lineOffset: Dp, modifier: Modifier = Modifier) {
  * first app ([active]), shows a line there where its new section would start.
  */
 @Composable
-fun StartGapRow(active: Boolean, lineOffset: Dp, modifier: Modifier = Modifier) {
+fun StartGapRow(active: Boolean, lineOffset: Dp, modifier: Modifier = Modifier, linePadding: Dp? = null) {
     Box(modifier.fillMaxWidth().height(0.dp)) {
         if (active) {
             Box(
                 Modifier.fillMaxWidth().requiredHeight(lineOffset * 2).offset(y = -lineOffset),
                 contentAlignment = Alignment.Center,
-            ) { SectionLine() }
+            ) { SectionLine(linePadding) }
         }
     }
 }
 
+/** [padding]: how far in the rows around it are, if they're not the main list's. */
 @Composable
-private fun SectionLine() {
+private fun SectionLine(padding: Dp? = null) {
     val color = LocalSectionLineColor.current.takeOrElse { MaterialTheme.colorScheme.primary }
     Box(
         Modifier
-            .padding(horizontal = sideMargin(homeListPadding(LocalAppListStyle.current), LocalAppListStyle.current))
+            .padding(horizontal = sideMargin(padding ?: homeListPadding(LocalAppListStyle.current), LocalAppListStyle.current))
             .fillMaxWidth()
             .height(2.dp)
             .background(color, CircleShape)
@@ -398,15 +399,16 @@ private fun SectionLine() {
 }
 
 /**
- * The empty space between sections of the main list ([gestures]: a long press opens the home
- * screen's sheet). It's blank unless [active] (an app held over it to start a section here);
+ * The empty space between sections of the main list or a folder ([gestures]: in the main list, a
+ * long press opens the home screen's sheet). It's blank unless [active] (an app held over it to start a section here);
  * then an accent line shows where it will go.
  */
 @Composable
 fun DividerRow(
     active: Boolean,
     modifier: Modifier = Modifier,
-    gestures: Modifier,
+    gestures: Modifier = Modifier,
+    linePadding: Dp? = null,
 ) {
     Box(
         modifier
@@ -415,7 +417,7 @@ fun DividerRow(
             .then(gestures),
         contentAlignment = Alignment.Center,
     ) {
-        if (active) SectionLine()
+        if (active) SectionLine(linePadding)
     }
 }
 

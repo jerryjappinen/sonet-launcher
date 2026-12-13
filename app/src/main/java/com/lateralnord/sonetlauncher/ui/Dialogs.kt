@@ -61,6 +61,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -93,16 +95,19 @@ import androidx.compose.material3.BasicAlertDialog
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.ui.theme.popupContainer
 import com.lateralnord.sonetlauncher.data.AppEntry
+import com.lateralnord.sonetlauncher.data.MainSection
 
 /**
  * A group (or the hidden apps) opened over the home screen. Not a panel: the apps sit straight
  * on the wallpaper, in a column narrower than the home screen's list. The home screen's own
  * content fades away behind it (see LauncherScreen). [row] draws each app, and [header] what's
- * above them.
+ * above them. Between its [sections] is [divider], and [startGap] and [endGap] (which take no space)
+ * are above the first app and below the last.
  *
  * The apps appear around [anchorY] (where the folder's row was on screen; mid-screen if null),
  * moved up or down as needed to stay on screen. A list too long for the screen fills its whole
- * height instead, scrolled to the top so the first app shows.
+ * height instead, scrolled to the top so the first app shows. Once open, its top stays where it
+ * is if it gets taller or shorter, as long as it fits.
  *
  * Drawn inside the home screen's own window rather than as a dialog, so an app dragged out of
  * it can carry on into the main list in the same gesture. Screen readers still treat it as a
@@ -116,14 +121,18 @@ import com.lateralnord.sonetlauncher.data.AppEntry
 fun FolderPopup(
     title: String,
     anchorY: Float?,
-    apps: List<AppEntry>,
+    sections: List<MainSection>,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     hidden: Boolean = false,
     atTop: Boolean = false,
     onBounds: (Rect) -> Unit = {},
+    listState: LazyListState = rememberLazyListState(),
     header: @Composable () -> Unit,
-    row: @Composable (AppEntry) -> Unit,
+    startGap: @Composable () -> Unit,
+    divider: @Composable LazyItemScope.(MainSection, sectionIndex: Int) -> Unit,
+    endGap: @Composable () -> Unit,
+    row: @Composable LazyItemScope.(AppEntry, MainSection) -> Unit,
 ) {
     // Where each row on screen is, and the area they cover together.
     val rowBounds = remember { mutableStateMapOf<String, Rect>() }
@@ -137,7 +146,7 @@ fun FolderPopup(
     LaunchedEffect(rowsArea) { onBounds(rowsArea) }
     val visible by animateFloatAsState(if (hidden) 0f else 1f, tween(durationMillis = 150), label = "folder")
     val toTop by animateFloatAsState(if (atTop) 1f else 0f, tween(FolderMoveMillis), label = "folderToTop")
-    val listState = rememberLazyListState()
+    val place = remember(anchorY) { FolderPlace() }
     LaunchedEffect(atTop) { if (atTop) listState.animateScrollToItem(0) }
     val statusBar = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -158,14 +167,17 @@ fun FolderPopup(
                 .layout { measurable, constraints ->
                     val list = measurable.measure(constraints.copy(minHeight = 0))
                     val space = constraints.maxHeight
+                    // Less room below for a list that's almost as tall as the screen.
+                    val lowest = (space - list.height - FolderBottomGap.roundToPx()).coerceAtLeast(0)
                     val y = when {
                         list.height >= space -> 0
+                        place.space == space -> place.top.coerceAtMost(lowest)
                         anchorY == null -> (space - list.height) / 2
-                        else -> {
-                            // Less room below for a list that's almost as tall as the screen.
-                            val lowest = (space - list.height - FolderBottomGap.roundToPx()).coerceAtLeast(0)
-                            (anchorY - list.height / 2f).roundToInt().coerceIn(0, lowest)
-                        }
+                        else -> (anchorY - list.height / 2f).roundToInt().coerceIn(0, lowest)
+                    }
+                    if (place.space != space) {
+                        place.space = space
+                        place.top = y
                     }
                     layout(list.width, space) { list.place(0, (y * (1 - toTop)).roundToInt()) }
                 }
@@ -180,10 +192,15 @@ fun FolderPopup(
                 Box(Modifier.onGloballyPositioned { rowBounds[HEADER_KEY] = it.boundsInRoot() }) { header() }
                 DisposableEffect(Unit) { onDispose { rowBounds.remove(HEADER_KEY) } }
             }
-            items(apps, key = { it.key }) { app ->
-                Box(Modifier.onGloballyPositioned { rowBounds[app.key] = it.boundsInRoot() }) { row(app) }
-                DisposableEffect(app.key) { onDispose { rowBounds.remove(app.key) } }
+            item(key = START_GAP_KEY) { startGap() }
+            sections.forEachIndexed { index, section ->
+                if (index > 0) item(key = DIVIDER_KEY_PREFIX + section.dividerId) { divider(section, index) }
+                items(section.apps, key = { it.key }) { app ->
+                    Box(Modifier.animateItem().onGloballyPositioned { rowBounds[app.key] = it.boundsInRoot() }) { row(app, section) }
+                    DisposableEffect(app.key) { onDispose { rowBounds.remove(app.key) } }
+                }
             }
+            item(key = END_GAP_KEY) { endGap() }
         }
     }
 }
@@ -191,8 +208,17 @@ fun FolderPopup(
 /** About as long as the keyboard takes to appear. */
 private const val FolderMoveMillis = 300
 
-/** Not an app's key (a component name). */
+/** Where an open folder was first placed on a screen with this much [space]. */
+private class FolderPlace {
+    var space = -1
+    var top = 0
+}
+
+/** Not apps' keys (component names). */
 private const val HEADER_KEY = "header"
+private const val START_GAP_KEY = "start-gap"
+private const val END_GAP_KEY = "end-gap"
+private const val DIVIDER_KEY_PREFIX = "divider:"
 
 /** An open folder's column is this much in from each side, and no wider than [FolderMaxWidth]. */
 private val FolderSideMargin = 40.dp

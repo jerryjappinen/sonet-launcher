@@ -228,7 +228,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         clones.map { it.key }.filter { it !in placed }.forEach { key ->
             val original = personalKeyOf(key)
             val folder = groupStore.groups.value.firstOrNull { original in it.members }
-            if (folder != null) groupStore.addMember(folder.id, key)
+            if (folder != null) groupStore.addMember(folder.id, key, nextTo = original)
             val layout = dividerStore.layout.value
             val next = layout.withNextTo(key, original)
             if (next != layout) dividerStore.save(next)
@@ -312,6 +312,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun renameGroup(groupId: String, name: String) = groupStore.rename(groupId, cleanFolderName(name))
+
+    override fun saveFolderSections(groupId: String, sections: List<MainSection>) = groupStore.setSections(groupId, sections)
 
     override fun saveSections(main: List<MainSection>) = editSections {
         clear()
