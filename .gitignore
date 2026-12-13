@@ -23,3 +23,5 @@ local.properties
 *.p12
 keystore.properties
 play-service-account*.json
+# Notes for the next release; see RELEASING.md
+/release-notes.md

@@ -2,15 +2,25 @@
 # Marks a release: tags the latest commit on main as vX.Y.Z and pushes the tag, which starts
 # the Release workflow (.github/workflows/release.yml). See RELEASING.md.
 #
-#   scripts/release.sh 1.2.0
+#   scripts/release.sh 1.2.0 [notes.md]
+#
+# The notes (Markdown) are saved in the tag's message, and go at the top of the release on
+# GitHub, above the list of pull requests. Without them there's only that list.
 set -euo pipefail
 
 die() { echo "error: $*" >&2; exit 1; }
 
 version="${1:-}"
-[[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || die "usage: scripts/release.sh X.Y.Z (e.g. 1.2.0)"
+[[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || die "usage: scripts/release.sh X.Y.Z [notes.md] (e.g. 1.2.0)"
 (( BASH_REMATCH[2] < 1000 && BASH_REMATCH[3] < 1000 )) || die "minor and patch must be below 1000"
 tag="v$version"
+
+notes=""
+if [[ -n "${2:-}" ]]; then
+    [[ -f "$2" ]] || die "no such file: $2"
+    notes="$(cat "$2")"
+    [[ "$notes" =~ [^[:space:]] ]] || die "$2 is empty"
+fi
 
 cd "$(git rev-parse --show-toplevel)"
 [[ "$(git branch --show-current)" == main ]] || die "switch to main first"
@@ -29,9 +39,15 @@ fi
 
 echo "Latest release: ${latest:-none}"
 echo "New release:    $tag at $(git log -1 --format='%h %s')"
+if [[ -n "$notes" ]]; then
+    printf '\nRelease notes:\n\n%s\n\n' "$notes"
+else
+    echo "Release notes:  none, only the list of pull requests"
+fi
 read -r -p "Tag and push $tag? This starts the release build and publishing. [y/N] " answer
 [[ "$answer" == [yY] ]] || die "canceled"
 
-git tag --annotate "$tag" --message "Sonet Launcher $version"
+# Verbatim: otherwise Git takes Markdown headings for comments and leaves them out.
+printf 'Sonet Launcher %s\n\n%s\n' "$version" "$notes" | git tag --annotate "$tag" --cleanup=verbatim --file=-
 git push origin "$tag"
 echo "Pushed $tag. Follow the build under the repository's Actions tab."
