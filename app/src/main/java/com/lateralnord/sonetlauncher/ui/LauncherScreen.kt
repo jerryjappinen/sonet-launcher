@@ -1530,12 +1530,7 @@ fun LauncherScreen(
                     .padding(top = statusBarPadding.calculateTopPadding() + TrashTopGap, end = ButtonsMargin)
                     .dropTarget(drag, DropTarget.Trash),
             ) {
-                Image(
-                    painter = painterResource(R.drawable.ic_trash),
-                    contentDescription = null,
-                    modifier = Modifier.size(RoundButtonIconSize),
-                    colorFilter = ColorFilter.tint(wallpaperStyle.text),
-                )
+                TrashIcon(open = drag.hovered == DropTarget.Trash, color = wallpaperStyle.text)
             }
 
             // Where a dragged widget would land: a line in the middle of the gap. It fades from one
@@ -2363,6 +2358,29 @@ private fun EmptySlot(
         contentAlignment = Alignment.Center,
     ) { content() }
 }
+
+/** A trash can, whose lid lifts on the left while it's [open]. */
+@Composable
+private fun TrashIcon(open: Boolean, color: Color) {
+    val lid by animateFloatAsState(if (open) 1f else 0f, if (open) Motion.Release else Motion.Small, label = "trashLid")
+    val tint = ColorFilter.tint(color)
+    Box {
+        Image(painterResource(R.drawable.ic_trash_can), contentDescription = null, Modifier.size(RoundButtonIconSize), colorFilter = tint)
+        Image(
+            painterResource(R.drawable.ic_trash_lid),
+            contentDescription = null,
+            Modifier.size(RoundButtonIconSize).graphicsLayer {
+                rotationZ = TrashLidAngle * lid
+                transformOrigin = TrashLidHinge
+            },
+            colorFilter = tint,
+        )
+    }
+}
+
+private const val TrashLidAngle = 18f
+/** The right end of the lid in ic_trash_lid. */
+private val TrashLidHinge = TransformOrigin(20f / 24f, 6f / 24f)
 
 // How much a slot grows while a dragged app is over it.
 private const val SlotHoverScale = 1.12f
