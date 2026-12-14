@@ -680,7 +680,7 @@ fun LauncherPreferencesSheet(
                 // Above what changes as the sheet opens fully, so it's there part way open too.
                 if (onSetAsDefault != null) {
                     Box(Modifier.fillMaxWidth().padding(horizontal = SheetMargin), contentAlignment = Alignment.Center) {
-                        PillButton(stringResource(R.string.set_as_default), onClick = onSetAsDefault)
+                        PillButton(stringResource(R.string.set_as_default), accented = true, onClick = onSetAsDefault)
                     }
                 }
                 // Part way open, a single pill with a chevron stands in for the preferences: tapping it, or
@@ -988,11 +988,11 @@ private fun PillToggle(label: String, checked: Boolean, onCheckedChange: (Boolea
     modifier = Modifier.toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch),
 )
 
-/** Opens something: a pill that's always "off". */
+/** Opens something: a plain pill, or in the accent color if it's [accented], for what matters most. */
 @Composable
-private fun PillButton(label: String, onClick: () -> Unit) = Pill(
+private fun PillButton(label: String, accented: Boolean = false, onClick: () -> Unit) = Pill(
     label = label,
-    on = false,
+    on = accented,
     modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
 )
 
