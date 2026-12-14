@@ -45,8 +45,11 @@ Say in a line what wasn't checked.
 - Use `scripts/device.py` rather than new scripts. It uses the emulator that's open, waits if someone
   is using it, and puts Sonet's settings back. Run it with `-h` for what tests can do.
 - Never create another emulator, and leave this one running.
-- Never uninstall Sonet there, clear its data, change Android's own settings or remove widgets: it's
-  in daily use. Look at a setting before changing it.
+- Sonet's own data there isn't precious: clear it, change its settings and remove its widgets freely,
+  without asking. `reset()` in a test clears everything and opens Sonet as if new, which is also how
+  to see the welcome. It may have been reset between tests too, so don't count on a certain layout.
+- Never uninstall Sonet there or change Android's own settings. Never clear Sonet's data on a real
+  phone.
 - Put everything into one run rather than several.
 
 ## After a pull request is merged
@@ -60,9 +63,10 @@ Start with `scripts/translations.py` and `git log` since the last release, and t
 
 1. `./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug`, with no
    new warnings, and GitHub's checks on `main`.
-2. Each change since the last release, with what's next to it, and whatever was left unchecked.
-3. The main things people do: opening apps and folders; dragging apps, folders and widgets; adding,
+2. Start the tests from a `reset()`, and check the welcome and the first layout.
+3. Each change since the last release, with what's next to it, and whatever was left unchecked.
+4. The main things people do: opening apps and folders; dragging apps, folders and widgets; adding,
    resizing and removing a widget; every launcher preference; locking and unlocking; hidden apps.
-4. Every language, as in [TRANSLATING.md](TRANSLATING.md#b-before-a-release), and the largest font.
-5. Light and dark wallpapers, the status bar shown and hidden, and a screen reader's labels.
-6. Updating from the last release, with its settings kept.
+5. Every language, as in [TRANSLATING.md](TRANSLATING.md#b-before-a-release), and the largest font.
+6. Light and dark wallpapers, the status bar shown and hidden, and a screen reader's labels.
+7. Updating from the last release, with its settings kept.

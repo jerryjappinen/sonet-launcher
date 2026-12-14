@@ -32,7 +32,7 @@
     <string name="colored_icons">Farbige Symbole</string>
     <string name="notification_dots">Benachrichtigungen</string>
     <string name="swipe_down">Überall nach unten wischen</string>
-    <string name="notification_access_title">Benachrichtigungspunkte</string>
+    <string name="notification_access_title">Benachrichtigungen</string>
     <string name="notification_access_reason">Damit du Benachrichtigungspunkte siehst, erlaube Sonet Launcher den Zugriff auf deine Benachrichtigungen. Ihr Inhalt verlässt niemals dein Gerät.</string>
     <string name="notification_access_continue">Weiter</string>
     <string name="notification_access_not_now">Jetzt nicht</string>

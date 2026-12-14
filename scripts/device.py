@@ -10,7 +10,7 @@ running. If someone else is using it, this waits until they haven't touched it f
 
 test.py can use the functions below, such as tap("About") and shot("about"). Screenshots go to
 build/device. Sonet's settings are put back afterwards if the test changed them, and so is its
-language. It should only tap what it has to: see CLAUDE.md.
+language, unless the test calls reset(): then Sonet stays as the test leaves it. See CLAUDE.md.
 """
 import io
 import os
@@ -37,6 +37,7 @@ IDLE_SECONDS = 20
 WAIT_SECONDS = 180
 
 device = None
+was_reset = False
 
 
 def adb(*args):
@@ -131,6 +132,16 @@ def open_preferences():
 def restart():
     sh(f"am force-stop {APP}")
     open_app()
+
+
+def reset(tag=""):
+    """Clears all of Sonet's data and opens it as if new, with its welcome, in the language [tag]."""
+    global was_reset
+    was_reset = True
+    if sh(f"pm clear {APP}") != "Success":
+        raise RuntimeError("couldn't clear Sonet's data")
+    language(tag)
+    restart()
 
 
 def nodes():
@@ -232,7 +243,10 @@ def main():
         exec(code, globals())
     finally:
         language(before_language[1] if before_language else "")
-        put_back(before)
+        if was_reset:
+            print("Sonet was reset: its settings aren't put back")
+        else:
+            put_back(before)
         TOUCHED.write_text(str(last_touch()[1]))
         if f"Process: {APP}" in sh("logcat -d -b crash"):
             print("CRASHED: see adb logcat -b crash")
