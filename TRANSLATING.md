@@ -7,6 +7,7 @@
 | Finnish | `app/src/main/res/values-fi/strings.xml` | Every text. |
 | German | `app/src/main/res/values-de/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Swedish | `app/src/main/res/values-sv/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| French | `app/src/main/res/values-fr/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 
 Sonet follows the phone's language. People can also choose another one for Sonet alone, in Android's
 settings under **Apps → Sonet Launcher → Language**.
@@ -141,3 +142,23 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | uninstall | avinstallera |
 | wallpaper | bakgrund |
 | widget | widget (widgetar) |
+
+**French:** speaks to the reader as *vous*. A colon has a non-breaking space before it (`\u00A0`).
+
+| English | French |
+|---|---|
+| app | appli |
+| app info | infos sur l'appli |
+| folder | dossier |
+| home screen | écran d'accueil |
+| home app | écran d'accueil |
+| icon | icône |
+| long press | appui prolongé |
+| lock, unlock | verrouiller, déverrouiller |
+| notification dot | pastille de notification |
+| round button | bouton rond |
+| section | section |
+| status bar | barre d'état |
+| uninstall | désinstaller |
+| wallpaper | fond d'écran |
+| widget | widget |
