@@ -1383,7 +1383,10 @@ fun LauncherScreen(
                 val distance = with(density) { SlotRevealDistance.toPx() }
                 derivedStateOf { drag.dragging != null && drag.moved && buttonsArea.inflate(distance).contains(drag.pointer) }
             }
-            Column(
+            // Not while a widget is resized, as they could cover its handles. A widget is also held first
+            // to move it, so they only come back once it's dropped.
+            AnimatedVisibility(
+                visible = resizingWidget == null && (widgetDragId == null || widgetDragId == NEW_WIDGET),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
@@ -1398,6 +1401,10 @@ fun LauncherScreen(
                         }
                     }
                     .onGloballyPositioned { buttonsArea = it.boundsInRoot() },
+                enter = fadeIn(tween(ButtonsFadeMillis)) + scaleIn(tween(ButtonsFadeMillis), initialScale = ButtonsHiddenScale),
+                exit = fadeOut(tween(ButtonsFadeMillis)) + scaleOut(tween(ButtonsFadeMillis), targetScale = ButtonsHiddenScale),
+            ) {
+            Column(
                 // Colored icons are smaller than the round buttons, in the same places: closer
                 // together, so they're about as far apart as the buttons look.
                 verticalArrangement = Arrangement.spacedBy(if (LocalColoredIcons.current) ColoredButtonGap else RoundButtonGap),
@@ -1454,6 +1461,7 @@ fun LauncherScreen(
                     }
                     }
                 }
+            }
             }
 
             // Behind an open folder, over the traces of the home screen. Comes and goes with them.
@@ -1680,6 +1688,10 @@ private fun TopToast(message: Int?, onTimeout: () -> Unit) {
         }
     }
 }
+
+/** The round buttons, as they go away while a widget is resized. */
+private const val ButtonsFadeMillis = 150
+private const val ButtonsHiddenScale = 0.8f
 
 private val ToastTopGap = 12.dp
 private const val ToastTime = 2_500L
