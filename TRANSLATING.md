@@ -6,6 +6,7 @@
 | British English | `app/src/main/res/values-en-rGB/strings.xml` | Only texts that differ from American English. Android also uses it for other international English, such as Australian. |
 | Finnish | `app/src/main/res/values-fi/strings.xml` | Every text. |
 | German | `app/src/main/res/values-de/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Dutch | `app/src/main/res/values-nl/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Swedish | `app/src/main/res/values-sv/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | French | `app/src/main/res/values-fr/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Spanish | `app/src/main/res/values-es/strings.xml` | Every text. For Spain and Latin America alike. Not reviewed yet by someone who speaks it. |
@@ -126,6 +127,26 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | uninstall | deinstallieren |
 | wallpaper | Hintergrund |
 | widget | Widget (Widgets) |
+
+**Dutch:** speaks to the reader as *je*.
+
+| English | Dutch |
+|---|---|
+| app | app (apps) |
+| app info | app-info |
+| folder | map |
+| home screen | startscherm |
+| home app | startscherm-app |
+| icon | icoon (iconen) |
+| long press | vasthouden |
+| lock, unlock | vergrendelen, ontgrendelen |
+| notification dot | meldingsstipje |
+| round button | ronde knop |
+| section | sectie |
+| status bar | statusbalk |
+| uninstall | deïnstalleren |
+| wallpaper | achtergrond |
+| widget | widget (widgets) |
 
 **Swedish:** speaks to the reader as *du*.
 
