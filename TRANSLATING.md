@@ -12,6 +12,7 @@
 | Spanish | `app/src/main/res/values-es/strings.xml` | Every text. For Spain and Latin America alike. Not reviewed yet by someone who speaks it. |
 | Brazilian Portuguese | `app/src/main/res/values-pt-rBR/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | European Portuguese | `app/src/main/res/values-pt-rPT/strings.xml` | Every text. Android also uses it for other Portuguese outside Brazil, such as Angolan. Not reviewed yet by someone who speaks it. |
+| Ukrainian | `app/src/main/res/values-uk/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 
 Sonet follows the phone's language. People can also choose another one for Sonet alone, in Android's
 settings under **Apps → Sonet Launcher → Language**.
@@ -247,3 +248,24 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | uninstall | desinstalar |
 | wallpaper | imagem de fundo |
 | widget | widget |
+
+**Ukrainian:** speaks to the reader as *ви*. Names are followed by a colon or in «quotation marks», so
+that nothing has to agree with them.
+
+| English | Ukrainian |
+|---|---|
+| app | додаток (додатки) |
+| app info | про додаток |
+| folder | папка |
+| home screen | головний екран |
+| home app | головний додаток |
+| icon | значок (значки) |
+| long press | натиснути і втримувати |
+| lock, unlock | заблокувати, розблокувати |
+| notification dot | значок сповіщення |
+| round button | кругла кнопка |
+| section | розділ |
+| status bar | рядок стану |
+| uninstall | видалити |
+| wallpaper | фоновий малюнок |
+| widget | віджет (віджети) |
