@@ -13,6 +13,7 @@
 | Italian | `app/src/main/res/values-it/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Brazilian Portuguese | `app/src/main/res/values-pt-rBR/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | European Portuguese | `app/src/main/res/values-pt-rPT/strings.xml` | Every text. Android also uses it for other Portuguese outside Brazil, such as Angolan. Not reviewed yet by someone who speaks it. |
+| Polish | `app/src/main/res/values-pl/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Ukrainian | `app/src/main/res/values-uk/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 
 Sonet follows the phone's language. People can also choose another one for Sonet alone, in Android's
@@ -269,6 +270,26 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | uninstall | desinstalar |
 | wallpaper | imagem de fundo |
 | widget | widget |
+
+**Polish:** speaks to the reader as *ty*. Names come before or after a colon where they'd otherwise have to be inflected.
+
+| English | Polish |
+|---|---|
+| app | aplikacja (aplikacje) |
+| app info | o aplikacji |
+| folder | folder |
+| home screen | ekran główny |
+| home app | ekran główny |
+| icon | ikona (ikony) |
+| long press | nacisnąć i przytrzymać |
+| lock, unlock | zablokować, odblokować |
+| notification dot | kropka powiadomienia |
+| round button | okrągły przycisk |
+| section | sekcja |
+| status bar | pasek stanu |
+| uninstall | odinstalować |
+| wallpaper | tapeta |
+| widget | widżet (widżety) |
 
 **Ukrainian:** speaks to the reader as *ви*. Names are followed by a colon or in «quotation marks», so
 that nothing has to agree with them.
