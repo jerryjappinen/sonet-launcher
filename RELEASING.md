@@ -12,6 +12,7 @@ marked **Google Play** only apply from then on.
 - Merge everything that should ship into `main` through pull requests, with all checks
   passing. Look at any security findings on those pull requests (CodeQL, the sensitive-change
   warnings, the Claude review) before merging.
+- Review the translations: see [Before a release](TRANSLATING.md#b-before-a-release).
 - Update your local `main`:
 
   ```bash

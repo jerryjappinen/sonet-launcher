@@ -1,12 +1,13 @@
-<resources>
-    <string name="app_name">Sonet Launcher</string>
+<!-- American English, and the source for all other languages: see TRANSLATING.md. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="app_name" translatable="false">Sonet Launcher</string>
     <!-- Names of the folders new users start with. -->
     <string name="folder_google" translatable="false">Google</string>
     <string name="folder_samsung" translatable="false">Samsung</string>
     <string name="folder_games">Games</string>
     <string name="folder_media">Media</string>
     <string name="folder_social">Social</string>
-    <string name="folder_utility">Utility</string>
+    <string name="folder_utility">Utilities</string>
     <string name="folder_other">Other</string>
     <!-- Name of the folder work apps start in. -->
     <string name="work">Work</string>
@@ -19,7 +20,7 @@
     <string name="app_info">App info</string>
     <string name="uninstall">Uninstall</string>
     <!-- For system apps and apps an admin doesn't allow to be removed. -->
-    <string name="cannot_uninstall">This app cannot be uninstalled</string>
+    <string name="cannot_uninstall">This app can\'t be uninstalled</string>
     <string name="could_not_open_app">Couldn\'t open %1$s</string>
     <string name="could_not_open_link">Couldn\'t open the link</string>
     <string name="could_not_open_settings">Couldn\'t open settings</string>
@@ -33,8 +34,8 @@
     <string name="icon_shape">Icon shape</string>
     <string name="icon_shape_circle">Circle</string>
     <string name="icon_shape_square">Rounded square</string>
-    <string name="icon_shape_four_sided">Four-sided cookie</string>
-    <string name="icon_shape_seven_sided">Seven-sided cookie</string>
+    <string name="icon_shape_four_sided">Wavy square</string>
+    <string name="icon_shape_seven_sided">Wavy circle</string>
     <string name="strong_overlay">Shadow</string>
     <string name="high_contrast_text">High contrast</string>
     <string name="status_bar">Status bar</string>
@@ -44,7 +45,7 @@
     <string name="swipe_down">Swipe down anywhere</string>
     <!-- Shown before Android's settings open, where the user gives Sonet notification access. -->
     <string name="notification_access_title">Notification dots</string>
-    <string name="notification_access_reason">To see notification dots, grant Sonet Launcher the notification access permission. No notification content will leave your device.</string>
+    <string name="notification_access_reason">To see notification dots, allow Sonet Launcher to access your notifications. No notification content will leave your device.</string>
     <string name="notification_access_continue">Continue</string>
     <string name="notification_access_not_now">Not now</string>
     <string name="change_wallpaper">Wallpaper</string>
@@ -65,7 +66,7 @@
     <string name="color_graphite">Graphite</string>
     <string name="color_navy">Navy</string>
     <string name="color_forest">Forest</string>
-    <string name="color_aubergine">Aubergine</string>
+    <string name="color_aubergine">Eggplant</string>
     <string name="color_burgundy">Burgundy</string>
     <string name="color_terracotta">Terracotta</string>
     <string name="color_sand">Sand</string>
@@ -96,14 +97,14 @@
     </string-array>
     <string name="more_options">More options</string>
     <string name="more_settings">More settings</string>
-    <string name="set_as_default">Set as default launcher</string>
+    <string name="set_as_default">Set as home app</string>
     <string name="lock">Lock</string>
     <string name="unlock">Unlock</string>
-    <string name="locked">Launcher locked</string>
-    <string name="unlocked">Launcher unlocked</string>
+    <string name="locked">Home screen locked</string>
+    <string name="unlocked">Home screen unlocked</string>
     <string name="lock_title">Prevent accidental use</string>
     <!-- It really takes 4 seconds, on purpose: see LockedPressMillis. -->
-    <string name="lock_text">Apps and widgets cannot be moved or resized. To unlock, press the wallpaper for 5 seconds.</string>
+    <string name="lock_text">Apps and widgets can\'t be moved or resized. To unlock, press and hold the wallpaper for 5 seconds.</string>
     <string name="lock_down">Lock down</string>
     <string name="no_widgets">No widgets available</string>
     <string name="remove_widget">Remove widget</string>
@@ -116,7 +117,7 @@
         <item quantity="other">Folder, %d apps</item>
     </plurals>
     <string name="a11y_work_app">Work</string>
-    <string name="a11y_cloned_app">Copy</string>
+    <string name="a11y_cloned_app">Cloned app</string>
     <string name="a11y_paused_app">Paused</string>
     <string name="a11y_has_notifications">Has notifications</string>
     <string name="a11y_section">Section %d</string>
