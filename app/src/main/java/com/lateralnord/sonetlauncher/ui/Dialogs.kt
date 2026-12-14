@@ -684,7 +684,11 @@ fun LauncherPreferencesSheet(
                 Spacer(Modifier.height(WidgetsGap))
                 // Above what changes as the sheet opens fully, so it's there part way open too.
                 if (onSetAsDefault != null) {
-                    Box(Modifier.fillMaxWidth().padding(horizontal = SheetMargin), contentAlignment = Alignment.Center) {
+                    Box(
+                        // As far from the preferences, which have some space above them, as from the widgets.
+                        Modifier.fillMaxWidth().padding(start = SheetMargin, end = SheetMargin, bottom = WidgetsGap - OptionGap),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         PillButton(stringResource(R.string.set_as_default), accented = true, onClick = onSetAsDefault)
                     }
                 }
