@@ -422,31 +422,34 @@ fun WidgetRow(
                 )
             }
             if (resizing) {
-                fun dragVertically(dy: Dp) {
+                // Lambdas, not local functions: references to a local function count as equal even
+                // when it has captured new values, so the handles would keep calling the first one.
+                val dragVertically = { dy: Dp ->
                     dragHeight = ((dragHeight ?: height) + dy).coerceIn(heights.start, heights.endInclusive)
                 }
                 // Centered, the widget grows on both sides, so the handle keeps up with the finger.
-                fun dragHorizontally(dx: Dp) {
+                val dragHorizontally = { dx: Dp ->
                     val grow = if (centered) dx * 2 else dx
                     dragWidth = ((dragWidth ?: width) + grow).coerceIn(widths.start, widths.endInclusive)
                 }
-                fun end() {
-                    if (dragHeight == null && dragWidth == null) return
-                    val w = dragWidth ?: width
-                    // Within a hair of the full width counts as full width, so it keeps filling the row.
-                    onResize(if (w >= available - 1.dp) null else w.value, dragHeight?.value ?: widget.height)
+                val end = {
+                    if (dragHeight != null || dragWidth != null) {
+                        val w = dragWidth ?: width
+                        // Within a hair of the full width counts as full width, so it keeps filling the row.
+                        onResize(if (w >= available - 1.dp) null else w.value, dragHeight?.value ?: widget.height)
+                    }
                 }
                 val edge = HandleTouchSize / 2 + FrameInset
                 if (canResizeVertically(info)) {
-                    ResizeHandle(frameColor, Modifier.align(Alignment.TopCenter).offset(y = -edge), onDrag = { _, dy -> dragVertically(-dy) }, onEnd = ::end)
-                    ResizeHandle(frameColor, Modifier.align(Alignment.BottomCenter).offset(y = edge), onDrag = { _, dy -> dragVertically(dy) }, onEnd = ::end)
+                    ResizeHandle(frameColor, Modifier.align(Alignment.TopCenter).offset(y = -edge), onDrag = { _, dy -> dragVertically(-dy) }, onEnd = end)
+                    ResizeHandle(frameColor, Modifier.align(Alignment.BottomCenter).offset(y = edge), onDrag = { _, dy -> dragVertically(dy) }, onEnd = end)
                 }
                 if (canResizeHorizontally(info)) {
                     // On the left, the widget's left edge stays put, so only the right side has a handle.
                     if (centered) {
-                        ResizeHandle(frameColor, Modifier.align(Alignment.CenterStart).offset(x = -edge), onDrag = { dx, _ -> dragHorizontally(-dx) }, onEnd = ::end)
+                        ResizeHandle(frameColor, Modifier.align(Alignment.CenterStart).offset(x = -edge), onDrag = { dx, _ -> dragHorizontally(-dx) }, onEnd = end)
                     }
-                    ResizeHandle(frameColor, Modifier.align(Alignment.CenterEnd).offset(x = edge), onDrag = { dx, _ -> dragHorizontally(dx) }, onEnd = ::end)
+                    ResizeHandle(frameColor, Modifier.align(Alignment.CenterEnd).offset(x = edge), onDrag = { dx, _ -> dragHorizontally(dx) }, onEnd = end)
                 }
                 // On the frame's top edge, near its right corner.
                 RemoveButton(
