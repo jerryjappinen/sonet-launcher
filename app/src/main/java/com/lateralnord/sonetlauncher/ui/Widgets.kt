@@ -123,11 +123,12 @@ private const val PressedScale = 0.97f
 
 /**
  * The places widgets can sit, top to bottom, for the list as shown: above the first app,
- * above each divider, and at the end.
+ * above each divider, above the folders if there are any, and at the end.
  */
-fun widgetSlots(main: List<MainSection>): List<String> =
+fun widgetSlots(main: List<MainSection>, hasFolders: Boolean): List<String> =
     listOf(WidgetSlot.TOP) +
         main.drop(1).mapNotNull { it.dividerId?.let(WidgetSlot::beforeDivider) } +
+        listOfNotNull(WidgetSlot.FOLDERS.takeIf { hasFolders }) +
         WidgetSlot.BOTTOM
 
 /** Where [widget] is shown: its slot, or the end of the list if that slot is gone (e.g. its divider was removed). */
@@ -220,6 +221,8 @@ fun withNewWidget(widgets: List<PlacedWidget>, id: Int, drop: WidgetDrop, slots:
 /** Keys for the list items whose positions widget dragging needs. */
 object WidgetBoundsKeys {
     const val START_GAP = "start-gap"
+    /** The space between the apps and the folders. */
+    const val FOLDERS_GAP = "folders-gap"
     const val LIST_END = "list-end"
     /** Just below the last app or folder, above any widgets at the bottom. */
     const val CONTENT_END = "content-end"
@@ -229,6 +232,7 @@ object WidgetBoundsKeys {
     /** The item right after [slot]'s widgets. */
     fun slotEnd(slot: String): String = when (slot) {
         WidgetSlot.TOP -> START_GAP
+        WidgetSlot.FOLDERS -> FOLDERS_GAP
         WidgetSlot.BOTTOM -> LIST_END
         else -> divider(slot.removePrefix(WidgetSlot.beforeDivider("")))
     }

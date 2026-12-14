@@ -374,7 +374,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      */
     fun placeWidget(id: Int, slot: String, index: Int?) {
         if (index != null) {
-            val slots = widgetSlots(sections.value.main)
+            val slots = sections.value.let { widgetSlots(it.main, hasFolders = it.groups.isNotEmpty()) }
             return widgetStore.save(withNewWidget(widgetStore.widgets.value, id, WidgetDrop(slot, index), slots))
         }
         val widget = PlacedWidget(id, slot)

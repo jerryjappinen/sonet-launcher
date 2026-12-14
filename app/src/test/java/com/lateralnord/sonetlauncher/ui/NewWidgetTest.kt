@@ -1,5 +1,6 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.ui.geometry.Rect
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import org.junit.Assert.assertEquals
@@ -29,6 +30,24 @@ class NewWidgetTest {
     @Test
     fun `can be alone in its place`() =
         assertEquals(listOf(listOf(1, 2), listOf(9), listOf(3)), shown(between, 0))
+
+    @Test
+    fun `can go between the apps and the folders`() {
+        val places = widgetSlots(emptyList(), hasFolders = true)
+        assertEquals(listOf(WidgetSlot.TOP, WidgetSlot.FOLDERS, WidgetSlot.BOTTOM), places)
+        val bounds = mapOf(
+            WidgetBoundsKeys.START_GAP to Rect(0f, 100f, 400f, 100f),
+            WidgetBoundsKeys.FOLDERS_GAP to Rect(0f, 500f, 400f, 520f),
+            WidgetBoundsKeys.LIST_END to Rect(0f, 900f, 400f, 900f),
+        )
+        assertEquals(WidgetDrop(WidgetSlot.FOLDERS, 0), nearestWidgetDrop(emptyList(), NEW_WIDGET, places, bounds, 550f)?.first)
+    }
+
+    @Test
+    fun `without folders, widgets above them are at the end`() {
+        val places = widgetSlots(emptyList(), hasFolders = false)
+        assertEquals(WidgetSlot.BOTTOM, effectiveSlot(PlacedWidget(1, WidgetSlot.FOLDERS), places))
+    }
 
     @Test
     fun `can go at the very end`() =

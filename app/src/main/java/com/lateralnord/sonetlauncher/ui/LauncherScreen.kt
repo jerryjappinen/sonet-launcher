@@ -500,7 +500,7 @@ fun LauncherScreen(
         }
     }
     // Where widgets can sit in the list as shown, and the widgets whose app is still there.
-    val widgetSlots = widgetSlots(mainSections)
+    val widgetSlots = widgetSlots(mainSections, hasFolders = sections.groups.isNotEmpty())
     // Not before the apps are loaded: alone in the list, a widget would sit at the bottom, then
     // slide up as the apps appear below it.
     val shownWidgets = if (!sections.loaded) emptyList() else widgets.mapNotNull { w -> widgetHost.info(w.id)?.let { w to it } }
@@ -1170,13 +1170,18 @@ fun LauncherScreen(
                     }
                 }
 
+                widgetItems(WidgetSlot.FOLDERS)
+
                 // Folders come after all sections, set apart from them.
                 if (sections.main.isNotEmpty() && sections.groups.isNotEmpty()) {
-                    item(key = "folders-gap") {
+                    item(key = WidgetBoundsKeys.FOLDERS_GAP) {
                         GapRow(
                             height = FoldersGap,
                             active = drag.hovered == DropTarget.NewSection(null),
-                            modifier = Modifier.animateItem().dropTarget(drag, DropTarget.NewSection(null)),
+                            modifier = Modifier
+                                .animateItem()
+                                .dropTarget(drag, DropTarget.NewSection(null))
+                                .tracked(itemBounds, WidgetBoundsKeys.FOLDERS_GAP),
                         )
                     }
                 }
