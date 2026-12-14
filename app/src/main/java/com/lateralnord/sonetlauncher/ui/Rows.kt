@@ -167,11 +167,14 @@ fun WallpaperContrast.rowStyle(highContrast: Boolean = false, textShadow: Shadow
 fun RowStyle.forFolder(listStyle: AppListStyle): RowStyle =
     if (listStyle.showsIcons) this else copy(titleSize = FolderTitleSize, largerWithoutIcon = false)
 
-private const val TouchedScale = 0.97f
+private const val TouchedScale = 0.95f
 private const val TouchedAlpha = 0.85f
-private const val HeldScale = 0.95f
+private const val HeldScale = 0.92f
 private const val HeldAlpha = 0.7f
+/** How long a quick tap's press is kept. */
 private const val PressMillis = 120
+private const val PressFadeMillis = 60
+private const val ReleaseFadeMillis = 200
 private const val TouchDelayMillis = 30L
 
 /** How a row is being pressed: each shrinks and fades it a little more than the one before. */
@@ -285,8 +288,12 @@ fun ListRow(
         LocalLocked.current && touch == PressStage.Held -> PressStage.Touched
         else -> touch
     }
-    val pressScale by animateFloatAsState(press.scale, Motion.Small, label = "pressScale")
-    val pressAlpha by animateFloatAsState(if (dimmed) DimmedAlpha else press.alpha, tween(PressMillis), label = "pressAlpha")
+    val pressScale by animateFloatAsState(press.scale, if (press == PressStage.None) Motion.Release else Motion.Press, label = "pressScale")
+    val pressAlpha by animateFloatAsState(
+        if (dimmed) DimmedAlpha else press.alpha,
+        tween(if (press == PressStage.None) ReleaseFadeMillis else PressFadeMillis),
+        label = "pressAlpha",
+    )
     // Drop-target highlight: a faint wash of the row's own text color, so it suits both dark
     // and light text and both the wallpaper and popups.
     val highlight = if (highlighted) style.text.copy(alpha = HighlightAlpha) else Color.Transparent

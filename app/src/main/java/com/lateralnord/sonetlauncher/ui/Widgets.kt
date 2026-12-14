@@ -378,7 +378,7 @@ fun WidgetRow(
         view.updateAppWidgetSize(Bundle(), listOf(SizeF(w, h)))
     }
 
-    val scale by animateFloatAsState(if (pressed) PressedScale else 1f, Motion.Small, label = "widgetPressScale")
+    val scale by animateFloatAsState(if (pressed) PressedScale else 1f, if (pressed) Motion.Press else Motion.Release, label = "widgetPressScale")
     val corner = dimensionResource(android.R.dimen.system_app_widget_background_radius)
     BoxWithConstraints(
         modifier
