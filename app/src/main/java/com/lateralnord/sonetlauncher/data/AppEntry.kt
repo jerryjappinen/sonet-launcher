@@ -113,7 +113,8 @@ data class AppSections(
  * - The main list is split into sections as [layout] says; apps no section claims join its
  *   default section. Sections with no apps are left out, so a divider never sits next to
  *   another.
- * App order is preserved, so sort [installed]'s apps before calling; groups are ordered by [nameOrder].
+ * App order is preserved, so sort [installed]'s apps before calling; groups are ordered by [nameOrder],
+ * as [folderOrder] says.
  */
 fun partitionApps(
     installed: InstalledApps,
@@ -137,7 +138,7 @@ fun partitionApps(
     val appsByGroup = grouped.groupBy { groupOf.getValue(it.key) }
     val sections = shownGroups
         .mapNotNull { g -> appsByGroup[g.id]?.let { GroupSection(g, it) } }
-        .sortedWith(compareBy(nameOrder) { it.group.name })
+        .sortedWith(compareBy(folderOrder(nameOrder)) { it.group.name })
     val dividers = layout.dividers
     val dividerOf = buildMap { dividers.forEachIndexed { i, d -> d.members.forEach { put(it, i) } } }
     val inTop = layout.top.toHashSet()
