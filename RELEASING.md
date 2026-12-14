@@ -13,6 +13,8 @@ marked **Google Play** only apply from then on.
   passing. Look at any security findings on those pull requests (CodeQL, the sensitive-change
   warnings, the Claude review) before merging.
 - Review the translations: see [Before a release](TRANSLATING.md#b-before-a-release).
+- Test it thoroughly, since changes only get a quick check while they're made: see [Before a
+  release](CLAUDE.md#before-a-release).
 - Update your local `main`:
 
   ```bash

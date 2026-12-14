@@ -34,8 +34,9 @@ the steps below are for.
    request.
 5. **If you change what an English text means**, update its translations too. If the meaning is new,
    give it a new name: then the build fails until every language has it.
-6. **Look at it on a device** in every language, above all for text that's cut off: Finnish is often
-   a third longer than English. This switches only Sonet, and the second command switches it back:
+6. **Look at it on a device** in English. If space is tight, look at a long language too, such as
+   German or Finnish, which are often a third longer. All languages are for [before a
+   release](#b-before-a-release). This switches only Sonet, and the second command switches it back:
 
    ```bash
    adb shell cmd locale set-app-locales com.lateralnord.sonetlauncher --locales fi
@@ -60,7 +61,7 @@ Names, such as *Sonet Launcher*, have `translatable="false"` and are only in `va
 2. **Go through every `CHECK`**: a translation that stayed the same while the English changed, or a
    text that may need British spelling. Fix it, or leave it if it's still right.
 3. **Have someone who speaks the language read the new and changed texts**, next to the English.
-4. **Look at the changed screens** in every language, as in A6. Include the launcher preferences, the "…" menu,
+4. **Look at the changed screens** in every language, also with a large font. Switch languages as in A6. Include the launcher preferences, the "…" menu,
    the wallpaper menu, Lock and About.
 5. Merge any fixes into `main`, then carry on with [RELEASING.md](RELEASING.md).
 
