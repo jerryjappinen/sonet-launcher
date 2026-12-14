@@ -251,7 +251,10 @@ private const val FolderFadeInDelayMillis = 80
 private const val FolderFadeInMillis = 200
 /** How much of the way from a folder to the home screen a swipe back goes, before it's closed. */
 private const val FolderBackShare = 0.4f
-private const val FolderBackGrowth = 0.04f
+private const val FolderBackShrink = 0.04f
+/** How big a folder is when it starts to grow out of its row, and when it's gone again. */
+private const val FolderStartScale = 0.8f
+private const val FolderEndScale = 0.88f
 
 /**
  * A part of the home screen (its list, or one round button) while a folder is open over it
@@ -1869,10 +1872,22 @@ private fun FolderPopupHost(
     }
     // The folder was closed by going home: keeps the new name, if there is one.
     LaunchedEffect(openFolder) { if (openFolder == null && !saveName()) nameInput = null }
-    // Settles into place from the folder's row as the home screen shrinks away behind it, and
-    // the reverse on closing.
+    val title = if (isHidden) stringResource(R.string.hidden_apps) else savedName ?: group!!.group.name
+    // The folder's name moves from its row to the top of the folder, and back. Not while it's a text
+    // field, or if the folder is already out of view because an app was dragged out of it.
+    val flight = remember(landing) { landing?.let(::TitleFlight) }
+    LaunchedEffect(flight, folderId, openFolder != null) {
+        if (renaming || draggedOut) flight?.stop() else flight?.fly(folderId, open = openFolder != null)
+    }
+    DisposableEffect(flight) { onDispose { flight?.stop() } }
+    // Grows out of the folder's row as the home screen shrinks away behind it, and the reverse on
+    // closing.
     val screenHeight = LocalWindowInfo.current.containerSize.height.toFloat()
-    val origin = TransformOrigin(0.5f, if (anchorY != null && screenHeight > 0f) (anchorY / screenHeight).coerceIn(0f, 1f) else 0.5f)
+    val screenWidth = LocalWindowInfo.current.containerSize.width.toFloat()
+    val originX = remember(landing, folderId, anchorY) {
+        landing?.boundsOf(LandingPlace.Folder(folderId))?.takeIf { screenWidth > 0f }?.let { (it.center.x / screenWidth).coerceIn(0f, 1f) } ?: 0.5f
+    }
+    val origin = TransformOrigin(originX, if (anchorY != null && screenHeight > 0f) (anchorY / screenHeight).coerceIn(0f, 1f) else 0.5f)
     // Not there at first, so that the first folder is animated too: this is only composed once one opens.
     val visibility = remember { MutableTransitionState(false) }
     visibility.targetState = openFolder != null
@@ -1881,19 +1896,18 @@ private fun FolderPopupHost(
         // Starts on its way out with a swipe back.
         modifier = Modifier.graphicsLayer {
             val progress = back()
-            scaleX = 1f + FolderBackGrowth * progress
+            scaleX = 1f - FolderBackShrink * progress
             scaleY = scaleX
             alpha = 1f - FolderBackShare * progress
             transformOrigin = origin
         },
         // In only once the home screen has (almost) gone; away at once on closing.
         enter = fadeIn(tween(FolderFadeInMillis, delayMillis = FolderFadeInDelayMillis)) +
-            scaleIn(Motion.Large, initialScale = 1.06f, transformOrigin = origin),
+            scaleIn(Motion.Large, initialScale = FolderStartScale, transformOrigin = origin),
         exit = fadeOut(tween(FolderFadeOutMillis)) +
-            scaleOut(Motion.Exit, targetScale = 1.06f, transformOrigin = origin),
+            scaleOut(Motion.Exit, targetScale = FolderEndScale, transformOrigin = origin),
     ) {
     DisposableEffect(Unit) { onDispose { draggedOut = false } }
-    val title = if (isHidden) stringResource(R.string.hidden_apps) else savedName ?: group!!.group.name
     val listState = rememberLazyListState()
     // As in the main list: near the top or bottom of the screen, a folder that's too long scrolls.
     LaunchedEffect(draggingInside) {
@@ -1915,7 +1929,12 @@ private fun FolderPopupHost(
         hidden = draggedOut,
         atTop = renaming,
         onBounds = { panel = it },
-        modifier = if (renaming) {
+        modifier = if (openFolder == null) {
+            // On its way out: a quick tap isn't meant for what was here.
+            Modifier.pointerInput(Unit) {
+                awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
+            }
+        } else if (renaming) {
             // Touching anything but the title only ends renaming.
             Modifier.pointerInput(Unit) {
                 awaitEachGesture {
@@ -1946,6 +1965,7 @@ private fun FolderPopupHost(
                 onClick = group?.let { { nameInput = TextFieldState(savedName ?: it.group.name) } },
                 input = nameInput,
                 onDone = { currentFinishRenaming() },
+                place = LandingPlace.FolderTitle(folderId),
                 modifier = Modifier.occupies(occupied, "title").onGloballyPositioned { titleArea = it.boundsInRoot() },
             )
         },
@@ -2071,6 +2091,8 @@ private fun FolderPopupHost(
     }
 
     }
+
+    if (flight != null) FlyingTitle(flight, title, style.forFolder(LocalAppListStyle.current))
 
     // The held app follows the finger inside the folder too. Once it's dragged out, the main
     // list's drag takes over drawing it.

@@ -39,6 +39,8 @@ sealed interface LandingPlace {
     data class InFolder(val folder: String, val app: String) : LandingPlace
     /** A folder's row in the main list. */
     data class Folder(val id: String) : LandingPlace
+    /** The name at the top of the open folder: see [TitleFlight]. */
+    data class FolderTitle(val id: String) : LandingPlace
 }
 
 /**
@@ -66,6 +68,8 @@ class Landing(private val scope: CoroutineScope, private val nudgeVelocity: Floa
     private var startBounds: Rect? = null
     /** What was pushed by the app that went into it, and how far from its place that is. */
     private var nudged by mutableStateOf<LandingPlace?>(null)
+    /** What's elsewhere right now, so it doesn't show in its place: see [TitleFlight]. */
+    var away by mutableStateOf(emptySet<LandingPlace>())
     private val nudge = Animatable(Offset.Zero, Offset.VectorConverter)
 
     /** [app] lands on [place], wherever that is by then. If it isn't on screen, the app fades away. */
@@ -144,6 +148,7 @@ class Landing(private val scope: CoroutineScope, private val nudgeVelocity: Floa
 
     /** How [place] shows: not while its app is still on its way there. */
     internal fun alphaOf(place: LandingPlace): Float = when {
+        place in away -> 0f
         to != place -> 1f
         // The icon on a button can have another color: it fades in below this one, which then fades out.
         place is LandingPlace.OnButton -> progressIn(ButtonFadeStart, GhostFadeStart)

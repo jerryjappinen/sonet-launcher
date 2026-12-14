@@ -45,7 +45,8 @@ import com.lateralnord.sonetlauncher.data.AppListStyle
 /**
  * The name above an open folder's apps, smaller than theirs and in line with them. Tapping it
  * calls [onClick], if there is one. With [input], it's a text field in the same place instead,
- * holding that text; [onDone] is the keyboard's Done. [modifier] is for the part that can
+ * holding that text; [onDone] is the keyboard's Done. [place] is for its way here from its row in the
+ * main list (see [TitleFlight]). [modifier] is for the part that can
  * be touched.
  */
 @Composable
@@ -56,6 +57,7 @@ fun FolderTitle(
     onClick: (() -> Unit)?,
     input: TextFieldState?,
     onDone: () -> Unit,
+    place: LandingPlace?,
     modifier: Modifier = Modifier,
 ) {
     val listStyle = LocalAppListStyle.current
@@ -93,7 +95,7 @@ fun FolderTitle(
             contentAlignment = Alignment.CenterStart,
         ) {
             if (input != null) FolderNameField(input, textStyle, onDone)
-            else Text(title, Modifier.listContent(), style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else Text(title, Modifier.listContent().landingPlace(place), style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

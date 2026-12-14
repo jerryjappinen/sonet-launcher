@@ -127,7 +127,7 @@ private val MainListTitleSize = 24.sp
  * they carry the row on their own. Sizes are in sp, so the system font size still applies.
  */
 @Composable
-private fun rowTitleStyle(style: RowStyle): TextStyle {
+internal fun rowTitleStyle(style: RowStyle): TextStyle {
     val scaled = if (LocalAppListStyle.current.showsIcons || !style.largerWithoutIcon) style.titleSize else style.titleSize * NoIconTitleScale
     return MaterialTheme.typography.bodyLarge.copy(fontSize = scaled, lineHeight = scaled * 1.3f)
 }

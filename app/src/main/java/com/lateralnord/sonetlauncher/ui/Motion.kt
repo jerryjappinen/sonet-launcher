@@ -12,8 +12,11 @@ object Motion {
     /** For what takes up much of the screen, such as a folder. */
     val Large: FiniteAnimationSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 380f, visibilityThreshold = 0.001f)
 
-    /** For something small, such as a menu. */
+    /** For something small, such as a row that's pressed. */
     val Small: FiniteAnimationSpec<Float> = spring(dampingRatio = 0.9f, stiffness = 1400f, visibilityThreshold = 0.001f)
+
+    /** For what grows out of something much smaller, such as a menu out of its button. */
+    val Grow: FiniteAnimationSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 800f, visibilityThreshold = 0.001f)
 
     /** For what goes away while it fades out: no longer than that can be seen. */
     val Exit: FiniteAnimationSpec<Float> = spring(dampingRatio = 0.9f, stiffness = 1400f, visibilityThreshold = 0.01f)

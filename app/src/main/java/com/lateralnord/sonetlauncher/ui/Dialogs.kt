@@ -628,7 +628,7 @@ fun LauncherPreferencesSheet(
     val panel by animateFloatAsState(if (openPanel != null) 1f else 0f, tween(PanelFadeMillis), label = "panel")
     var openPopover by rememberSaveable { mutableStateOf<PreferencesPopover?>(null) }
     val popover by animateFloatAsState(if (openPopover != null) 1f else 0f, tween(PopoverFadeMillis), label = "popover")
-    val popoverGrowth = animateFloatAsState(if (openPopover != null) 1f else 0f, Motion.Small, label = "popoverGrowth")
+    val popoverGrowth = animateFloatAsState(if (openPopover != null) 1f else 0f, if (openPopover != null) Motion.Grow else Motion.Small, label = "popoverGrowth")
     PeekingSheet(
         onDismiss = onDismiss,
         startExpanded = startExpanded,
@@ -1033,7 +1033,7 @@ private fun Pill(
 
 /**
  * A popover in the sheet, called [name], just above [anchor] (the pill that opens it, within the
- * area [modifier] gives it all of). [shown] and [growth] are how far it has faded in and grown, from 0
+ * area [modifier] gives it all of), which it grows out of. [shown] and [growth] are how far it has faded in and grown, from 0
  * to 1, and [back] how far the user has swiped back, which makes it smaller. It stays open while settings in it are changed.
  */
 @Composable
@@ -1050,6 +1050,8 @@ private fun PillPopover(
     // The sheet scrolls on a small screen, where the popover may start above what's in view.
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(Unit) { view.bringIntoView() }
+    // The middle of its pill.
+    var origin by remember { mutableStateOf(TransformOrigin(0.5f, 1f)) }
     Box(
         modifier.layout { measurable, constraints ->
             val margin = SheetMargin.roundToPx()
@@ -1057,10 +1059,12 @@ private fun PillPopover(
             layout(constraints.maxWidth, constraints.maxHeight) {
                 val pill = anchor()
                 val rightmost = (constraints.maxWidth - margin - popover.width).coerceAtLeast(margin)
-                popover.place(
-                    x = (pill.center.x - popover.width / 2f).roundToInt().coerceIn(margin, rightmost),
-                    y = (pill.top - OptionGap.toPx() - popover.height).roundToInt().coerceAtLeast(0),
-                )
+                val x = (pill.center.x - popover.width / 2f).roundToInt().coerceIn(margin, rightmost)
+                val y = (pill.top - OptionGap.toPx() - popover.height).roundToInt().coerceAtLeast(0)
+                popover.place(x, y)
+                if (popover.width > 0 && popover.height > 0) {
+                    origin = TransformOrigin((pill.center.x - x) / popover.width, (pill.center.y - y) / popover.height)
+                }
             }
         },
     ) {
@@ -1071,7 +1075,7 @@ private fun PillPopover(
                     alpha = shown()
                     scaleX = (PopoverStartScale + (1f - PopoverStartScale) * growth()) * (1f - BackShrink * back())
                     scaleY = scaleX
-                    transformOrigin = TransformOrigin(0.5f, 1f)
+                    transformOrigin = origin
                 }
                 .clip(RoundedCornerShape(PopoverCornerRadius))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
@@ -1086,7 +1090,7 @@ private fun PillPopover(
 }
 
 private val PopoverCornerRadius = 24.dp
-private const val PopoverStartScale = 0.9f
+private const val PopoverStartScale = 0.3f
 private val MenuGroupGap = 14.dp
 
 /** Sonet's own pictures, small and in rows, with a ring around the [current] wallpaper. */
