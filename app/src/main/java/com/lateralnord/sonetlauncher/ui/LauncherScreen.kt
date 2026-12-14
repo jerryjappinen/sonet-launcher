@@ -432,6 +432,10 @@ fun LauncherScreen(
     // Explaining why notification dots need access to notifications.
     var askingNotificationAccess by rememberSaveable { mutableStateOf(false) }
     var licensesOpen by rememberSaveable { mutableStateOf(false) }
+    // A dropped app on its way to its place, where it lands with a tick.
+    val landing = remember(scope, haptics, density) {
+        Landing(scope, with(density) { NudgeVelocity.toPx() }) { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
+    }
     // An app is being dragged inside the open folder; outside it, [drag] takes over.
     var draggingInFolder by remember { mutableStateOf(false) }
     // The folder just made by dropping an app on another, until it's open and being named.
@@ -585,6 +589,29 @@ fun LauncherScreen(
         val next = target.place?.let { saved.afterDrop(app, it) }?.takeIf { it != saved }
         if (next != null) settlingFolder = target.id to next
         actions.addToGroup(target.id, app, next)
+    }
+
+    /**
+     * [app], let go of at [from], flies to where it goes when it's dropped on [target]. On nothing in
+     * particular, that's [otherwise].
+     */
+    fun land(app: AppEntry, from: Offset, target: DropTarget?, otherwise: LandingPlace = LandingPlace.InList(app.key)) {
+        when (target) {
+            is DropTarget.Slot -> landing.landOn(app, from, LandingPlace.OnButton(app.key))
+            is DropTarget.App -> landing.landIn(app, from, landing.boundsOf(LandingPlace.InList(target.key)))
+            is DropTarget.Group -> landing.landIn(app, from, LandingPlace.Folder(target.id))
+            is DropTarget.InGroup -> landing.landOn(app, from, LandingPlace.InFolder(target.id, app.key))
+            is DropTarget.Section, is DropTarget.NewSection, is DropTarget.NewFirstSection ->
+                landing.landOn(app, from, LandingPlace.InList(app.key))
+            DropTarget.Trash -> landing.landIn(app, from, drag.boundsOf(DropTarget.Trash))
+            null -> landing.landOn(app, from, otherwise)
+        }
+    }
+
+    /** The system ended the drag: the app goes back to [place]. */
+    fun cancelDrag(place: LandingPlace) {
+        drag.dragging?.takeIf { drag.moved }?.let { landing.landOn(it, drag.pointer, place) }
+        drag.cancel()
     }
 
     fun onDrop(app: AppEntry, target: DropTarget?) {
@@ -961,6 +988,7 @@ fun LauncherScreen(
         LocalIconShape provides iconShape,
         LocalSectionLineColor provides wallpaperStyle.text,
         LocalListContents provides listContents,
+        LocalLanding provides landing,
         LocalLocked provides locked,
         LocalDottedApps provides if (notificationDots) dottedApps else emptySet(),
     ) {
@@ -1209,14 +1237,21 @@ fun LauncherScreen(
                                 enabled = !locked,
                                 onLongPress = {
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    landing.cancel()
                                     drag.start(app, it, sectionTarget)
                                 },
                                 onDrag = { drag.move(it) },
                                 // Dragged: drop it. Held still: nothing happens.
-                                onRelease = { drag.finish()?.let { (dropped, target) -> onDrop(dropped, target) } },
-                                onCancel = { drag.cancel() },
+                                onRelease = {
+                                    drag.finish()?.let { (dropped, target) ->
+                                        land(dropped, drag.pointer, target)
+                                        onDrop(dropped, target)
+                                    }
+                                },
+                                onCancel = { cancelDrag(LandingPlace.InList(app.key)) },
                             ),
                             leading = { AppIcon(app) },
+                            landingPlace = LandingPlace.InList(app.key),
                             onClickLabel = stringResource(R.string.a11y_open),
                             accessibilityActions = mainAppActions(app, sectionIndex, mainSections),
                             // Highlighted when another app hovers over it; held, it shrinks and fades a little.
@@ -1280,6 +1315,7 @@ fun LauncherScreen(
                         },
                         // Only apps have icons.
                         leading = null,
+                        landingPlace = LandingPlace.Folder(group.id),
                         verticalPadding = FolderRowVerticalPadding,
                         onClickLabel = stringResource(R.string.a11y_open_folder),
                         accessibilityActions = listOf(sheetAction()),
@@ -1400,11 +1436,17 @@ fun LauncherScreen(
                                     enabled = !locked,
                                     onLongPress = {
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        landing.cancel()
                                         drag.start(app, it, section = null)
                                     },
                                     onDrag = { drag.move(it) },
-                                    onRelease = { drag.finish()?.let { (dropped, target) -> onDropFromButton(dropped, target) } },
-                                    onCancel = { drag.cancel() },
+                                    onRelease = {
+                                        drag.finish()?.let { (dropped, target) ->
+                                            land(dropped, drag.pointer, target)
+                                            onDropFromButton(dropped, target)
+                                        }
+                                    },
+                                    onCancel = { cancelDrag(LandingPlace.OnButton(app.key)) },
                                 ),
                                 modifier = slotModifier,
                                 accessibilityActions = roundButtonActions(app, slot),
@@ -1452,7 +1494,10 @@ fun LauncherScreen(
                         inside = folderDrags[place],
                         droppedSections = settlingFolder?.takeIf { it.first == folder }?.second,
                         drag = drag,
-                        onDropOut = ::onDropFromFolder,
+                        onDropOut = { app, groupId, target ->
+                            land(app, drag.pointer, target)
+                            onDropFromFolder(app, groupId, target)
+                        },
                         appActions = { app -> folderAppActions(app, folder.takeIf { it != HIDDEN_APPS }) },
                         onDraggingInside = { draggingInFolder = it },
                     )
@@ -1510,6 +1555,7 @@ fun LauncherScreen(
             if (dragged != null && drag.moved) {
                 DragGhost(dragged, pointer = { drag.pointer }, style = wallpaperStyle, iconSize = DragIconSize)
             }
+            LandingGhost(landing, wallpaperStyle, DragIconSize)
 
             // Nothing can be touched until the entrance is over.
             if (!entrance.finished) Box(Modifier.matchParentSize().pointerInput(Unit) {})
@@ -1725,6 +1771,7 @@ private fun FolderPopupHost(
         if (openFolder != null && apps.isEmpty()) onClose()
     }
     val folderId = shownFolder ?: return
+    val landing = LocalLanding.current
     if (apps.isEmpty()) return
 
     val occupied = remember(folderId) { OccupiedAreas() }
@@ -1950,6 +1997,7 @@ private fun FolderPopupHost(
                         onLongPress = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             pressedAt = it
+                            landing?.cancel()
                             inside.start(app, it, sectionTarget.takeIf { group != null })
                         },
                         onDrag = {
@@ -1967,7 +2015,10 @@ private fun FolderPopupHost(
                         },
                         onRelease = {
                             if (!draggedOut) {
-                                inside.finish()?.let { (dropped, target) -> onDropInside(dropped, target) }
+                                inside.finish()?.let { (dropped, target) ->
+                                    landing?.landOn(dropped, inside.pointer, LandingPlace.InFolder(folderId, dropped.key))
+                                    onDropInside(dropped, target)
+                                }
                             } else {
                                 // Stays [draggedOut], so unseen, until it has closed.
                                 val dropped = drag.finish()
@@ -1976,6 +2027,7 @@ private fun FolderPopupHost(
                             }
                         },
                         onCancel = {
+                            if (draggingInside && !draggedOut) landing?.landOn(app, inside.pointer, LandingPlace.InFolder(folderId, app.key))
                             inside.cancel()
                             if (draggedOut) drag.cancel()
                             draggedOut = false
@@ -1983,6 +2035,7 @@ private fun FolderPopupHost(
                     )
                 },
                 leading = { AppIcon(app) },
+                landingPlace = LandingPlace.InFolder(folderId, app.key),
                 onClickLabel = stringResource(R.string.a11y_open),
                 accessibilityActions = appActions(app),
                 // Like the main list: shrinks and fades a little while held, fades more once dragged.
@@ -2065,7 +2118,7 @@ private fun AppButton(
             Image(
                 bitmap = colored ?: app.icon,
                 contentDescription = app.name,
-                modifier = Modifier.size(if (colored != null) ColoredButtonSize else RoundButtonIconSize),
+                modifier = Modifier.landingPlace(LandingPlace.OnButton(app.key)).size(if (colored != null) ColoredButtonSize else RoundButtonIconSize),
                 colorFilter = if (colored != null) null else ColorFilter.tint(content),
             )
         }
