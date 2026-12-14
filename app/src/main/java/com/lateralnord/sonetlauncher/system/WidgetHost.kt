@@ -11,6 +11,9 @@ import android.os.SystemClock
 import android.os.UserManager
 import android.view.MotionEvent
 import android.view.ViewConfiguration
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlin.math.hypot
 
 /**
@@ -32,6 +35,10 @@ class WidgetHost(
         override fun onAppWidgetRemoved(appWidgetId: Int) = onRemoved(appWidgetId)
     }
 
+    /** Whether there were any [availableWidgets] the last time; assumed so until then. */
+    var hasWidgets by mutableStateOf(true)
+        private set
+
     /**
      * Every widget that can be added, of personal and work apps, with the app it belongs to
      * (null if that can't be read). Android itself leaves out work
@@ -49,6 +56,7 @@ class WidgetHost(
         }.map { info ->
             info to runCatching { launcherApps.getApplicationInfo(info.provider.packageName, 0, info.profile) }.getOrNull()
         }.filterNot { (_, app) -> app != null && app.flags and ApplicationInfo.FLAG_SUSPENDED != 0 }
+            .also { hasWidgets = it.isNotEmpty() }
     }
 
     /** The widget's details, or null if its app is gone. */

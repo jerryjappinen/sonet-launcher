@@ -5,6 +5,12 @@
 | American English | `app/src/main/res/values/strings.xml` | Every text. The source for all other languages, and what people see whose language Sonet doesn't have. |
 | British English | `app/src/main/res/values-en-rGB/strings.xml` | Only texts that differ from American English. Android also uses it for other international English, such as Australian. |
 | Finnish | `app/src/main/res/values-fi/strings.xml` | Every text. |
+| German | `app/src/main/res/values-de/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Swedish | `app/src/main/res/values-sv/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| French | `app/src/main/res/values-fr/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Spanish | `app/src/main/res/values-es/strings.xml` | Every text. For Spain and Latin America alike. Not reviewed yet by someone who speaks it. |
+| Brazilian Portuguese | `app/src/main/res/values-pt-rBR/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| European Portuguese | `app/src/main/res/values-pt-rPT/strings.xml` | Every text. Android also uses it for other Portuguese outside Brazil, such as Angolan. Not reviewed yet by someone who speaks it. |
 
 Sonet follows the phone's language. People can also choose another one for Sonet alone, in Android's
 settings under **Apps → Sonet Launcher → Language**.
@@ -99,3 +105,123 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | uninstall | poista asennus |
 | wallpaper | taustakuva |
 | widget | widget (widgetit, widgetejä) |
+
+**German:** speaks to the reader as *du*.
+
+| English | German |
+|---|---|
+| app | App |
+| app info | App-Info |
+| folder | Ordner |
+| home screen | Startbildschirm |
+| home app | Start-App |
+| icon | Symbol |
+| long press | lange drücken, gedrückt halten |
+| lock, unlock | sperren, entsperren |
+| notification dot | Benachrichtigungspunkt |
+| round button | runde Schaltfläche |
+| section | Abschnitt |
+| status bar | Statusleiste |
+| uninstall | deinstallieren |
+| wallpaper | Hintergrund |
+| widget | Widget (Widgets) |
+
+**Swedish:** speaks to the reader as *du*.
+
+| English | Swedish |
+|---|---|
+| app | app (appar) |
+| app info | appinformation |
+| folder | mapp |
+| home screen | startskärm |
+| home app | startskärm |
+| icon | ikon |
+| long press | trycka länge, hålla fingret på |
+| lock, unlock | lås, lås upp |
+| notification dot | aviseringsprick |
+| round button | rund knapp |
+| section | avsnitt |
+| status bar | statusfält |
+| uninstall | avinstallera |
+| wallpaper | bakgrund |
+| widget | widget (widgetar) |
+
+**French:** speaks to the reader as *vous*. A colon has a non-breaking space before it (`\u00A0`).
+
+| English | French |
+|---|---|
+| app | appli |
+| app info | infos sur l'appli |
+| folder | dossier |
+| home screen | écran d'accueil |
+| home app | écran d'accueil |
+| icon | icône |
+| long press | appui prolongé |
+| lock, unlock | verrouiller, déverrouiller |
+| notification dot | pastille de notification |
+| round button | bouton rond |
+| section | section |
+| status bar | barre d'état |
+| uninstall | désinstaller |
+| wallpaper | fond d'écran |
+| widget | widget |
+
+**Spanish:** speaks to the reader as *tú*. Where there's a choice, use words that work in both Spain and Latin America.
+
+| English | Spanish |
+|---|---|
+| app | aplicación |
+| app info | información de la aplicación |
+| folder | carpeta |
+| home screen | pantalla de inicio |
+| home app | pantalla de inicio |
+| icon | icono |
+| long press | mantener pulsado |
+| lock, unlock | bloquear, desbloquear |
+| notification dot | punto de notificación |
+| round button | botón redondo |
+| section | sección |
+| status bar | barra de estado |
+| uninstall | desinstalar |
+| wallpaper | fondo de pantalla |
+| widget | widget |
+
+**Brazilian Portuguese:** speaks to the reader as *você*.
+
+| English | Brazilian Portuguese |
+|---|---|
+| app | app (o app) |
+| app info | informações do app |
+| folder | pasta |
+| home screen | tela inicial |
+| home app | app de início |
+| icon | ícone |
+| long press | tocar e pressionar |
+| lock, unlock | bloquear, desbloquear |
+| notification dot | ponto de notificação |
+| round button | botão redondo |
+| section | seção |
+| status bar | barra de status |
+| uninstall | desinstalar |
+| wallpaper | plano de fundo |
+| widget | widget |
+
+**European Portuguese:** speaks to the reader formally, without *você* or *tu*.
+
+| English | European Portuguese |
+|---|---|
+| app | app (a app) |
+| app info | informações da app |
+| folder | pasta |
+| home screen | ecrã principal |
+| home app | ecrã principal |
+| icon | ícone |
+| long press | tocar sem soltar |
+| lock, unlock | bloquear, desbloquear |
+| notification dot | ponto de notificação |
+| round button | botão redondo |
+| section | secção |
+| status bar | barra de estado |
+| uninstall | desinstalar |
+| wallpaper | imagem de fundo |
+| widget | widget |

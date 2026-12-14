@@ -79,7 +79,6 @@
     <string name="lock_title">Estä tahaton käyttö</string>
     <string name="lock_text">Sovelluksia ja widgetejä ei voi siirtää, eikä niiden kokoa voi muuttaa. Poista lukitus painamalla taustakuvaa 5 sekunnin ajan.</string>
     <string name="lock_down">Lukitse</string>
-    <string name="no_widgets">Widgetejä ei ole saatavilla</string>
     <string name="remove_widget">Poista widget</string>
     <string name="a11y_open">Avaa</string>
     <string name="a11y_folder_name">Kansion nimi</string>

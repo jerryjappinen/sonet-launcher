@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -650,7 +649,8 @@ interface ShelfDrag {
  * Every widget on the phone, grouped by app, shown as a preview of the widget itself, to pick
  * one to add: two rows that scroll sideways, for the top of the preferences sheet.
  * [contentPadding] lets the rows reach the sheet's edges while starting in line with the rest.
- * Until [showWidgets], only their backgrounds are there.
+ * Until [showWidgets], only their backgrounds are there. On the rare phone without any widgets,
+ * Sonet's icon takes their place, in half the height: see [WidgetHost.hasWidgets].
  */
 @Composable
 fun WidgetShelf(
@@ -666,13 +666,15 @@ fun WidgetShelf(
     val loaded by produceState<List<WidgetChoice>?>(null) {
         value = withContext(Dispatchers.IO) { loadWidgetChoices(context, host) }
     }
-    if (loaded?.isEmpty() == true) {
-        Text(stringResource(R.string.no_widgets), modifier.padding(contentPadding).padding(vertical = 16.dp))
+    val height = ShelfCellHeight * 2 + WidgetShelfGap
+    if (!host.hasWidgets) {
+        // Not less: what opens over the preferences needs the room.
+        Box(modifier.fillMaxWidth().height(height / 2), contentAlignment = Alignment.Center) { AppIcon() }
         return
     }
     LazyHorizontalGrid(
         rows = GridCells.Fixed(2),
-        modifier = modifier.height(ShelfCellHeight * 2 + WidgetShelfGap),
+        modifier = modifier.height(height),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(WidgetShelfGap),
         horizontalArrangement = Arrangement.spacedBy(WidgetShelfGap),
