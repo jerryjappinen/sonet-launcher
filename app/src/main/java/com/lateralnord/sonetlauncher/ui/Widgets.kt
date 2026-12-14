@@ -9,7 +9,6 @@ import android.os.Bundle
 import android.os.Process
 import android.util.SizeF
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -379,7 +378,7 @@ fun WidgetRow(
         view.updateAppWidgetSize(Bundle(), listOf(SizeF(w, h)))
     }
 
-    val scale by animateFloatAsState(if (pressed) PressedScale else 1f, tween(120), label = "widgetPressScale")
+    val scale by animateFloatAsState(if (pressed) PressedScale else 1f, Motion.Small, label = "widgetPressScale")
     val corner = dimensionResource(android.R.dimen.system_app_widget_background_radius)
     BoxWithConstraints(
         modifier

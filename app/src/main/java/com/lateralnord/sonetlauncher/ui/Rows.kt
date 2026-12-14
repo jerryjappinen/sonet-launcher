@@ -285,7 +285,7 @@ fun ListRow(
         LocalLocked.current && touch == PressStage.Held -> PressStage.Touched
         else -> touch
     }
-    val pressScale by animateFloatAsState(press.scale, tween(PressMillis), label = "pressScale")
+    val pressScale by animateFloatAsState(press.scale, Motion.Small, label = "pressScale")
     val pressAlpha by animateFloatAsState(if (dimmed) DimmedAlpha else press.alpha, tween(PressMillis), label = "pressAlpha")
     // Drop-target highlight: a faint wash of the row's own text color, so it suits both dark
     // and light text and both the wallpaper and popups.
@@ -495,7 +495,7 @@ fun hasDot(app: AppEntry): Boolean = app.dotKey in LocalDottedApps.current
 
 /** How far a notification dot has grown: 0 (none) to 1. */
 @Composable
-fun dotGrowth(shown: Boolean): State<Float> = animateFloatAsState(if (shown) 1f else 0f, tween(200), label = "dot")
+fun dotGrowth(shown: Boolean): State<Float> = animateFloatAsState(if (shown) 1f else 0f, Motion.Large, label = "dot")
 
 /**
  * A notification dot, if [shown], just past the top end of a row's title. Drawn outside the title's
@@ -507,7 +507,7 @@ private fun Modifier.titleDot(shown: Boolean, style: RowStyle): Modifier {
     val fontSize = rowTitleStyle(style).fontSize
     val diameter = titleDotSize(style)
     return drawBehind {
-        if (growth.value == 0f) return@drawBehind
+        if (growth.value <= 0f) return@drawBehind
         val radius = diameter.toPx() / 2
         // Up against where an AppMark would start, so the two never overlap.
         val past = TitleMarkGap.toPx() - radius

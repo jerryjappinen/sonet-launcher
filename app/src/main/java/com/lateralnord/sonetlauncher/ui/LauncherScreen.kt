@@ -5,6 +5,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
@@ -254,12 +255,12 @@ private const val FolderBackGrowth = 0.04f
 
 /**
  * A part of the home screen (its list, or one round button) while a folder is open over it
- * ([folderShown]): scaled down towards its own center by up to [shrink], blurred and faded by
- * [fade] (0 to 1) to a faint trace of itself, and hidden from screen readers.
+ * ([folderShown]): scaled down towards its own center by up to [shrink], as far as [shrunk] (0 to 1),
+ * blurred and faded by [fade] (0 to 1) to a faint trace of itself, and hidden from screen readers.
  */
-private fun Modifier.homeContent(folderShown: Boolean, fade: Float, shrink: Float = 0.08f): Modifier = this
+private fun Modifier.homeContent(folderShown: Boolean, fade: Float, shrunk: () -> Float, shrink: Float = 0.08f): Modifier = this
     .graphicsLayer {
-        val scale = 1f - shrink * fade
+        val scale = 1f - shrink * shrunk()
         scaleX = scale
         scaleY = scale
         alpha = 1f - (1f - HomeTraceAlpha) * fade
@@ -967,6 +968,9 @@ fun LauncherScreen(
         label = "homeFade",
     )
     val homeFade = if (homeFadeWhenOpen == 0f) 0f else homeFadeWhenOpen * (1f - FolderBackShare * folderBack.progress)
+    // How far the home screen has shrunk away behind the folder.
+    val homeShrinkWhenOpen = animateFloatAsState(if (folderShown) 1f else 0f, Motion.Large, label = "homeShrink")
+    val homeShrink = { homeShrinkWhenOpen.value * (1f - FolderBackShare * folderBack.progress) }
     // An app or widget is being dragged, not just held.
     val dragging = (drag.dragging != null && drag.moved) || draggingInFolder || widgetDragMoved
     // The status bar goes away while something is dragged (the system animates it), and comes
@@ -1017,7 +1021,7 @@ fun LauncherScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     // A subtler shrink than the round buttons': the list is much bigger.
-                    .homeContent(folderShown, homeFade, shrink = 0.04f)
+                    .homeContent(folderShown, homeFade, homeShrink, shrink = 0.04f)
                     .graphicsLayer {
                         val scale = 1f - SheetListShrink * sheetShrink.value
                         scaleX = scale
@@ -1401,8 +1405,8 @@ fun LauncherScreen(
                         }
                     }
                     .onGloballyPositioned { buttonsArea = it.boundsInRoot() },
-                enter = fadeIn(tween(ButtonsFadeMillis)) + scaleIn(tween(ButtonsFadeMillis), initialScale = ButtonsHiddenScale),
-                exit = fadeOut(tween(ButtonsFadeMillis)) + scaleOut(tween(ButtonsFadeMillis), targetScale = ButtonsHiddenScale),
+                enter = fadeIn(tween(ButtonsFadeMillis)) + scaleIn(Motion.Small, initialScale = ButtonsHiddenScale),
+                exit = fadeOut(tween(ButtonsFadeMillis)) + scaleOut(Motion.Exit, targetScale = ButtonsHiddenScale),
             ) {
             Column(
                 // Colored icons are smaller than the round buttons, in the same places: closer
@@ -1418,7 +1422,7 @@ fun LauncherScreen(
                     key(app?.key ?: "free-slot-$slot") {
                     val target = DropTarget.Slot(slot)
                     val slotModifier = Modifier
-                        .homeContent(folderShown, homeFade)
+                        .homeContent(folderShown, homeFade, homeShrink)
                         .then(if (app == null) Modifier else Modifier.entrance(entrance, "button:" + app.key))
                         .dropTarget(drag, target)
                     if (app == null) {
@@ -1869,8 +1873,11 @@ private fun FolderPopupHost(
     // the reverse on closing.
     val screenHeight = LocalWindowInfo.current.containerSize.height.toFloat()
     val origin = TransformOrigin(0.5f, if (anchorY != null && screenHeight > 0f) (anchorY / screenHeight).coerceIn(0f, 1f) else 0.5f)
+    // Not there at first, so that the first folder is animated too: this is only composed once one opens.
+    val visibility = remember { MutableTransitionState(false) }
+    visibility.targetState = openFolder != null
     AnimatedVisibility(
-        visible = openFolder != null,
+        visibleState = visibility,
         // Starts on its way out with a swipe back.
         modifier = Modifier.graphicsLayer {
             val progress = back()
@@ -1881,9 +1888,9 @@ private fun FolderPopupHost(
         },
         // In only once the home screen has (almost) gone; away at once on closing.
         enter = fadeIn(tween(FolderFadeInMillis, delayMillis = FolderFadeInDelayMillis)) +
-            scaleIn(tween(FolderFadeInMillis, delayMillis = FolderFadeInDelayMillis), initialScale = 1.06f, transformOrigin = origin),
+            scaleIn(Motion.Large, initialScale = 1.06f, transformOrigin = origin),
         exit = fadeOut(tween(FolderFadeOutMillis)) +
-            scaleOut(tween(FolderFadeOutMillis), targetScale = 1.06f, transformOrigin = origin),
+            scaleOut(Motion.Exit, targetScale = 1.06f, transformOrigin = origin),
     ) {
     DisposableEffect(Unit) { onDispose { draggedOut = false } }
     val title = if (isHidden) stringResource(R.string.hidden_apps) else savedName ?: group!!.group.name
@@ -2138,7 +2145,8 @@ private fun AppButton(
         // in the icon's color so it stands out from the button and the wallpaper alike.
         val dotGrowth by dotGrowth(hasDot(app))
         Canvas(Modifier.size(size)) {
-            if (dotGrowth == 0f) return@Canvas
+            // A spring can go a little past nothing.
+            if (dotGrowth <= 0f) return@Canvas
             val out = this.size.width / 2 * shape.diagonalEdge
             val at = center + Offset(if (layoutDirection == LayoutDirection.Ltr) out else -out, -out)
             drawCircle(content, (ButtonDotRadius + ButtonDotRim).toPx() * dotGrowth, at)

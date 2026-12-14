@@ -171,7 +171,7 @@ fun FolderPopup(
     }
     LaunchedEffect(rowsArea) { onBounds(rowsArea) }
     val visible by animateFloatAsState(if (hidden) 0f else 1f, tween(durationMillis = 150), label = "folder")
-    val toTop by animateFloatAsState(if (atTop) 1f else 0f, tween(FolderMoveMillis), label = "folderToTop")
+    val toTop by animateFloatAsState(if (atTop) 1f else 0f, Motion.Large, label = "folderToTop")
     val place = remember(anchorY) { FolderPlace() }
     LaunchedEffect(atTop) { if (atTop) listState.animateScrollToItem(0) }
     val statusBar = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
@@ -230,9 +230,6 @@ fun FolderPopup(
         }
     }
 }
-
-/** About as long as the keyboard takes to appear. */
-private const val FolderMoveMillis = 300
 
 /** Where an open folder was first placed on a screen with this much [space]. */
 private class FolderPlace {
@@ -631,6 +628,7 @@ fun LauncherPreferencesSheet(
     val panel by animateFloatAsState(if (openPanel != null) 1f else 0f, tween(PanelFadeMillis), label = "panel")
     var openPopover by rememberSaveable { mutableStateOf<PreferencesPopover?>(null) }
     val popover by animateFloatAsState(if (openPopover != null) 1f else 0f, tween(PopoverFadeMillis), label = "popover")
+    val popoverGrowth = animateFloatAsState(if (openPopover != null) 1f else 0f, Motion.Small, label = "popoverGrowth")
     PeekingSheet(
         onDismiss = onDismiss,
         startExpanded = startExpanded,
@@ -802,6 +800,7 @@ fun LauncherPreferencesSheet(
                         ),
                         anchor = { popoverPills[shown] ?: Rect.Zero },
                         shown = { popover },
+                        growth = { popoverGrowth.value },
                         back = { popoverBack.progress },
                         onClose = { openPopover = null },
                         modifier = Modifier.matchParentSize(),
@@ -1034,14 +1033,15 @@ private fun Pill(
 
 /**
  * A popover in the sheet, called [name], just above [anchor] (the pill that opens it, within the
- * area [modifier] gives it all of). [shown] is how far it has opened, from 0 to 1, and [back] how far
- * the user has swiped back, which makes it smaller. It stays open while settings in it are changed.
+ * area [modifier] gives it all of). [shown] and [growth] are how far it has faded in and grown, from 0
+ * to 1, and [back] how far the user has swiped back, which makes it smaller. It stays open while settings in it are changed.
  */
 @Composable
 private fun PillPopover(
     name: String,
     anchor: () -> Rect,
     shown: () -> Float,
+    growth: () -> Float,
     back: () -> Float,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1069,7 +1069,7 @@ private fun PillPopover(
                 .bringIntoViewRequester(view)
                 .graphicsLayer {
                     alpha = shown()
-                    scaleX = (PopoverStartScale + (1f - PopoverStartScale) * shown()) * (1f - BackShrink * back())
+                    scaleX = (PopoverStartScale + (1f - PopoverStartScale) * growth()) * (1f - BackShrink * back())
                     scaleY = scaleX
                     transformOrigin = TransformOrigin(0.5f, 1f)
                 }
