@@ -6,6 +6,7 @@
 | British English | `app/src/main/res/values-en-rGB/strings.xml` | Only texts that differ from American English. Android also uses it for other international English, such as Australian. |
 | Finnish | `app/src/main/res/values-fi/strings.xml` | Every text. |
 | German | `app/src/main/res/values-de/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Swedish | `app/src/main/res/values-sv/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 
 Sonet follows the phone's language. People can also choose another one for Sonet alone, in Android's
 settings under **Apps → Sonet Launcher → Language**.
@@ -120,3 +121,23 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | uninstall | deinstallieren |
 | wallpaper | Hintergrund |
 | widget | Widget (Widgets) |
+
+**Swedish:** speaks to the reader as *du*.
+
+| English | Swedish |
+|---|---|
+| app | app (appar) |
+| app info | appinformation |
+| folder | mapp |
+| home screen | startskärm |
+| home app | startskärm |
+| icon | ikon |
+| long press | trycka länge, hålla fingret på |
+| lock, unlock | lås, lås upp |
+| notification dot | aviseringsprick |
+| round button | rund knapp |
+| section | avsnitt |
+| status bar | statusfält |
+| uninstall | avinstallera |
+| wallpaper | bakgrund |
+| widget | widget (widgetar) |
