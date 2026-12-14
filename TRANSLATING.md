@@ -10,6 +10,7 @@
 | Swedish | `app/src/main/res/values-sv/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | French | `app/src/main/res/values-fr/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Spanish | `app/src/main/res/values-es/strings.xml` | Every text. For Spain and Latin America alike. Not reviewed yet by someone who speaks it. |
+| Italian | `app/src/main/res/values-it/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Brazilian Portuguese | `app/src/main/res/values-pt-rBR/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | European Portuguese | `app/src/main/res/values-pt-rPT/strings.xml` | Every text. Android also uses it for other Portuguese outside Brazil, such as Angolan. Not reviewed yet by someone who speaks it. |
 | Ukrainian | `app/src/main/res/values-uk/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
@@ -208,6 +209,26 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | uninstall | desinstalar |
 | wallpaper | fondo de pantalla |
 | widget | widget |
+
+**Italian:** speaks to the reader as *tu*. What's said about an app or a folder is feminine, like *app* and *cartella*.
+
+| English | Italian |
+|---|---|
+| app | app (le app) |
+| app info | informazioni app |
+| folder | cartella |
+| home screen | schermata Home |
+| home app | app iniziale |
+| icon | icona (icone) |
+| long press | tenere premuto |
+| lock, unlock | bloccare, sbloccare |
+| notification dot | indicatore di notifica |
+| round button | pulsante rotondo |
+| section | sezione |
+| status bar | barra di stato |
+| uninstall | disinstallare |
+| wallpaper | sfondo |
+| widget | widget (i widget) |
 
 **Brazilian Portuguese:** speaks to the reader as *você*.
 
