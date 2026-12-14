@@ -8,6 +8,7 @@
 | German | `app/src/main/res/values-de/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Dutch | `app/src/main/res/values-nl/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Swedish | `app/src/main/res/values-sv/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Danish | `app/src/main/res/values-da/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | French | `app/src/main/res/values-fr/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Spanish | `app/src/main/res/values-es/strings.xml` | Every text. For Spain and Latin America alike. Not reviewed yet by someone who speaks it. |
 | Italian | `app/src/main/res/values-it/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
@@ -173,6 +174,26 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | uninstall | avinstallera |
 | wallpaper | bakgrund |
 | widget | widget (widgetar) |
+
+**Danish:** speaks to the reader as *du*.
+
+| English | Danish |
+|---|---|
+| app | app (apps) |
+| app info | appinfo |
+| folder | mappe |
+| home screen | startskærm |
+| home app | startapp |
+| icon | ikon (ikoner) |
+| long press | holde fingeren nede, holde fingeren på |
+| lock, unlock | låse, låse op |
+| notification dot | notifikationsprik |
+| round button | rund knap |
+| section | sektion |
+| status bar | statusbjælke |
+| uninstall | afinstallere |
+| wallpaper | baggrund |
+| widget | widget (widgets) |
 
 **French:** speaks to the reader as *vous*. A colon has a non-breaking space before it (`\u00A0`).
 
