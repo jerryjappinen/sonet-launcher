@@ -238,6 +238,8 @@ internal val RowEndPadding = 24.dp
 /** And before its icon: less, as an icon fills the row's round end better than text does. */
 private val IconStartPadding = 16.dp
 val RowVerticalPadding = 8.dp
+/** How far a row can be touched on either side of its highlight, if there's room. */
+private val RowTouchMargin = 8.dp
 /** Folders are closer together than apps. */
 val FolderRowVerticalPadding = 6.dp
 private val MinRowHeight = 40.dp
@@ -307,16 +309,16 @@ fun ListRow(
         // The same on both sides of a title on its own.
         else -> minOf(RowEndPadding, margin)
     }
+    // Less in an open folder, where rows start closer to the edge.
+    val startTouchMargin = if (centered) RowTouchMargin else minOf(RowTouchMargin, margin - startPadding)
     Box(
         modifier
             .fillMaxWidth()
-            .padding(start = if (centered) 8.dp else margin - startPadding, end = 8.dp),
+            .padding(start = if (centered) 0.dp else margin - startPadding - startTouchMargin),
         contentAlignment = if (centered) Alignment.Center else Alignment.CenterStart,
     ) {
         Row(
             modifier = contentModifier
-                .clip(CircleShape)
-                .background(highlight)
                 // No ripple: it would stay lit for as long as a row is held. The row shrinks and
                 // fades instead.
                 .clickable(
@@ -334,6 +336,9 @@ fun ListRow(
                 .pressStage { touch = it }
                 // Easy to hit even with a small title.
                 .heightIn(min = MinRowHeight)
+                .padding(start = startTouchMargin, end = RowTouchMargin)
+                .clip(CircleShape)
+                .background(highlight)
                 .padding(start = startPadding, end = RowEndPadding)
                 .padding(vertical = verticalPadding)
                 .listContent()
