@@ -999,8 +999,11 @@ fun LauncherScreen(
                     bottom = listBottom,
                 ),
             ) {
-                /** The widgets in [slot]. */
-                fun LazyListScope.widgetItems(slot: String) {
+                /**
+                 * The widgets in [slot]. With a [gapBelow], the blank row after them is the space below
+                 * the last one. Returns whether there are any.
+                 */
+                fun LazyListScope.widgetItems(slot: String, gapBelow: Boolean = false): Boolean {
                     val inSlot = shownWidgets.filter { (w, _) -> effectiveSlot(w, widgetSlots) == slot }
                     items(inSlot, key = { (w, _) -> "widget:${w.id}" }) { (widget, info) ->
                         val occupiedKey = "widget:${widget.id}"
@@ -1064,8 +1067,10 @@ fun LauncherScreen(
                             // Only the widget counts as occupied: beside a narrow widget is empty
                             // space, where a long press opens the home screen's sheet.
                             widgetModifier = Modifier.occupies(occupied, occupiedKey).listContent(widget.id),
+                            bottomPadding = if (gapBelow && widget.id == inSlot.last().first.id) 0.dp else WidgetVerticalPadding,
                         )
                     }
+                    return inSlot.isNotEmpty()
                 }
                 val topWidgets = shownWidgets.any { (w, _) -> effectiveSlot(w, widgetSlots) == WidgetSlot.TOP }
 
@@ -1091,7 +1096,7 @@ fun LauncherScreen(
                     val sectionTarget = DropTarget.Section(section.dividerId)
                     if (sectionIndex > 0 && section.dividerId != null) {
                         val dividerId: String = section.dividerId
-                        widgetItems(WidgetSlot.beforeDivider(dividerId))
+                        val belowWidget = widgetItems(WidgetSlot.beforeDivider(dividerId), gapBelow = true)
                         item(key = "divider:$dividerId") {
                             // Not draggable (sections are in alphabetical order, so moving the
                             // gap would only confuse): a long press opens the home screen's
@@ -1108,6 +1113,8 @@ fun LauncherScreen(
                                 ),
                                 // An app hovering over it to start a new section here.
                                 active = drag.hovered == DropTarget.NewSection(dividerId),
+                                // As much space below a widget as above it.
+                                height = if (belowWidget) WidgetVerticalPadding else DividerHeight,
                                 modifier = Modifier
                                     // For screen readers: a heading starting the next section,
                                     // to jump between sections, with the long press's sheet.
@@ -1170,13 +1177,14 @@ fun LauncherScreen(
                     }
                 }
 
-                widgetItems(WidgetSlot.FOLDERS)
+                val widgetAboveFolders = widgetItems(WidgetSlot.FOLDERS, gapBelow = sections.main.isNotEmpty())
 
                 // Folders come after all sections, set apart from them.
                 if (sections.main.isNotEmpty() && sections.groups.isNotEmpty()) {
                     item(key = WidgetBoundsKeys.FOLDERS_GAP) {
                         GapRow(
-                            height = FoldersGap,
+                            // Below a widget, as much space as above it: folders' own is less than apps'.
+                            height = if (widgetAboveFolders) WidgetVerticalPadding + RowVerticalPadding - FolderRowVerticalPadding else FoldersGap,
                             active = drag.hovered == DropTarget.NewSection(null),
                             modifier = Modifier
                                 .animateItem()

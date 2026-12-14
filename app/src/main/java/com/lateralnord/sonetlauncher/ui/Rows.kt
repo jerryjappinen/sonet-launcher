@@ -228,7 +228,7 @@ internal const val HighlightAlpha = 0.14f
 internal val RowEndPadding = 24.dp
 /** And before its icon: less, as an icon fills the row's round end better than text does. */
 private val IconStartPadding = 16.dp
-private val RowVerticalPadding = 10.dp
+val RowVerticalPadding = 10.dp
 /** Folders are closer together than apps. */
 val FolderRowVerticalPadding = 6.dp
 private val MinRowHeight = 40.dp
@@ -435,11 +435,12 @@ fun DividerRow(
     modifier: Modifier = Modifier,
     gestures: Modifier = Modifier,
     linePadding: Dp? = null,
+    height: Dp = DividerHeight,
 ) {
     Box(
         modifier
             .fillMaxWidth()
-            .height(DividerHeight)
+            .height(height)
             .then(gestures),
         contentAlignment = Alignment.Center,
     ) {

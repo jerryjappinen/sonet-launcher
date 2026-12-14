@@ -280,6 +280,8 @@ fun WidgetRow(
     onResize: (width: Float?, height: Float?) -> Unit,
     onFrameBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
+    // The space below it, if it's not the same as above.
+    bottomPadding: Dp = WidgetVerticalPadding,
     // For the widget itself, not the whole row: the row is full width, the widget may not be.
     widgetModifier: Modifier = Modifier,
 ) {
@@ -317,7 +319,7 @@ fun WidgetRow(
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = WidgetHorizontalPadding, vertical = WidgetVerticalPadding),
+            .padding(start = WidgetHorizontalPadding, end = WidgetHorizontalPadding, top = WidgetVerticalPadding, bottom = bottomPadding),
         contentAlignment = if (centered) Alignment.TopCenter else Alignment.TopStart,
     ) {
         // As wide as there's room for, at most.
