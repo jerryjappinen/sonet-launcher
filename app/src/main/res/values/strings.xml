@@ -41,7 +41,7 @@
     <string name="colored_icons">Color icons</string>
     <string name="notification_dots">Notifications</string>
     <!-- A setting: swiping down anywhere on the home screen opens the notification shade. -->
-    <string name="swipe_down">Swipe for control center</string>
+    <string name="swipe_down">Swipe anywhere for quick settings</string>
     <!-- Shown before Android's settings open, where the user gives Sonet notification access. -->
     <string name="notification_access_title">Notification dots</string>
     <string name="notification_access_reason">To see notification dots, grant Sonet Launcher the notification access permission. No notification content will leave your device.</string>
