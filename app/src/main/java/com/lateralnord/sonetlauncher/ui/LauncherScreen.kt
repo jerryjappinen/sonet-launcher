@@ -1,5 +1,7 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.runtime.Stable
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -366,7 +368,7 @@ fun LauncherScreen(
     widgets: List<PlacedWidget>,
     widgetHost: WidgetHost,
     // Binds and places a widget picked in the home screen's sheet; the activity runs that flow.
-    onAddWidget: (AppWidgetProviderInfo, slot: String) -> Unit,
+    onAddWidget: (info: AppWidgetProviderInfo, slot: String, index: Int?) -> Unit,
     homePressed: Flow<Unit>,
     // For new users: the home screen's entrance, then a message at the end of the list.
     welcomeStep: WelcomeStep,
@@ -394,6 +396,7 @@ fun LauncherScreen(
     val buttonColors = roundButtonColors(contrast, highContrast = highContrastText)
     val drag = remember { DragState(moveThresholdPx = with(density) { 16.dp.toPx() }) }
     val currentSections by rememberUpdatedState(sections)
+    val currentOnAddWidget by rememberUpdatedState(onAddWidget)
 
     // Id of the group open as a popup, or HIDDEN_APPS for the hidden apps list.
     var openFolder by rememberSaveable { mutableStateOf<String?>(null) }
@@ -438,8 +441,11 @@ fun LauncherScreen(
     // Not animateFloatAsState: reading sheetOpenness here would recompose the whole home screen on
     // every frame of the sheet's slide.
     val sheetShrink = remember { Animatable(0f) }
+    // A widget held in that sheet, and then dragged to its place in the list. The sheet is out of the
+    // way meanwhile: for the list, it's as if it's closed.
+    var newWidget by remember { mutableStateOf<NewWidgetDrag?>(null) }
     LaunchedEffect(sheetShrink) {
-        snapshotFlow { sheetOpenness }.collect { openness ->
+        snapshotFlow { if (newWidget?.moved == true) 0f else sheetOpenness }.collect { openness ->
             this@LaunchedEffect.launch { sheetShrink.animateTo(openness, spring(stiffness = Spring.StiffnessMedium)) }
         }
     }
@@ -448,7 +454,7 @@ fun LauncherScreen(
     var sheetHeight by remember { mutableFloatStateOf(0f) }
     val sheetCover = remember { Animatable(0f) }
     LaunchedEffect(sheetCover) {
-        snapshotFlow { sheetHeight }.collect { height ->
+        snapshotFlow { if (newWidget?.moved == true) 0f else sheetHeight }.collect { height ->
             this@LaunchedEffect.launch { sheetCover.animateTo(height, spring(stiffness = Spring.StiffnessMedium)) }
         }
     }
@@ -530,6 +536,7 @@ fun LauncherScreen(
         newFolder = null
         sheetWidgetSlot = null
         resizingWidget = null
+        newWidget = null
         widgetDragId = null
         widgetDragMoved = false
         widgetDrop = null
@@ -834,7 +841,48 @@ fun LauncherScreen(
                     drag.updateHover()
                 }
             }
+            // The list is still moving back to its place after the sheet.
+            if (newWidget != null && widgetDragMoved) currentUpdateWidgetDrop()
             withFrameNanos { }
+        }
+    }
+
+    val shelfDrag = remember(density) {
+        val moveThreshold = with(density) { 16.dp.toPx() }
+        object : ShelfDrag {
+            override fun onStart(info: AppWidgetProviderInfo, at: Offset, picture: suspend () -> ImageBitmap) {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                val held = NewWidgetDrag(info, at)
+                newWidget = held
+                scope.launch { held.picture = runCatching { picture() }.getOrNull() }
+            }
+
+            override fun onMove(to: Offset) {
+                val held = newWidget ?: return
+                held.pointer = to
+                widgetPointerY = to.y
+                if (!held.moved && (to - held.start).getDistance() > moveThreshold) {
+                    held.moved = true
+                    resizingWidget = null
+                    widgetDragId = NEW_WIDGET
+                    widgetDragMoved = true
+                }
+                if (held.moved) currentUpdateWidgetDrop()
+            }
+
+            override fun onEnd(canceled: Boolean) {
+                val held = newWidget ?: return
+                val drop = widgetDrop?.first
+                newWidget = null
+                if (!held.moved) return
+                widgetDragId = null
+                widgetDragMoved = false
+                widgetDrop = null
+                // Canceled, the sheet comes back.
+                if (canceled || drop == null) return
+                sheetWidgetSlot = null
+                currentOnAddWidget(held.info, drop.slot, drop.index)
+            }
         }
     }
 
@@ -1417,7 +1465,9 @@ fun LauncherScreen(
             onSetAsDefault = if (defaultHome) null else onAskForDefaultHome,
             onChangeFontSize = { openFontSizeSettings(context) },
             widgetHost = widgetHost,
-            onPickWidget = { sheetWidgetSlot = null; onAddWidget(it, slot) },
+            onPickWidget = { sheetWidgetSlot = null; onAddWidget(it, slot, null) },
+            widgetDrag = shelfDrag.takeUnless { locked },
+            away = newWidget?.moved == true,
             onShowHiddenApps = if (sections.hidden.isEmpty()) null else {
                 { sheetWidgetSlot = null; folderAnchorY = null; openFolder = HIDDEN_APPS }
             },
@@ -1430,6 +1480,8 @@ fun LauncherScreen(
         )
         }
     }
+
+    newWidget?.let { held -> if (held.moved) NewWidgetGhost(held) }
 
     // Above the sheet, which may still be open.
     TopToast(toast, onTimeout = { toast = null })
@@ -1503,6 +1555,34 @@ private const val ToastTime = 2_500L
  * counting from 1 as they press down.
  */
 private const val LockedPressMillis = 4_000L
+
+/** A widget held in the sheet, and dragged out of it once it has [moved]. */
+@Stable
+private class NewWidgetDrag(val info: AppWidgetProviderInfo, val start: Offset) {
+    var pointer by mutableStateOf(start)
+    var moved by mutableStateOf(false)
+    /** The widget as it looks in the sheet. */
+    var picture by mutableStateOf<ImageBitmap?>(null)
+}
+
+/** What follows the finger while a new widget is dragged: its picture, centered on the finger. */
+@Composable
+private fun NewWidgetGhost(held: NewWidgetDrag) {
+    val picture = held.picture ?: return
+    Image(
+        picture,
+        contentDescription = null,
+        modifier = Modifier
+            .graphicsLayer {
+                translationX = held.pointer.x - size.width / 2
+                translationY = held.pointer.y - size.height / 2
+                alpha = NewWidgetAlpha
+            },
+    )
+}
+
+/** So the line where the widget lands shows through. */
+private const val NewWidgetAlpha = 0.85f
 
 /** The least time for a press that opens the launcher preferences: 0 is a usual long press. */
 private fun sheetPressMillis(locked: Boolean) = if (locked) LockedPressMillis else 0L

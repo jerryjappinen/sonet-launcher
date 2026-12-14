@@ -1,5 +1,8 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
 import com.lateralnord.sonetlauncher.ui.theme.popupContainer
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +69,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val OverlayAlpha = 0.5f
+private const val AwayMillis = 250
 
 /** Where the sheet can come to rest. */
 private enum class SheetStop { Hidden, Peek, Expanded }
@@ -105,12 +109,16 @@ interface PeekingSheetScope {
  * [onOpenness] follows how far it's open: from 0 (hidden) to 1 (where it first opens to, or
  * further), also while it's dragged. [onHeight] follows how much of the screen it covers, in
  * pixels from the bottom.
+ *
+ * [away] slides it out of view but keeps it there, for a drag that started in it and goes on behind
+ * it: without the sheet, the drag would end.
  */
 @Composable
 fun PeekingSheet(
     onDismiss: () -> Unit,
     shape: Shape,
     startExpanded: Boolean = false,
+    away: Boolean = false,
     overlay: () -> Float = { 0f },
     onTapAbove: (() -> Unit)? = null,
     onOpenness: (Float) -> Unit = {},
@@ -192,7 +200,8 @@ fun PeekingSheet(
 
     BackHandler { close(onDismiss) }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val awayBy by animateFloatAsState(if (away) 1f else 0f, tween(AwayMillis), label = "away")
+    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { translationY = size.height * awayBy }) {
         val fullHeight = constraints.maxHeight.toFloat()
         val navigationBarHeight = WindowInsets.navigationBars.getBottom(density).toFloat()
         // Never taller than the screen below the status bar.

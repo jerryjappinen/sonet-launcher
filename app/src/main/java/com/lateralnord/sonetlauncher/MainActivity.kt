@@ -43,6 +43,8 @@ class MainActivity : ComponentActivity() {
     private var pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     /** Where in the list the widget being added will go. */
     private var pendingWidgetSlot = WidgetSlot.TOP
+    /** And where among the widgets there, if it was dragged to its place. */
+    private var pendingWidgetIndex: Int? = null
 
     /** The system's "Allow Sonet to create widgets?" dialog, when Sonet can't bind on its own. */
     private val bindWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -72,6 +74,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         pendingWidgetId = savedInstanceState?.getInt(PENDING_WIDGET, pendingWidgetId) ?: pendingWidgetId
         pendingWidgetSlot = savedInstanceState?.getString(PENDING_WIDGET_SLOT) ?: pendingWidgetSlot
+        pendingWidgetIndex = savedInstanceState?.getInt(PENDING_WIDGET_INDEX, -1)?.takeIf { it >= 0 }
         // Transparent bars. Their icon colors follow the home screen's text (the wallpaper),
         // not the system light/dark setting: see rememberWallpaperContrast.
         enableEdgeToEdge(
@@ -134,13 +137,14 @@ class MainActivity : ComponentActivity() {
     /**
      * Adds a widget picked in the home screen's sheet: gets an id for it, binds it (asking the user
      * for permission the first time, if needed), runs its setup screen if it has one, then
-     * places it in [slot] (see [WidgetSlot]).
+     * places it in [slot] (see [WidgetSlot]), at [index] among the widgets there if given.
      */
-    private fun addWidget(info: AppWidgetProviderInfo, slot: String) {
+    private fun addWidget(info: AppWidgetProviderInfo, slot: String, index: Int?) {
         cancelPendingWidget()
         val id = viewModel.widgetHost.host.allocateAppWidgetId()
         pendingWidgetId = id
         pendingWidgetSlot = slot
+        pendingWidgetIndex = index
         // The widget's app may have been removed or disabled since the sheet listed it.
         runCatching {
             if (viewModel.widgetHost.manager.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)) {
@@ -179,7 +183,7 @@ class MainActivity : ComponentActivity() {
 
     private fun placePendingWidget() {
         if (pendingWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
-        viewModel.placeWidget(pendingWidgetId, pendingWidgetSlot)
+        viewModel.placeWidget(pendingWidgetId, pendingWidgetSlot, pendingWidgetIndex)
         pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     }
 
@@ -193,6 +197,7 @@ class MainActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
         outState.putInt(PENDING_WIDGET, pendingWidgetId)
         outState.putString(PENDING_WIDGET_SLOT, pendingWidgetSlot)
+        outState.putInt(PENDING_WIDGET_INDEX, pendingWidgetIndex ?: -1)
     }
 
     /**
@@ -245,5 +250,6 @@ class MainActivity : ComponentActivity() {
         const val UNSEEN_DIALOG_MILLIS = 1_000L
         const val PENDING_WIDGET = "pending-widget"
         const val PENDING_WIDGET_SLOT = "pending-widget-slot"
+        const val PENDING_WIDGET_INDEX = "pending-widget-index"
     }
 }

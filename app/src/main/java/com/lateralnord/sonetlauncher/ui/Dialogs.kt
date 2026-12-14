@@ -609,6 +609,10 @@ fun LauncherPreferencesSheet(
     onChangeFontSize: () -> Unit,
     widgetHost: WidgetHost,
     onPickWidget: (AppWidgetProviderInfo) -> Unit,
+    // Holding a widget, to drag it to its place. Null: they can't be dragged.
+    widgetDrag: ShelfDrag?,
+    // A widget is being dragged out of the sheet, which is out of the way meanwhile.
+    away: Boolean,
     // Null when no apps are hidden: then they're not in the popover.
     onShowHiddenApps: (() -> Unit)?,
     version: String,
@@ -631,6 +635,7 @@ fun LauncherPreferencesSheet(
     PeekingSheet(
         onDismiss = onDismiss,
         startExpanded = startExpanded,
+        away = away,
         overlay = { maxOf(panel, popover) },
         onTapAbove = when {
             openPanel != null -> ({ openPanel = null })
@@ -669,6 +674,7 @@ fun LauncherPreferencesSheet(
                 WidgetShelf(
                     host = widgetHost,
                     onPick = { info -> closeThen { onPickWidget(info) } },
+                    drag = widgetDrag,
                     contentPadding = PaddingValues(horizontal = WidgetShelfGap),
                     // Building previews takes long enough to make the sheet stutter as it slides up.
                     showWidgets = settled,

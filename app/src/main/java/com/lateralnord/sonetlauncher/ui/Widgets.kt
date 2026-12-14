@@ -1,5 +1,8 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import android.appwidget.AppWidgetManager
 import com.lateralnord.sonetlauncher.ui.theme.systemPaletteKey
 import android.appwidget.AppWidgetProviderInfo
 import android.os.Bundle
@@ -206,6 +209,13 @@ fun applyWidgetDrop(widgets: List<PlacedWidget>, draggedId: Int, drop: WidgetDro
         ?: rest.size
     return rest.toMutableList().apply { add(at, dragged) }
 }
+
+/** The id of a widget that's being dragged in from the [WidgetShelf], before it gets one. */
+const val NEW_WIDGET = AppWidgetManager.INVALID_APPWIDGET_ID
+
+/** [widgets] with the new widget [id] at [drop]. */
+fun withNewWidget(widgets: List<PlacedWidget>, id: Int, drop: WidgetDrop, slots: List<String>): List<PlacedWidget> =
+    applyWidgetDrop(widgets + PlacedWidget(id, drop.slot), id, drop, slots)
 
 /** Keys for the list items whose positions widget dragging needs. */
 object WidgetBoundsKeys {
@@ -556,6 +566,14 @@ private fun loadWidgetPreview(context: Context, host: WidgetHost, info: AppWidge
     return WidgetPreview.Icon(runCatching { info.loadIcon(context, dpi)?.toBitmap()?.asImageBitmap() }.getOrNull())
 }
 
+/** Holding a widget in the [WidgetShelf] and dragging it out. Positions are in root coordinates. */
+interface ShelfDrag {
+    /** [picture] makes a picture of the widget as it looks in the shelf. */
+    fun onStart(info: AppWidgetProviderInfo, at: Offset, picture: suspend () -> ImageBitmap)
+    fun onMove(to: Offset)
+    fun onEnd(canceled: Boolean)
+}
+
 /**
  * Every widget on the phone, grouped by app, shown as a preview of the widget itself, to pick
  * one to add: two rows that scroll sideways, for the top of the preferences sheet.
@@ -566,6 +584,7 @@ private fun loadWidgetPreview(context: Context, host: WidgetHost, info: AppWidge
 fun WidgetShelf(
     host: WidgetHost,
     onPick: (AppWidgetProviderInfo) -> Unit,
+    drag: ShelfDrag?,
     contentPadding: PaddingValues,
     showWidgets: Boolean,
     modifier: Modifier = Modifier,
@@ -595,7 +614,7 @@ fun WidgetShelf(
                     .clip(RoundedCornerShape(ShelfCellCornerRadius))
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             ) {
-                if (choice != null) key(choice) { WidgetPreviewItem(choice, host) { onPick(choice.info) } }
+                if (choice != null) key(choice) { WidgetPreviewItem(choice, host, drag) { onPick(choice.info) } }
             }
         }
     }
@@ -608,7 +627,7 @@ fun WidgetShelf(
  * loaded, in the background; then it fades in.
  */
 @Composable
-private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, onClick: () -> Unit) {
+private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, drag: ShelfDrag?, onClick: () -> Unit) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val info = choice.info
@@ -620,14 +639,28 @@ private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, onClick: (
     val height = defaultWidgetHeight(info)
     // Widgets on the home screen get the screen's width, less its side margins, at most.
     val screenWidth = LocalWindowInfo.current.containerDpSize.width - WidgetHorizontalPadding * 2
+    // What's drawn, for a picture of it that follows the finger.
+    val drawn = rememberGraphicsLayer()
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .clickable(onClick = onClick)
+            .longPressDrag(
+                key = choice,
+                enabled = drag != null,
+                onLongPress = { drag?.onStart(info, it) { drawn.toImageBitmap() } },
+                onDrag = { drag?.onMove(it) },
+                onRelease = { drag?.onEnd(canceled = false) },
+                onCancel = { drag?.onEnd(canceled = true) },
+            )
             // Read out as the widget's name, not as whatever the preview happens to show.
             .clearAndSetSemantics { contentDescription = choice.label; role = Role.Button }
             .graphicsLayer { alpha = shown }
-            .padding(ShelfCellPadding),
+            .padding(ShelfCellPadding)
+            .drawWithContent {
+                drawn.record { this@drawWithContent.drawContent() }
+                drawLayer(drawn)
+            },
         contentAlignment = Alignment.Center,
     ) {
         val preview = choice.preview ?: return@BoxWithConstraints
