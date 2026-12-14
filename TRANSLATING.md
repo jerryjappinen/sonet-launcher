@@ -13,6 +13,7 @@
 | Italian | `app/src/main/res/values-it/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Brazilian Portuguese | `app/src/main/res/values-pt-rBR/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | European Portuguese | `app/src/main/res/values-pt-rPT/strings.xml` | Every text. Android also uses it for other Portuguese outside Brazil, such as Angolan. Not reviewed yet by someone who speaks it. |
+| Greek | `app/src/main/res/values-el/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Polish | `app/src/main/res/values-pl/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Ukrainian | `app/src/main/res/values-uk/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 
@@ -270,6 +271,27 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | uninstall | desinstalar |
 | wallpaper | imagem de fundo |
 | widget | widget |
+
+**Greek:** speaks to the reader politely, in the plural (*εσείς*). Buttons and menu items are nouns (*Κλείδωμα*), as in
+Android. Names come before or after a colon where something would otherwise have to agree with them.
+
+| English | Greek |
+|---|---|
+| app | εφαρμογή (εφαρμογές) |
+| app info | πληροφορίες εφαρμογής |
+| folder | φάκελος |
+| home screen | αρχική οθόνη |
+| home app | αρχική οθόνη |
+| icon | εικονίδιο (εικονίδια) |
+| long press | πατώ παρατεταμένα |
+| lock, unlock | κλείδωμα, ξεκλείδωμα |
+| notification dot | κουκκίδα ειδοποίησης |
+| round button | στρογγυλό κουμπί |
+| section | ενότητα |
+| status bar | γραμμή κατάστασης |
+| uninstall | απεγκατάσταση |
+| wallpaper | ταπετσαρία |
+| widget | γραφικό στοιχείο (γραφικά στοιχεία) |
 
 **Polish:** speaks to the reader as *ty*. Names come before or after a colon where they'd otherwise have to be inflected.
 
