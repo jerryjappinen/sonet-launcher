@@ -19,6 +19,7 @@
 | Ukrainian | `app/src/main/res/values-uk/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Hindi | `app/src/main/res/values-hi/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Irish | `app/src/main/res/values-ga/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Japanese | `app/src/main/res/values-ja/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 
 Sonet follows the phone's language. People can also choose another one for Sonet alone, in Android's
 settings under **Apps → Sonet Launcher → Language**.
@@ -397,3 +398,24 @@ use. Names come before or after a colon, so that they don't have to change their
 | uninstall | díshuiteáil |
 | wallpaper | cúlbhrat |
 | widget | giuirléid (giuirléidí) |
+
+**Japanese:** sentences are polite (*です・ます*), and buttons and menu items are short, without a verb ending where possible.
+As in Android, there's a space between Japanese and Latin letters or numbers (*Sonet へようこそ*).
+
+| English | Japanese |
+|---|---|
+| app | アプリ |
+| app info | アプリ情報 |
+| folder | フォルダ |
+| home screen | ホーム画面 |
+| home app | ホームアプリ |
+| icon | アイコン |
+| long press | 長押し |
+| lock, unlock | ロック、ロック解除 |
+| notification dot | 通知ドット |
+| round button | 丸いボタン |
+| section | セクション |
+| status bar | ステータスバー |
+| uninstall | アンインストール |
+| wallpaper | 壁紙 |
+| widget | ウィジェット |
