@@ -248,6 +248,9 @@ private val NavButtonsGap = 16.dp
 private const val FolderFadeOutMillis = 140
 private const val FolderFadeInDelayMillis = 80
 private const val FolderFadeInMillis = 200
+/** How much of the way from a folder to the home screen a swipe back goes, before it's closed. */
+private const val FolderBackShare = 0.4f
+private const val FolderBackGrowth = 0.04f
 
 /**
  * A part of the home screen (its list, or one round button) while a folder is open over it
@@ -752,6 +755,8 @@ fun LauncherScreen(
     // Home while already home, or Back: close everything and return to the top.
     LaunchedEffect(homePressed) { homePressed.collect { resetToTop() } }
     BackHandler { resetToTop() }
+    // An open folder already starts to make way for the home screen during a swipe.
+    val folderBack = rememberBackGesture(enabled = openFolder != null) { resetToTop() }
     LaunchedEffect(preferencesRequested) {
         if (!preferencesRequested) return@LaunchedEffect
         resetToTop()
@@ -927,13 +932,14 @@ fun LauncherScreen(
     // of it is on its way into the list: the home screen comes back for the drop. Unless it's held
     // over a folder there, which opens.
     val folderShown = openFolder != null && (drag.dragging == null || drag.inFolder)
-    val homeFade by animateFloatAsState(
+    val homeFadeWhenOpen by animateFloatAsState(
         targetValue = if (folderShown) 1f else 0f,
         // Away at once when a folder opens; back only once the folder has (almost) gone.
         animationSpec = if (folderShown) tween(FolderFadeOutMillis)
         else tween(FolderFadeInMillis, delayMillis = FolderFadeInDelayMillis),
         label = "homeFade",
     )
+    val homeFade = if (homeFadeWhenOpen == 0f) 0f else homeFadeWhenOpen * (1f - FolderBackShare * folderBack.progress)
     // An app or widget is being dragged, not just held.
     val dragging = (drag.dragging != null && drag.moved) || draggingInFolder || widgetDragMoved
     // The status bar goes away while something is dragged (the system animates it), and comes
@@ -1429,6 +1435,7 @@ fun LauncherScreen(
                         sections = sections,
                         openFolder = folder,
                         anchorY = if (inFront) folderAnchorY else folderBehindAnchorY,
+                        back = { if (inFront) folderBack.progress else 0f },
                         nameFolder = newFolder,
                         onNaming = { newFolder = null },
                         style = wallpaperStyle,
@@ -1680,6 +1687,8 @@ private fun FolderPopupHost(
     sections: AppSections,
     openFolder: String?,
     anchorY: Float?,
+    // How far the user has swiped back to close it, from 0 to 1.
+    back: () -> Float,
     // A new folder, to be named as soon as it opens; [onNaming] once it is.
     nameFolder: String?,
     onNaming: () -> Unit,
@@ -1803,6 +1812,14 @@ private fun FolderPopupHost(
     val origin = TransformOrigin(0.5f, if (anchorY != null && screenHeight > 0f) (anchorY / screenHeight).coerceIn(0f, 1f) else 0.5f)
     AnimatedVisibility(
         visible = openFolder != null,
+        // Starts on its way out with a swipe back.
+        modifier = Modifier.graphicsLayer {
+            val progress = back()
+            scaleX = 1f + FolderBackGrowth * progress
+            scaleY = scaleX
+            alpha = 1f - FolderBackShare * progress
+            transformOrigin = origin
+        },
         // In only once the home screen has (almost) gone; away at once on closing.
         enter = fadeIn(tween(FolderFadeInMillis, delayMillis = FolderFadeInDelayMillis)) +
             scaleIn(tween(FolderFadeInMillis, delayMillis = FolderFadeInDelayMillis), initialScale = 1.06f, transformOrigin = origin),

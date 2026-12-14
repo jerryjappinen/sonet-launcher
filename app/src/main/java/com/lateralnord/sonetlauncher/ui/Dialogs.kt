@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.text.TextStyle
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.width
@@ -646,11 +645,11 @@ fun LauncherPreferencesSheet(
         onHeight = onHeight,
         shape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius),
     ) {
-        BackHandler(enabled = openPanel != null) { openPanel = null }
+        val panelBack = rememberBackGesture(enabled = openPanel != null) { openPanel = null }
         // Still the one that was open while it fades out.
         var shownPanel by remember { mutableStateOf(openPanel) }
         fun open(panel: PreferencesPanel) { shownPanel = panel; openPanel = panel }
-        BackHandler(enabled = openPopover != null) { openPopover = null }
+        val popoverBack = rememberBackGesture(enabled = openPopover != null) { openPopover = null }
         // Still the one that was open while it fades out.
         var shownPopover by remember { mutableStateOf(openPopover) }
         fun open(popover: PreferencesPopover) { shownPopover = popover; openPopover = popover }
@@ -803,6 +802,7 @@ fun LauncherPreferencesSheet(
                         ),
                         anchor = { popoverPills[shown] ?: Rect.Zero },
                         shown = { popover },
+                        back = { popoverBack.progress },
                         onClose = { openPopover = null },
                         modifier = Modifier.matchParentSize(),
                     ) {
@@ -844,7 +844,11 @@ fun LauncherPreferencesSheet(
                 }
             }
             if (openPanel != null || panel > 0f) {
-                val panelModifier = Modifier.matchParentSize().graphicsLayer { alpha = (2f * panel - 1f).coerceAtLeast(0f) }
+                val panelModifier = Modifier.matchParentSize().graphicsLayer {
+                    alpha = (2f * panel - 1f).coerceAtLeast(0f) * (1f - BackFade * panelBack.progress)
+                    scaleX = 1f - BackShrink * panelBack.progress
+                    scaleY = scaleX
+                }
                 when (shownPanel) {
                     PreferencesPanel.About -> AboutPanel(
                         version = version,
@@ -876,6 +880,9 @@ private enum class PreferencesPanel { About, Lock }
 
 private const val PanelFadeMillis = 300
 private const val PopoverFadeMillis = 150
+/** How much smaller and fainter what's open in the sheet gets as the user swipes back. */
+private const val BackShrink = 0.1f
+private const val BackFade = 0.4f
 /** How much of the preferences fades away behind a popover. */
 private const val PopoverDimming = 0.6f
 private val SheetMargin = 24.dp
@@ -1027,14 +1034,15 @@ private fun Pill(
 
 /**
  * A popover in the sheet, called [name], just above [anchor] (the pill that opens it, within the
- * area [modifier] gives it all of). [shown] is how far it has opened, from 0 to 1. It stays open
- * while settings in it are changed.
+ * area [modifier] gives it all of). [shown] is how far it has opened, from 0 to 1, and [back] how far
+ * the user has swiped back, which makes it smaller. It stays open while settings in it are changed.
  */
 @Composable
 private fun PillPopover(
     name: String,
     anchor: () -> Rect,
     shown: () -> Float,
+    back: () -> Float,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
@@ -1061,7 +1069,7 @@ private fun PillPopover(
                 .bringIntoViewRequester(view)
                 .graphicsLayer {
                     alpha = shown()
-                    scaleX = PopoverStartScale + (1f - PopoverStartScale) * shown()
+                    scaleX = (PopoverStartScale + (1f - PopoverStartScale) * shown()) * (1f - BackShrink * back())
                     scaleY = scaleX
                     transformOrigin = TransformOrigin(0.5f, 1f)
                 }
