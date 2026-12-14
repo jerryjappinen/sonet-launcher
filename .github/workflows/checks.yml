@@ -1,6 +1,6 @@
 # Runs on every pull request and on main: builds the app, runs the tests and lint, and lists
-# changes that need a careful security review. Pull requests from forks get a read-only token
-# and no secrets.
+# changes that need a careful security review. The jobs run side by side, to be done sooner.
+# Pull requests from forks get a read-only token and no secrets.
 name: Checks
 
 on:
@@ -39,9 +39,8 @@ jobs:
           # Only main writes the cache, so a pull request can't plant anything in it.
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      # The release build is unsigned here; it checks that shrinking (R8) still works.
       - name: Build, test and lint
-        run: ./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 
       - name: Keep the lint report
         if: failure()
@@ -50,6 +49,33 @@ jobs:
           name: lint-report
           path: app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
+
+  release-build:
+    name: Release build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A modified gradle-wrapper.jar could run anything during the build.
+      - name: Validate the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+          # The other job writes the cache, which both share.
+          cache-read-only: true
+
+      # It's unsigned here; this checks that shrinking (R8) still works.
+      - name: Build the release app
+        run: ./gradlew :app:assembleRelease
 
   sensitive-changes:
     name: Flag security-sensitive changes
