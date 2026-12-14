@@ -35,6 +35,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -65,12 +66,7 @@ fun FolderTitle(
     val margin = sideMargin(horizontalPadding, listStyle)
     // The same padding on both sides of the text, which stays in line with the apps' rows.
     val outerPadding = if (centered) 0.dp else (margin - TitlePadding).coerceAtLeast(0.dp)
-    val textStyle = MaterialTheme.typography.bodyLarge.copy(
-        color = style.text,
-        fontSize = FolderTitleSize,
-        lineHeight = FolderTitleSize * 1.3f,
-        shadow = style.textShadow,
-    )
+    val textStyle = folderTitleStyle(style)
     Box(
         Modifier.fillMaxWidth().padding(start = outerPadding),
         contentAlignment = if (centered) Alignment.Center else Alignment.CenterStart,
@@ -99,6 +95,22 @@ fun FolderTitle(
         }
     }
 }
+
+/** For the name of an open folder, also on its way there: see [FlyingTitle]. */
+@Composable
+internal fun folderTitleStyle(style: RowStyle): TextStyle = MaterialTheme.typography.bodyLarge.copy(
+    color = style.text,
+    fontSize = FolderTitleSize,
+    lineHeight = FolderTitleSize * 1.3f,
+    shadow = style.textShadow,
+    textMotion = FolderNameMotion,
+)
+
+/**
+ * For folders' names, which change size as they move: otherwise the width of each letter is rounded
+ * to whole pixels, so the space between them isn't the same in every size.
+ */
+internal val FolderNameMotion = TextMotion.Animated
 
 /** As wide as the text in it, and at least one character; takes the focus when it appears. */
 @Composable

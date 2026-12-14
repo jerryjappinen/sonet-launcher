@@ -146,6 +146,10 @@ class Landing(private val scope: CoroutineScope, private val nudgeVelocity: Floa
         ?.let { it.findRootCoordinates().localBoundingBoxOf(it, clipBounds = false) }
         ?.takeIf { it.width > 0f && it.height > 0f }
 
+    /** How much larger or smaller than its own size [place] shows, as what it's in grows or shrinks. */
+    internal fun scaleOf(place: LandingPlace): Float? =
+        boundsOf(place)?.let { bounds -> places[place]?.size?.height?.takeIf { it > 0 }?.let { bounds.height / it } }
+
     /** How [place] shows: not while its app is still on its way there. */
     internal fun alphaOf(place: LandingPlace): Float = when {
         place in away -> 0f

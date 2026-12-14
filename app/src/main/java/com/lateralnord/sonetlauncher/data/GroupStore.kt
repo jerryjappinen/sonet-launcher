@@ -11,8 +11,8 @@ import java.util.UUID
 
 /**
  * A user-made group of apps. [members] are [AppEntry.key]s: all of them, whatever section they're
- * in. Below each of [dividers] is a section with its members; the others, such as apps just added
- * to the group, are in the first section.
+ * in. Below each of [dividers] is a section with its members; the others are in the
+ * first section.
  */
 data class AppGroup(
     val id: String,
@@ -65,6 +65,25 @@ fun cleanFolderName(name: String): String = name.replace(Whitespace, " ").trim()
 
 // Also the kinds that \s leaves out, such as non-breaking spaces.
 private val Whitespace = Regex("[\\s\\p{Z}]+")
+
+/**
+ * Folders' names in [nameOrder], but those that start with a symbol, such as "..." or an emoji, go
+ * after all others: that's a way to keep some folders last.
+ */
+internal fun folderOrder(nameOrder: Comparator<String>): Comparator<String> =
+    compareBy<String>(::startsWithSymbol).then(nameOrder)
+
+/** Whether [name] starts with something other than a letter, of any alphabet, or a digit. */
+internal fun startsWithSymbol(name: String): Boolean {
+    // Without invisible characters, such as those for the direction of the text.
+    val visible = name.codePoints().filter { Character.getType(it) != Character.FORMAT.toInt() }.limit(2).toArray()
+    val first = visible.firstOrNull() ?: return false
+    // Some emoji are a digit or a letter, made into an emoji by what's after it.
+    return !Character.isLetterOrDigit(first) || visible.getOrNull(1) in EmojiMarks
+}
+
+/** The emoji variation selector, and the key around a digit. */
+private val EmojiMarks = setOf(0xFE0F, 0x20E3)
 
 /**
  * Persists the user's app groups. An app belongs to at most one group, and a group always

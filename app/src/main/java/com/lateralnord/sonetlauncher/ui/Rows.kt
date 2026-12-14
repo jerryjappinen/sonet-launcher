@@ -354,7 +354,10 @@ fun ListRow(
             }
             Text(
                 text = title,
-                style = rowTitleStyle(style).copy(shadow = style.textShadow),
+                style = rowTitleStyle(style).copy(
+                    shadow = style.textShadow,
+                    textMotion = if (landingPlace is LandingPlace.Folder) FolderNameMotion else null,
+                ),
                 textAlign = if (centered) TextAlign.Center else TextAlign.Start,
                 color = style.text,
                 maxLines = 1,
