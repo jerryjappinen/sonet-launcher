@@ -10,7 +10,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.ui.semantics.stateDescription
@@ -77,6 +76,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -1672,7 +1673,9 @@ private fun TopToast(message: Int?, onTimeout: () -> Unit) {
         delay(ToastTime)
         currentOnTimeout()
     }
-    Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = ToastTopGap), contentAlignment = Alignment.TopCenter) {
+    // In the same place whether or not the status bar shows, and always below a camera at the top.
+    val top = WindowInsets.statusBarsIgnoringVisibility.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
+    Box(Modifier.fillMaxSize().windowInsetsPadding(top).padding(top = ToastTopGap), contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(
             visible = message != null,
             enter = fadeIn() + slideInVertically { -it },
