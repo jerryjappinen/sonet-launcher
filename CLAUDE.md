@@ -54,8 +54,9 @@ Say in a line what wasn't checked.
 
 ## After a pull request is merged
 
-Update `main` and delete the branch. GitHub's checks have already passed on the pull request, so don't
-build again or wait for them, unless a release comes next.
+Update `main` with `git fetch --prune` and a fast-forward, and delete the local branch. GitHub deletes its
+own copy. GitHub's checks have already passed on the pull request, so don't build again or wait for them,
+unless a release comes next.
 
 ## Before a release
 
