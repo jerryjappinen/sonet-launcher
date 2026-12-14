@@ -16,6 +16,7 @@
 | European Portuguese | `app/src/main/res/values-pt-rPT/strings.xml` | Every text. Android also uses it for other Portuguese outside Brazil, such as Angolan. Not reviewed yet by someone who speaks it. |
 | Greek | `app/src/main/res/values-el/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Polish | `app/src/main/res/values-pl/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Czech | `app/src/main/res/values-cs/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Ukrainian | `app/src/main/res/values-uk/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Hindi | `app/src/main/res/values-hi/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Irish | `app/src/main/res/values-ga/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
@@ -336,6 +337,27 @@ Android. Names come before or after a colon where something would otherwise have
 | uninstall | odinstalować |
 | wallpaper | tapeta |
 | widget | widżet (widżety) |
+
+**Czech:** speaks to the reader as *vy*. Names come before or after a colon where something would otherwise have to agree with them.
+In longer texts, one-letter words such as *s* and *k* have a non-breaking space after them (`\u00A0`).
+
+| English | Czech |
+|---|---|
+| app | aplikace |
+| app info | o aplikaci |
+| folder | složka |
+| home screen | plocha |
+| home app | vstupní aplikace |
+| icon | ikona (ikony) |
+| long press | podržet |
+| lock, unlock | zamknout, odemknout |
+| notification dot | puntík s oznámením |
+| round button | kulaté tlačítko |
+| section | sekce |
+| status bar | stavový řádek |
+| uninstall | odinstalovat |
+| wallpaper | tapeta |
+| widget | widget (widgety) |
 
 **Ukrainian:** speaks to the reader as *ви*. Names are followed by a colon or in «quotation marks», so
 that nothing has to agree with them.
