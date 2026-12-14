@@ -15,7 +15,9 @@ import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -32,6 +34,8 @@ class TitleFlight(private val landing: Landing) {
     private val progress = Animatable(0f)
     private var row: Rect? = null
     private var title: Rect? = null
+    private var rowScale = 1f
+    private var titleScale = 1f
 
     /** Moves the name of [id] to the open folder, or to its row if it's not [open] any more. */
     suspend fun fly(id: String, open: Boolean) {
@@ -58,6 +62,8 @@ class TitleFlight(private val landing: Landing) {
         folder = null
         row = null
         title = null
+        rowScale = 1f
+        titleScale = 1f
     }
 
     private fun titleBounds() = folder?.let { landing.boundsOf(LandingPlace.FolderTitle(it)) }?.also { title = it }
@@ -68,12 +74,25 @@ class TitleFlight(private val landing: Landing) {
         val from = folder?.let { landing.boundsOf(LandingPlace.Folder(it)) }?.also { row = it } ?: row ?: return null
         return lerp(from, titleBounds() ?: title ?: from, t)
     }
+
+    /** How much larger than at the top of the folder the name is now, if it's [rowSize] times as large in its row. */
+    internal fun scale(rowSize: Float): Float {
+        folder?.let {
+            rowScale = landing.scaleOf(LandingPlace.Folder(it)) ?: rowScale
+            titleScale = landing.scaleOf(LandingPlace.FolderTitle(it)) ?: titleScale
+        }
+        return lerp(rowScale * rowSize, titleScale, progress.value)
+    }
 }
 
-/** The [name] that's on its way in [flight]. [style] is its row's. */
+/**
+ * The [name] that's on its way in [flight]. [style] is its row's. It's the same text as at the top of
+ * the open folder, so nothing about it changes as it gets there.
+ */
 @Composable
 fun FlyingTitle(flight: TitleFlight, name: String, style: RowStyle) {
     if (flight.folder == null) return
+    val rowSize = with(LocalDensity.current) { rowTitleStyle(style).fontSize.toPx() / FolderTitleSize.toPx() }
     Box(
         Modifier
             .clearAndSetSemantics {}
@@ -82,9 +101,10 @@ fun FlyingTitle(flight: TitleFlight, name: String, style: RowStyle) {
                 layout(0, 0) {
                     text.placeWithLayer(0, 0) {
                         val bounds = flight.bounds() ?: Rect.Zero
-                        val scale = if (text.height == 0) 0f else bounds.height / text.height
+                        val scale = flight.scale(rowSize)
                         translationX = bounds.left
-                        translationY = bounds.top
+                        // Heights are whole pixels, so they may not be in proportion.
+                        translationY = bounds.center.y - text.height * scale / 2
                         scaleX = scale
                         scaleY = scale
                         transformOrigin = TransformOrigin(0f, 0f)
@@ -94,8 +114,7 @@ fun FlyingTitle(flight: TitleFlight, name: String, style: RowStyle) {
     ) {
         Text(
             text = name,
-            style = rowTitleStyle(style).copy(shadow = style.textShadow),
-            color = style.text,
+            style = folderTitleStyle(style),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
