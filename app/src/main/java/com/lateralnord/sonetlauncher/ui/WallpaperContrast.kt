@@ -193,7 +193,7 @@ private const val DarkScrimBrightness = 1.4f
 private const val DarkScrimAlpha = 0.72f
 
 /** The palette's accent tones alone are too pale to stand out from the text. */
-private const val AccentSaturation = 1.7f
+internal const val AccentSaturation = 1.7f
 
 /** How much more colorful the light overlay is than the lightest accent tone, and how opaque. */
 private const val LightScrimSaturation = 2f
@@ -207,7 +207,7 @@ private const val FolderScrimAlpha = 0.76f
  * This color with its saturation multiplied by [factor] and its brightness by [brightness]
  * (each up to full), keeping its hue.
  */
-private fun Color.saturated(factor: Float, brightness: Float = 1f): Color {
+internal fun Color.saturated(factor: Float, brightness: Float = 1f): Color {
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(toArgb(), hsv)
     hsv[1] = (hsv[1] * factor).coerceAtMost(1f)

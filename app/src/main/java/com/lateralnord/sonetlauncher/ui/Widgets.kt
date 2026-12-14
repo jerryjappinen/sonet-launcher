@@ -91,6 +91,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
@@ -393,9 +395,8 @@ fun WidgetRow(
             widgetModifier
                 .width(width)
                 .onGloballyPositioned { onFrameBounds(it.boundsInRoot()) }
-                // The resize frame, just outside the widget's edge.
-                .drawWithContent {
-                    drawContent()
+                // The resize frame, just outside the widget's edge. Below its handles and button.
+                .drawBehind {
                     if (resizing) {
                         val inset = FrameInset.toPx()
                         drawRoundRect(
@@ -473,8 +474,9 @@ private val RemoveButtonInset = 12.dp
 /** A round X button on the resize frame: removes the widget. */
 @Composable
 private fun RemoveButton(color: Color, onClick: () -> Unit, modifier: Modifier) {
-    // The X is cut out of the circle in the color behind the frame's text: dark on light text.
-    val cross = if (color.luminance() > 0.5f) Color.Black else Color.White
+    // In the theme's accent color, in a tone that stands out from the circle.
+    val cross = colorResource(if (color.luminance() > 0.5f) android.R.color.system_accent1_600 else android.R.color.system_accent1_200)
+        .saturated(AccentSaturation)
     val removeLabel = stringResource(R.string.remove_widget)
     Box(
         modifier
