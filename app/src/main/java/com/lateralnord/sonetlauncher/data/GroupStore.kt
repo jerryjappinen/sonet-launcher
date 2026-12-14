@@ -124,6 +124,14 @@ class GroupStore(context: Context) {
         groups.map { if (it.id == id) it.with(members, nextTo) else it.without(members.toSet()) }
     }
 
+    /** Puts [member] in the group, split into [sections], which has it too. */
+    fun addMember(id: String, member: String, sections: List<MainSection>) {
+        val keys = sections.map { section -> section.dividerId to section.apps.map { it.key } }
+        update { groups ->
+            groups.map { if (it.id == id) it.with(listOf(member)).withSections(keys) else it.without(setOf(member)) }
+        }
+    }
+
     fun removeMember(member: String) = update { groups -> groups.withoutMembers(listOf(member)) }
 
     /** Takes out of their groups every member for which [gone] is true, e.g. uninstalled apps. */

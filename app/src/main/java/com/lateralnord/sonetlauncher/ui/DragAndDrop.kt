@@ -32,6 +32,11 @@ sealed interface DropTarget {
     data class Slot(val index: Int) : DropTarget
     data class App(val key: String) : DropTarget
     data class Group(val id: String) : DropTarget
+    /**
+     * A [place] (a section, or the space for a new one) in folder [id], which opened during the drag.
+     * Null: nowhere in particular.
+     */
+    data class InGroup(val id: String, val place: DropTarget?) : DropTarget
     /** A section of the main list or the open folder, by the id of the divider above it (null for the first section). */
     data class Section(val dividerId: String?) : DropTarget
     /**
@@ -72,6 +77,18 @@ class DragState(private val moveThresholdPx: Float, private val canGroup: Boolea
     var targetSection by mutableStateOf<DropTarget.Section?>(null)
         private set
 
+    /** Where an app can be without leaving the folder this is for. */
+    var area = Rect.Zero
+
+    /** The folder that opened under the finger during this drag, if any: see [enter]. */
+    private var entered by mutableStateOf<EnteredFolder?>(null)
+    val inFolder: Boolean get() = entered != null
+
+    private class EnteredFolder(val id: String, val drag: DragState, val onLeave: () -> Unit) {
+        /** The finger has been over the folder's apps: they may not be right under it at first. */
+        var reached = false
+    }
+
     private var start = Offset.Zero
     private var ownSection: DropTarget? = null
     private val bounds = HashMap<DropTarget, Rect>()
@@ -91,6 +108,34 @@ class DragState(private val moveThresholdPx: Float, private val canGroup: Boolea
         pointer = position
         if (!moved && (position - start).getDistance() > moveThresholdPx) moved = true
         updateHover()
+        val folder = entered ?: return
+        if (hovered == DropTarget.Trash) {
+            folder.drag.hovered = null
+            return
+        }
+        folder.drag.move(position)
+        if (folder.drag.area.contains(position)) folder.reached = true else if (folder.reached) leave()
+    }
+
+    /**
+     * Carries on in folder [id], which has just opened over the list: until the finger leaves the
+     * folder again, what's under it is up to [folder], the state for drags inside it. The app is in
+     * [section] of it (null: it's not in this folder yet). [onLeave] is to close the folder, also
+     * if the drag is canceled.
+     */
+    fun enter(id: String, folder: DragState, section: DropTarget.Section?, onLeave: () -> Unit) {
+        val app = dragging ?: return
+        folder.start(app, pointer, section)
+        folder.moved = true
+        entered = EnteredFolder(id, folder, onLeave)
+        hovered = null
+    }
+
+    private fun leave() {
+        val folder = entered ?: return
+        entered = null
+        folder.drag.cancel()
+        folder.onLeave()
     }
 
     /**
@@ -110,6 +155,8 @@ class DragState(private val moveThresholdPx: Float, private val canGroup: Boolea
     private fun targetAtPointer(): DropTarget? {
         val app = dragging
         if (!moved || app == null) return null
+        // Everything else is behind the folder.
+        if (inFolder) return DropTarget.Trash.takeIf { bounds[it]?.contains(pointer) == true }
         val self = DropTarget.App(app.key)
         // The round buttons and the trash float over the list, so they come first.
         val (target, rect) = bounds.entries.firstOrNull { (target, rect) -> (target is DropTarget.Slot || target == DropTarget.Trash) && rect.contains(pointer) }
@@ -127,15 +174,24 @@ class DragState(private val moveThresholdPx: Float, private val canGroup: Boolea
 
     /**
      * Ends an app drag and returns where the app was dropped (an app, folder, or its new
-     * section), or null if it wasn't really dragged.
+     * section), or null if it wasn't really dragged. Dropped in a folder it entered, the folder
+     * stays open.
      */
     fun finish(): Pair<AppEntry, DropTarget?>? {
+        val folder = entered
+        if (folder != null && hovered == null) {
+            entered = null
+            val result = folder.drag.finish()?.let { (app, place) -> app to DropTarget.InGroup(folder.id, place) }
+            cancel()
+            return result
+        }
         val result = dragging?.takeIf { moved }?.let { it to (hovered ?: targetSection?.takeUnless { t -> t == ownSection }) }
         cancel()
         return result
     }
 
     fun cancel() {
+        leave()
         dragging = null
         ownSection = null
         targetSection = null

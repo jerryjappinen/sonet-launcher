@@ -268,8 +268,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         return id
     }
 
-    override fun addToGroup(groupId: String, app: AppEntry) {
-        groupStore.addMember(groupId, app.key)
+    override fun addToGroup(groupId: String, app: AppEntry, sections: List<MainSection>?) {
+        if (sections == null) groupStore.addMember(groupId, app.key) else groupStore.addMember(groupId, app.key, sections)
         unhide(app)
     }
 
