@@ -6,11 +6,22 @@
 | British English | `app/src/main/res/values-en-rGB/strings.xml` | Only texts that differ from American English. Android also uses it for other international English, such as Australian. |
 | Finnish | `app/src/main/res/values-fi/strings.xml` | Every text. |
 | German | `app/src/main/res/values-de/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Dutch | `app/src/main/res/values-nl/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Swedish | `app/src/main/res/values-sv/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Danish | `app/src/main/res/values-da/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | French | `app/src/main/res/values-fr/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Spanish | `app/src/main/res/values-es/strings.xml` | Every text. For Spain and Latin America alike. Not reviewed yet by someone who speaks it. |
+| Italian | `app/src/main/res/values-it/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Brazilian Portuguese | `app/src/main/res/values-pt-rBR/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | European Portuguese | `app/src/main/res/values-pt-rPT/strings.xml` | Every text. Android also uses it for other Portuguese outside Brazil, such as Angolan. Not reviewed yet by someone who speaks it. |
+| Greek | `app/src/main/res/values-el/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Polish | `app/src/main/res/values-pl/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Czech | `app/src/main/res/values-cs/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Ukrainian | `app/src/main/res/values-uk/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Hindi | `app/src/main/res/values-hi/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Irish | `app/src/main/res/values-ga/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Japanese | `app/src/main/res/values-ja/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Simplified Chinese | `app/src/main/res/values-zh-rCN/strings.xml` | Every text. Android also uses it for Singapore, but not for Taiwan or Hong Kong, which use Traditional Chinese. Not reviewed yet by someone who speaks it. |
 
 Sonet follows the phone's language. People can also choose another one for Sonet alone, in Android's
 settings under **Apps → Sonet Launcher → Language**.
@@ -127,6 +138,26 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | wallpaper | Hintergrund |
 | widget | Widget (Widgets) |
 
+**Dutch:** speaks to the reader as *je*.
+
+| English | Dutch |
+|---|---|
+| app | app (apps) |
+| app info | app-info |
+| folder | map |
+| home screen | startscherm |
+| home app | startscherm-app |
+| icon | icoon (iconen) |
+| long press | vasthouden |
+| lock, unlock | vergrendelen, ontgrendelen |
+| notification dot | meldingsstipje |
+| round button | ronde knop |
+| section | sectie |
+| status bar | statusbalk |
+| uninstall | deïnstalleren |
+| wallpaper | achtergrond |
+| widget | widget (widgets) |
+
 **Swedish:** speaks to the reader as *du*.
 
 | English | Swedish |
@@ -146,6 +177,26 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | uninstall | avinstallera |
 | wallpaper | bakgrund |
 | widget | widget (widgetar) |
+
+**Danish:** speaks to the reader as *du*.
+
+| English | Danish |
+|---|---|
+| app | app (apps) |
+| app info | appinfo |
+| folder | mappe |
+| home screen | startskærm |
+| home app | startapp |
+| icon | ikon (ikoner) |
+| long press | holde fingeren nede, holde fingeren på |
+| lock, unlock | låse, låse op |
+| notification dot | notifikationsprik |
+| round button | rund knap |
+| section | sektion |
+| status bar | statusbjælke |
+| uninstall | afinstallere |
+| wallpaper | baggrund |
+| widget | widget (widgets) |
 
 **French:** speaks to the reader as *vous*. A colon has a non-breaking space before it (`\u00A0`).
 
@@ -187,6 +238,26 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | wallpaper | fondo de pantalla |
 | widget | widget |
 
+**Italian:** speaks to the reader as *tu*. What's said about an app or a folder is feminine, like *app* and *cartella*.
+
+| English | Italian |
+|---|---|
+| app | app (le app) |
+| app info | informazioni app |
+| folder | cartella |
+| home screen | schermata Home |
+| home app | app iniziale |
+| icon | icona (icone) |
+| long press | tenere premuto |
+| lock, unlock | bloccare, sbloccare |
+| notification dot | indicatore di notifica |
+| round button | pulsante rotondo |
+| section | sezione |
+| status bar | barra di stato |
+| uninstall | disinstallare |
+| wallpaper | sfondo |
+| widget | widget (i widget) |
+
 **Brazilian Portuguese:** speaks to the reader as *você*.
 
 | English | Brazilian Portuguese |
@@ -226,3 +297,169 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | uninstall | desinstalar |
 | wallpaper | imagem de fundo |
 | widget | widget |
+
+**Greek:** speaks to the reader politely, in the plural (*εσείς*). Buttons and menu items are nouns (*Κλείδωμα*), as in
+Android. Names come before or after a colon where something would otherwise have to agree with them.
+
+| English | Greek |
+|---|---|
+| app | εφαρμογή (εφαρμογές) |
+| app info | πληροφορίες εφαρμογής |
+| folder | φάκελος |
+| home screen | αρχική οθόνη |
+| home app | αρχική οθόνη |
+| icon | εικονίδιο (εικονίδια) |
+| long press | πατώ παρατεταμένα |
+| lock, unlock | κλείδωμα, ξεκλείδωμα |
+| notification dot | κουκκίδα ειδοποίησης |
+| round button | στρογγυλό κουμπί |
+| section | ενότητα |
+| status bar | γραμμή κατάστασης |
+| uninstall | απεγκατάσταση |
+| wallpaper | ταπετσαρία |
+| widget | γραφικό στοιχείο (γραφικά στοιχεία) |
+
+**Polish:** speaks to the reader as *ty*. Names come before or after a colon where they'd otherwise have to be inflected.
+
+| English | Polish |
+|---|---|
+| app | aplikacja (aplikacje) |
+| app info | o aplikacji |
+| folder | folder |
+| home screen | ekran główny |
+| home app | ekran główny |
+| icon | ikona (ikony) |
+| long press | nacisnąć i przytrzymać |
+| lock, unlock | zablokować, odblokować |
+| notification dot | kropka powiadomienia |
+| round button | okrągły przycisk |
+| section | sekcja |
+| status bar | pasek stanu |
+| uninstall | odinstalować |
+| wallpaper | tapeta |
+| widget | widżet (widżety) |
+
+**Czech:** speaks to the reader as *vy*. Names come before or after a colon where something would otherwise have to agree with them.
+In longer texts, one-letter words such as *s* and *k* have a non-breaking space after them (`\u00A0`).
+
+| English | Czech |
+|---|---|
+| app | aplikace |
+| app info | o aplikaci |
+| folder | složka |
+| home screen | plocha |
+| home app | vstupní aplikace |
+| icon | ikona (ikony) |
+| long press | podržet |
+| lock, unlock | zamknout, odemknout |
+| notification dot | puntík s oznámením |
+| round button | kulaté tlačítko |
+| section | sekce |
+| status bar | stavový řádek |
+| uninstall | odinstalovat |
+| wallpaper | tapeta |
+| widget | widget (widgety) |
+
+**Ukrainian:** speaks to the reader as *ви*. Names are followed by a colon or in «quotation marks», so
+that nothing has to agree with them.
+
+| English | Ukrainian |
+|---|---|
+| app | додаток (додатки) |
+| app info | про додаток |
+| folder | папка |
+| home screen | головний екран |
+| home app | головний додаток |
+| icon | значок (значки) |
+| long press | натиснути і втримувати |
+| lock, unlock | заблокувати, розблокувати |
+| notification dot | значок сповіщення |
+| round button | кругла кнопка |
+| section | розділ |
+| status bar | рядок стану |
+| uninstall | видалити |
+| wallpaper | фоновий малюнок |
+| widget | віджет (віджети) |
+
+**Hindi:** speaks to the reader as *आप*. Sentences end in a full stop (*.*), not a danda (*।*), as in Android.
+
+| English | Hindi |
+|---|---|
+| app | ऐप्लिकेशन |
+| app info | ऐप्लिकेशन की जानकारी |
+| folder | फ़ोल्डर |
+| home screen | होम स्क्रीन |
+| home app | होम ऐप्लिकेशन |
+| icon | आइकॉन |
+| long press | दबाकर रखना |
+| lock, unlock | लॉक करना, अनलॉक करना |
+| notification dot | सूचनाएं बताने वाला डॉट |
+| round button | गोल बटन |
+| section | सेक्शन |
+| status bar | स्टेटस बार |
+| uninstall | अनइंस्टॉल करना |
+| wallpaper | वॉलपेपर |
+| widget | विजेट |
+
+**Irish:** speaks to the reader as *tú*. Android has no Irish of its own, so these are the words other Android apps
+use. Names come before or after a colon, so that they don't have to change their first letter.
+
+| English | Irish |
+|---|---|
+| app | aip (aipeanna) |
+| app info | eolas faoin aip |
+| folder | fillteán |
+| home screen | scáileán baile |
+| home app | aip bhaile |
+| icon | deilbhín (deilbhíní) |
+| long press | brúigh agus coinnigh |
+| lock, unlock | glasáil, díghlasáil |
+| notification dot | ponc fógra (poncanna fógra) |
+| round button | cnaipe cruinn |
+| section | rannán |
+| status bar | barra stádais |
+| uninstall | díshuiteáil |
+| wallpaper | cúlbhrat |
+| widget | giuirléid (giuirléidí) |
+
+**Japanese:** sentences are polite (*です・ます*), and buttons and menu items are short, without a verb ending where possible.
+As in Android, there's a space between Japanese and Latin letters or numbers (*Sonet へようこそ*).
+
+| English | Japanese |
+|---|---|
+| app | アプリ |
+| app info | アプリ情報 |
+| folder | フォルダ |
+| home screen | ホーム画面 |
+| home app | ホームアプリ |
+| icon | アイコン |
+| long press | 長押し |
+| lock, unlock | ロック、ロック解除 |
+| notification dot | 通知ドット |
+| round button | 丸いボタン |
+| section | セクション |
+| status bar | ステータスバー |
+| uninstall | アンインストール |
+| wallpaper | 壁紙 |
+| widget | ウィジェット |
+
+**Simplified Chinese:** speaks to the reader as *您*, as Android does. Names are in “quotation marks”, and there's a space
+between Chinese and Latin letters or numbers (*关于 Sonet*). Punctuation is full-width (*，。：*).
+
+| English | Simplified Chinese |
+|---|---|
+| app | 应用 |
+| app info | 应用信息 |
+| folder | 文件夹 |
+| home screen | 主屏幕 |
+| home app | 主屏幕应用 |
+| icon | 图标 |
+| long press | 长按、按住 |
+| lock, unlock | 锁定、解锁 |
+| notification dot | 通知圆点 |
+| round button | 圆形按钮 |
+| section | 部分 |
+| status bar | 状态栏 |
+| uninstall | 卸载 |
+| wallpaper | 壁纸 |
+| widget | 微件 |
