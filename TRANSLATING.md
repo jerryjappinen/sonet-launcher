@@ -9,6 +9,7 @@
 | Swedish | `app/src/main/res/values-sv/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | French | `app/src/main/res/values-fr/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Spanish | `app/src/main/res/values-es/strings.xml` | Every text. For Spain and Latin America alike. Not reviewed yet by someone who speaks it. |
+| Brazilian Portuguese | `app/src/main/res/values-pt-rBR/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 
 Sonet follows the phone's language. People can also choose another one for Sonet alone, in Android's
 settings under **Apps → Sonet Launcher → Language**.
@@ -182,4 +183,24 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | status bar | barra de estado |
 | uninstall | desinstalar |
 | wallpaper | fondo de pantalla |
+| widget | widget |
+
+**Brazilian Portuguese:** speaks to the reader as *você*.
+
+| English | Brazilian Portuguese |
+|---|---|
+| app | app (o app) |
+| app info | informações do app |
+| folder | pasta |
+| home screen | tela inicial |
+| home app | app de início |
+| icon | ícone |
+| long press | tocar e pressionar |
+| lock, unlock | bloquear, desbloquear |
+| notification dot | ponto de notificação |
+| round button | botão redondo |
+| section | seção |
+| status bar | barra de status |
+| uninstall | desinstalar |
+| wallpaper | plano de fundo |
 | widget | widget |
