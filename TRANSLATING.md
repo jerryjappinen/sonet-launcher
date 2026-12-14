@@ -5,6 +5,7 @@
 | American English | `app/src/main/res/values/strings.xml` | Every text. The source for all other languages, and what people see whose language Sonet doesn't have. |
 | British English | `app/src/main/res/values-en-rGB/strings.xml` | Only texts that differ from American English. Android also uses it for other international English, such as Australian. |
 | Finnish | `app/src/main/res/values-fi/strings.xml` | Every text. |
+| German | `app/src/main/res/values-de/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 
 Sonet follows the phone's language. People can also choose another one for Sonet alone, in Android's
 settings under **Apps → Sonet Launcher → Language**.
@@ -99,3 +100,23 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | uninstall | poista asennus |
 | wallpaper | taustakuva |
 | widget | widget (widgetit, widgetejä) |
+
+**German:** speaks to the reader as *du*.
+
+| English | German |
+|---|---|
+| app | App |
+| app info | App-Info |
+| folder | Ordner |
+| home screen | Startbildschirm |
+| home app | Start-App |
+| icon | Symbol |
+| long press | lange drücken, gedrückt halten |
+| lock, unlock | sperren, entsperren |
+| notification dot | Benachrichtigungspunkt |
+| round button | runde Schaltfläche |
+| section | Abschnitt |
+| status bar | Statusleiste |
+| uninstall | deinstallieren |
+| wallpaper | Hintergrund |
+| widget | Widget (Widgets) |
