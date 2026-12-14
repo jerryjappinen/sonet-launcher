@@ -65,6 +65,15 @@ android {
     buildFeatures {
         compose = true
     }
+    androidResources {
+        // Lists Sonet's languages in Android's settings, where each app can have its own. They're
+        // the ones that have a values folder: see TRANSLATING.md.
+        generateLocaleConfig = true
+    }
+    lint {
+        // Text that's missing in a language fails the build, as it does when it's left over.
+        error += listOf("MissingTranslation", "ExtraTranslation", "MissingQuantity", "ImpliedQuantity", "StringFormatMatches", "StringFormatCount")
+    }
     dependenciesInfo {
         // The dependency list is encrypted for Google Play only: keep it out of the APK that's
         // published on GitHub, but in the bundle uploaded to Play.

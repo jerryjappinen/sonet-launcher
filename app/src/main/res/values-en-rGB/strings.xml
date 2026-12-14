@@ -1,0 +1,9 @@
+<!-- British English: only what differs from values/strings.xml. Android also uses it for other
+     English outside North America, such as Australian and Irish. See TRANSLATING.md. -->
+<resources>
+    <string name="welcome_hint">Long press to customise</string>
+    <string name="app_list_style_centered">Centred</string>
+    <string name="colored_icons">Colour icons</string>
+    <string name="color_aubergine">Aubergine</string>
+    <string name="licenses">Open-source licences</string>
+</resources>

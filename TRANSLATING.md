@@ -1,0 +1,101 @@
+# Languages in Sonet
+
+| Language | File | What's in it |
+|---|---|---|
+| American English | `app/src/main/res/values/strings.xml` | Every text. The source for all other languages, and what people see whose language Sonet doesn't have. |
+| British English | `app/src/main/res/values-en-rGB/strings.xml` | Only texts that differ from American English. Android also uses it for other international English, such as Australian. |
+| Finnish | `app/src/main/res/values-fi/strings.xml` | Every text. |
+
+Sonet follows the phone's language. People can also choose another one for Sonet alone, in Android's
+settings under **Apps → Sonet Launcher → Language**.
+
+What the build checks (Android's lint, on every pull request): nothing is missing or left over in a
+language, plurals have the forms that language needs, and placeholders such as `%1$s` match. It
+can't tell whether a translation is *right*, or still right after the English changed: that's what
+the steps below are for.
+
+## A. While developing a feature
+
+1. **Write the American English text first**, in `values/strings.xml`. Never write text in the code,
+   and don't put sentences together from parts: the order of words differs between languages.
+   Use a placeholder, or `plurals` for a number of things.
+2. **Add a comment above it** if it's not clear where it shows or what it means. Say if space is
+   tight, or if it's only for screen readers.
+3. **British English:** add the text only if its spelling or words differ (*colour, centre,
+   customise, licence*).
+4. **Every other language:** add the translation in the same pull request, with the words from
+   [Words to use](#words-to-use). If it hasn't been reviewed by someone who speaks the language, say so in the pull
+   request.
+5. **If you change what an English text means**, update its translations too. If the meaning is new,
+   give it a new name: then the build fails until every language has it.
+6. **Look at it on a device** in every language, above all for text that's cut off: Finnish is often
+   a third longer than English. This switches only Sonet, and the second command switches it back:
+
+   ```bash
+   adb shell cmd locale set-app-locales com.lateralnord.sonetlauncher --locales fi
+   ```
+
+   ```bash
+   adb shell cmd locale set-app-locales com.lateralnord.sonetlauncher --locales ""
+   ```
+
+7. **Check the build:** `./gradlew :app:lintDebug`.
+
+Names, such as *Sonet Launcher*, have `translatable="false"` and are only in `values`.
+
+## B. Before a release
+
+1. **List what changed** since the last release:
+
+   ```bash
+   scripts/translations.py
+   ```
+
+2. **Go through every `CHECK`**: a translation that stayed the same while the English changed, or a
+   text that may need British spelling. Fix it, or leave it if it's still right.
+3. **Have someone who speaks the language read the new and changed texts**, next to the English.
+4. **Look at the changed screens** in every language, as in A6. Include the launcher preferences, the "…" menu,
+   the wallpaper menu, Lock and About.
+5. Merge any fixes into `main`, then carry on with [RELEASING.md](RELEASING.md).
+
+Release notes on GitHub are in American English. **Google Play** has its own release notes, description
+and screenshots for each language: update those there.
+
+## Adding a language
+
+1. Copy `values/strings.xml` to `values-<language>/strings.xml`, such as `values-sv` for Swedish, and
+   translate it. Leave out texts with `translatable="false"`, and `tools:locale`.
+2. Give `plurals` the forms that the language needs; the build says which are missing.
+3. Look up the words Android itself uses in that language, and add a table for it below. Then add
+   the language to the table at the top.
+4. Have it reviewed, and go through all of Sonet in that language, including with a large font. For a
+   language written from right to left, check the layout too.
+
+It shows up in Android's language settings by itself.
+
+## Words to use
+
+Plain and short, as in Android's own settings. Sonet is also for people who aren't used to
+smartphones: leave out jargon, idioms and wordplay.
+
+**American English:** *Color, center, customize.* Sentence case (*Hidden apps*, not *Hidden Apps*), and
+no period after a label. Contractions are fine (*can't*), and used throughout.
+
+**Finnish:** speaks to the reader as *sinä*, and uses Android's own words where there are any.
+
+| English | Finnish |
+|---|---|
+| app | sovellus |
+| app info | sovelluksen tiedot |
+| folder | kansio |
+| home screen, home app | aloitusnäyttö |
+| icon | kuvake |
+| long press | painaa pitkään |
+| lock, unlock | lukitse, poista lukitus |
+| notification dot | pistemerkki |
+| round button | pyöreä painike |
+| section | osio |
+| status bar | tilapalkki |
+| uninstall | poista asennus |
+| wallpaper | taustakuva |
+| widget | widget (widgetit, widgetejä) |
