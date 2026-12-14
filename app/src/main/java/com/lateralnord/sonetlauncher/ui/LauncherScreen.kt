@@ -1364,19 +1364,18 @@ fun LauncherScreen(
                 }
             }
 
-            // The top of the screen opens the notification shade. With no status bar to show
-            // notification and battery icons, a bar says there are notifications, and a text that
-            // the battery is low.
-            TopTapArea(
-                showBar = hideStatusBar && notificationDots && shadeHasNotifications,
-                showLowBattery = hideStatusBar && batteryLow,
+            // With no status bar, the top of the screen opens the notification shade, a bar says
+            // there are notifications, and a text that the battery is low. Android keeps taps on the
+            // status bar to itself, so with it there, the space below it doesn't open the shade either.
+            if (hideStatusBar) TopTapArea(
+                showBar = notificationDots && shadeHasNotifications,
+                showLowBattery = batteryLow,
                 covered = openFolder != null || dragging,
                 // These take the focus too, but leave the top of the screen as it is.
                 ownPopupOpen = trashedApp != null || askingNotificationAccess || licensesOpen,
                 style = wallpaperStyle,
                 buttonColors = buttonColors,
                 statusBarHeight = statusBarPadding.calculateTopPadding(),
-                statusBarShown = !hideStatusBar,
                 iconCenter = sideInset + homeListPadding(appListStyle) + IconSize / 2,
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -2191,8 +2190,8 @@ private fun roundButtonColors(contrast: WallpaperContrast, highContrast: Boolean
 }
 
 /**
- * The top of the screen: tapping it opens the notification shade, as does swiping down from there
- * (which the list under it would otherwise see to).
+ * The top of the screen while the status bar is hidden: tapping it opens the notification shade, as
+ * does swiping down from there (which the list under it would otherwise see to).
  *
  * With [showBar], there's a small rounded bar where the status bar has its clock and notification
  * icons, in the color of the app list and centered over its icons ([iconCenter] from the screen's
@@ -2210,7 +2209,6 @@ private fun TopTapArea(
     style: RowStyle,
     buttonColors: RoundButtonColors,
     statusBarHeight: Dp,
-    statusBarShown: Boolean,
     iconCenter: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -2247,9 +2245,7 @@ private fun TopTapArea(
     Box(
         modifier
             .fillMaxWidth()
-            // Android keeps taps on the status bar to itself, so with it there, the area goes on
-            // below it, through the empty space above the list.
-            .height(if (statusBarShown) statusBarHeight + ListTopGap else maxOf(statusBarHeight, MinTouchHeight))
+            .height(maxOf(statusBarHeight, MinTouchHeight))
             .clickable(
                 interactionSource = null,
                 indication = null,
