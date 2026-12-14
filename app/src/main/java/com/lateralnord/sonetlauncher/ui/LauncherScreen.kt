@@ -550,6 +550,17 @@ fun LauncherScreen(
         actions.saveSections(next)
     }
 
+    /** Puts [app] in a section of the main list, or in a new one right where the line showed it: below any widgets there. */
+    fun dropInSections(app: AppEntry, target: DropTarget) {
+        val next = sections.main.afterDrop(app, target)
+        commitSections(next)
+        if (target !is DropTarget.NewSection) return
+        val known = sections.main.mapTo(HashSet()) { it.dividerId }
+        val new = next.firstOrNull { it.dividerId !in known }?.dividerId ?: return
+        val moved = widgetsAboveNewSection(widgets, target.beforeDividerId, new, widgetSlots(sections.main, sections.groups.isNotEmpty()))
+        if (moved != widgets) actions.saveWidgets(moved)
+    }
+
     /** Puts [app] and the app it was dropped [onto] in a folder, which then opens to be named. */
     fun createFolder(app: AppEntry, onto: AppEntry) {
         folderAnchorY = drag.boundsOf(DropTarget.App(onto.key))?.center?.y
@@ -575,7 +586,7 @@ fun LauncherScreen(
             is DropTarget.Group -> actions.addToGroup(target.id, app)
             is DropTarget.InGroup -> dropInFolder(app, target)
             is DropTarget.Section, is DropTarget.NewSection, DropTarget.NewFirstSection ->
-                commitSections(sections.main.afterDrop(app, target))
+                dropInSections(app, target)
             DropTarget.Trash -> trashedApp = app
             null -> Unit
         }
@@ -600,7 +611,7 @@ fun LauncherScreen(
             is DropTarget.Group -> if (target.id != groupId) actions.addToGroup(target.id, app)
             is DropTarget.InGroup -> dropInFolder(app, target)
             is DropTarget.Section, is DropTarget.NewSection, DropTarget.NewFirstSection -> {
-                commitSections(sections.main.afterDrop(app, target))
+                dropInSections(app, target)
                 leave()
             }
             // It stays in the folder unless the dialog then takes it out.

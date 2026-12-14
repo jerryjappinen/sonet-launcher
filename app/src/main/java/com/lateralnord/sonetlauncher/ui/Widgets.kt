@@ -218,6 +218,23 @@ const val NEW_WIDGET = AppWidgetManager.INVALID_APPWIDGET_ID
 fun withNewWidget(widgets: List<PlacedWidget>, id: Int, drop: WidgetDrop, slots: List<String>): List<PlacedWidget> =
     applyWidgetDrop(widgets + PlacedWidget(id, drop.slot), id, drop, slots)
 
+/**
+ * [widgets] after a section with divider [newDividerId] was added above the one with divider
+ * [beforeDividerId] (null: above the folders). It goes below the widgets that were between the
+ * sections there, so they're now above the new one.
+ */
+fun widgetsAboveNewSection(
+    widgets: List<PlacedWidget>,
+    beforeDividerId: String?,
+    newDividerId: String,
+    slots: List<String>,
+): List<PlacedWidget> {
+    val place = beforeDividerId?.let(WidgetSlot::beforeDivider) ?: WidgetSlot.FOLDERS
+    // Without folders, a new last section goes above the widgets at the end.
+    if (place !in slots) return widgets
+    return widgets.map { if (it.slot == place) it.copy(slot = WidgetSlot.beforeDivider(newDividerId)) else it }
+}
+
 /** Keys for the list items whose positions widget dragging needs. */
 object WidgetBoundsKeys {
     const val START_GAP = "start-gap"
