@@ -38,6 +38,9 @@ import android.os.Build
 import android.widget.RemoteViews
 import android.view.View
 import android.appwidget.AppWidgetHostView
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
@@ -90,9 +93,13 @@ import kotlin.math.ceil
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
@@ -103,6 +110,7 @@ import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.system.WidgetHost
 import com.lateralnord.sonetlauncher.system.WidgetView
+import kotlin.math.hypot
 
 // Widgets are a little wider than the app names, and set apart from the rows around them.
 private val WidgetHorizontalPadding = 20.dp
@@ -654,7 +662,8 @@ interface ShelfDrag {
  * Every widget on the phone, grouped by app, shown as a preview of the widget itself, to pick
  * one to add: two rows that scroll sideways, for the top of the preferences sheet.
  * [contentPadding] lets the rows reach the sheet's edges while starting in line with the rest.
- * Until [showWidgets], only their backgrounds are there. On the rare phone without any widgets,
+ * Until [showWidgets], only their backgrounds are there, which appear in a ripple from the top
+ * left. On the rare phone without any widgets,
  * Sonet's icon takes their place, in half the height: see [WidgetHost.hasWidgets].
  */
 @Composable
@@ -671,14 +680,26 @@ fun WidgetShelf(
     val loaded by produceState<List<WidgetChoice>?>(null) {
         value = withContext(Dispatchers.IO) { loadWidgetChoices(context, host) }
     }
-    val height = ShelfCellHeight * 2 + WidgetShelfGap
+    val height = ShelfCellHeight * ShelfRows + WidgetShelfGap * (ShelfRows - 1)
     if (!host.hasWidgets) {
         // Not less: what opens over the preferences needs the room.
         Box(modifier.fillMaxWidth().height(height / 2), contentAlignment = Alignment.Center) { AppIcon() }
         return
     }
+    // Only as the sheet opens: not on the way back from what opens over the preferences, or after
+    // Android starts the home screen over.
+    var appeared by rememberSaveable { mutableStateOf(showWidgets) }
+    val sinceOpening = remember { Animatable(if (appeared) CellsAppearMillis.toFloat() else 0f) }
+    LaunchedEffect(Unit) {
+        sinceOpening.animateTo(CellsAppearMillis.toFloat(), tween(CellsAppearMillis, easing = LinearEasing))
+        appeared = true
+    }
+    val rippleProgress = { sinceOpening.value / CellsAppearMillis }
+    // To the far corner of the grid, which is as wide as the screen.
+    val reach = hypot(LocalWindowInfo.current.containerSize.width.toFloat(), with(LocalDensity.current) { height.toPx() })
+    val cellColor = MaterialTheme.colorScheme.surfaceContainerHighest
     LazyHorizontalGrid(
-        rows = GridCells.Fixed(2),
+        rows = GridCells.Fixed(ShelfRows),
         modifier = modifier.height(height),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(WidgetShelfGap),
@@ -691,22 +712,50 @@ fun WidgetShelf(
                 Modifier
                     .size(ShelfCellWidth, ShelfCellHeight)
                     .clip(RoundedCornerShape(ShelfCellCornerRadius))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .drawBehind { drawCell(index, cellColor, reach, rippleProgress()) }
             ) {
-                if (choice != null) key(choice) { WidgetPreviewItem(choice, host, drag) { onPick(choice.info) } }
+                if (choice != null) key(choice) { WidgetPreviewItem(choice, host, drag, cellAlpha = { cellAlpha(index, reach, rippleProgress()) }) { onPick(choice.info) } }
             }
         }
     }
+}
+
+/** Where the cell at [index] is in the grid, in pixels. The grid is filled column by column. */
+private fun Density.cellOffset(index: Int) = Offset(
+    (index / ShelfRows) * (ShelfCellWidth + WidgetShelfGap).toPx(),
+    (index % ShelfRows) * (ShelfCellHeight + WidgetShelfGap).toPx(),
+)
+
+/**
+ * Draws the background of the cell at [index] as far as the ripple has come: a circle with a soft
+ * edge that grows from the grid's top left corner until it covers everything within [reach], as
+ * [progress] goes from 0 to 1.
+ */
+private fun DrawScope.drawCell(index: Int, color: Color, reach: Float, progress: Float) {
+    if (progress >= 1f) return drawRect(color)
+    val edge = RippleEdge.toPx()
+    val radius = (reach + edge) * progress
+    if (radius <= 0f) return
+    val solid = ((radius - edge) / radius).coerceAtLeast(0f)
+    drawRect(Brush.radialGradient(solid to color, 1f to color.copy(alpha = 0f), center = -cellOffset(index), radius = radius))
+}
+
+/** How visible the ripple makes the middle of the cell at [index]: see [drawCell]. */
+private fun Density.cellAlpha(index: Int, reach: Float, progress: Float): Float {
+    if (progress >= 1f) return 1f
+    val edge = RippleEdge.toPx()
+    val middle = cellOffset(index) + Offset(ShelfCellWidth.toPx() / 2, ShelfCellHeight.toPx() / 2)
+    return (((reach + edge) * progress - middle.getDistance()) / edge).coerceIn(0f, 1f)
 }
 
 /**
  * One widget in the shelf: its preview, centered in its cell. Previews are laid out at the
  * size the widget will have when added, then scaled down to fit the cell, so they look like
  * the real thing in miniature. The cell is blank (but can be picked) until the preview has
- * loaded, in the background; then it fades in.
+ * loaded, in the background; then it fades in, but not ahead of its cell ([cellAlpha]).
  */
 @Composable
-private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, drag: ShelfDrag?, onClick: () -> Unit) {
+private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, drag: ShelfDrag?, cellAlpha: Density.() -> Float, onClick: () -> Unit) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val info = choice.info
@@ -734,7 +783,7 @@ private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, drag: Shel
             )
             // Read out as the widget's name, not as whatever the preview happens to show.
             .clearAndSetSemantics { contentDescription = choice.label; role = Role.Button }
-            .graphicsLayer { alpha = shown }
+            .graphicsLayer { alpha = shown * cellAlpha() }
             .padding(ShelfCellPadding)
             .drawWithContent {
                 drawn.record { this@drawWithContent.drawContent() }
@@ -806,6 +855,12 @@ private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, drag: Shel
         }
     }
 }
+
+private const val ShelfRows = 2
+/** How soft the edge of the circle is in which the cells appear. */
+private val RippleEdge = 220.dp
+/** Until about when the widgets start to appear, so that it all looks like one animation. */
+private const val CellsAppearMillis = 700
 
 // One widget's cell in the shelf (its preview is scaled to fit inside).
 // Narrow enough that on a phone a third column peeks in, showing that the shelf scrolls.
