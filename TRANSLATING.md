@@ -16,6 +16,7 @@
 | Greek | `app/src/main/res/values-el/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Polish | `app/src/main/res/values-pl/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Ukrainian | `app/src/main/res/values-uk/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Hindi | `app/src/main/res/values-hi/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 
 Sonet follows the phone's language. People can also choose another one for Sonet alone, in Android's
 settings under **Apps → Sonet Launcher → Language**.
@@ -333,3 +334,23 @@ that nothing has to agree with them.
 | uninstall | видалити |
 | wallpaper | фоновий малюнок |
 | widget | віджет (віджети) |
+
+**Hindi:** speaks to the reader as *आप*. Sentences end in a full stop (*.*), not a danda (*।*), as in Android.
+
+| English | Hindi |
+|---|---|
+| app | ऐप्लिकेशन |
+| app info | ऐप्लिकेशन की जानकारी |
+| folder | फ़ोल्डर |
+| home screen | होम स्क्रीन |
+| home app | होम ऐप्लिकेशन |
+| icon | आइकॉन |
+| long press | दबाकर रखना |
+| lock, unlock | लॉक करना, अनलॉक करना |
+| notification dot | सूचनाएं बताने वाला डॉट |
+| round button | गोल बटन |
+| section | सेक्शन |
+| status bar | स्टेटस बार |
+| uninstall | अनइंस्टॉल करना |
+| wallpaper | वॉलपेपर |
+| widget | विजेट |
