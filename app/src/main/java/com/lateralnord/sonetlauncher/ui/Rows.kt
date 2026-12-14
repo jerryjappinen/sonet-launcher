@@ -229,7 +229,7 @@ internal const val HighlightAlpha = 0.14f
 internal val RowEndPadding = 24.dp
 /** And before its icon: less, as an icon fills the row's round end better than text does. */
 private val IconStartPadding = 16.dp
-val RowVerticalPadding = 10.dp
+val RowVerticalPadding = 8.dp
 /** Folders are closer together than apps. */
 val FolderRowVerticalPadding = 6.dp
 private val MinRowHeight = 40.dp
@@ -350,7 +350,7 @@ fun ListRow(
 }
 
 /** Slightly taller than the gap before the folders, so sections read as clearly separate. */
-val DividerHeight = 32.dp
+val DividerHeight = 36.dp
 
 /** With nothing on its other side, a [DropLine] is as far from an app as between two sections. */
 val DropLineEdge = DividerHeight / 2 + RowVerticalPadding

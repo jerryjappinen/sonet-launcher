@@ -216,7 +216,7 @@ private val FolderRowPadding = 16.dp
 private val FolderOpenDelay = 800.milliseconds
 // How far past a folder popup's edge an app must be dragged to leave the folder.
 private val DragOutMargin = 24.dp
-private val FoldersGap = 24.dp
+private val FoldersGap = 26.dp
 // Between the last folder and a widget below it, besides the space around every widget.
 private val FoldersWidgetGap = 12.dp
 // How far above the first app, or below the last one when there are no folders, a drop still
