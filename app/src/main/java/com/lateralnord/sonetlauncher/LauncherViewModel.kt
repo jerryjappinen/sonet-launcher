@@ -272,7 +272,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun addToGroup(groupId: String, app: AppEntry, sections: List<MainSection>?) {
-        if (sections == null) groupStore.addMember(groupId, app.key) else groupStore.addMember(groupId, app.key, sections)
+        if (sections != null) {
+            groupStore.addMember(groupId, app.key, sections)
+        } else {
+            // The last section that shows: one below it may only have apps that are on round buttons.
+            val last = this.sections.value.group(groupId)?.sections?.lastOrNull()
+            groupStore.addMember(groupId, app.key, nextTo = last?.apps?.firstOrNull()?.key)
+        }
         unhide(app)
     }
 

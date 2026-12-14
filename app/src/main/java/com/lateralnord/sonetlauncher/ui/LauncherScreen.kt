@@ -312,7 +312,7 @@ private const val HIDDEN_APPS = "hidden-apps"
 interface LauncherActions {
     /** Returns the new group's id. */
     fun createGroup(name: String, apps: List<AppEntry>): String
-    /** To the folder's first section, or to its place in [sections], the folder's sections with it. */
+    /** To the folder's last section, or to its place in [sections], the folder's sections with it. */
     fun addToGroup(groupId: String, app: AppEntry, sections: List<MainSection>? = null)
     fun removeFromGroup(app: AppEntry)
     fun renameGroup(groupId: String, name: String)

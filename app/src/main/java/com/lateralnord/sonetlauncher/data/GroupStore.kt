@@ -11,8 +11,8 @@ import java.util.UUID
 
 /**
  * A user-made group of apps. [members] are [AppEntry.key]s: all of them, whatever section they're
- * in. Below each of [dividers] is a section with its members; the others, such as apps just added
- * to the group, are in the first section.
+ * in. Below each of [dividers] is a section with its members; the others are in the
+ * first section.
  */
 data class AppGroup(
     val id: String,
