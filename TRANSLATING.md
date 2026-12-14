@@ -21,6 +21,7 @@
 | Hindi | `app/src/main/res/values-hi/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Irish | `app/src/main/res/values-ga/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Japanese | `app/src/main/res/values-ja/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Simplified Chinese | `app/src/main/res/values-zh-rCN/strings.xml` | Every text. Android also uses it for Singapore, but not for Taiwan or Hong Kong, which use Traditional Chinese. Not reviewed yet by someone who speaks it. |
 
 Sonet follows the phone's language. People can also choose another one for Sonet alone, in Android's
 settings under **Apps → Sonet Launcher → Language**.
@@ -441,3 +442,24 @@ As in Android, there's a space between Japanese and Latin letters or numbers (*S
 | uninstall | アンインストール |
 | wallpaper | 壁紙 |
 | widget | ウィジェット |
+
+**Simplified Chinese:** speaks to the reader as *您*, as Android does. Names are in “quotation marks”, and there's a space
+between Chinese and Latin letters or numbers (*关于 Sonet*). Punctuation is full-width (*，。：*).
+
+| English | Simplified Chinese |
+|---|---|
+| app | 应用 |
+| app info | 应用信息 |
+| folder | 文件夹 |
+| home screen | 主屏幕 |
+| home app | 主屏幕应用 |
+| icon | 图标 |
+| long press | 长按、按住 |
+| lock, unlock | 锁定、解锁 |
+| notification dot | 通知圆点 |
+| round button | 圆形按钮 |
+| section | 部分 |
+| status bar | 状态栏 |
+| uninstall | 卸载 |
+| wallpaper | 壁纸 |
+| widget | 微件 |
