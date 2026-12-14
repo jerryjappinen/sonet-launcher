@@ -32,6 +32,9 @@ private const val WaveMillis = 2500
 /** How long a line that appears takes to go from straight to wavy. */
 private const val WaveInMillis = 400
 
+/** How long a line takes to fade in or out: hardly noticeable, but softer than a jump. */
+const val LineFadeMillis = 100
+
 /** How tall a [DropLine] is, with its waves. */
 val DropLineHeight = LineWidth + WaveAmplitude * 2
 

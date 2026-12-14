@@ -1,5 +1,7 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.Crossfade
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.animation.core.Animatable
@@ -1469,18 +1471,31 @@ fun LauncherScreen(
                 )
             }
 
-            // Where a dragged widget would land: a line in the middle of the gap.
-            val dropLineY = widgetDrop?.second
-            if (widgetDragMoved && dropLineY != null) {
-                DropLine(
-                    wallpaperStyle.text,
-                    Modifier
-                        .offset {
-                            val middle = listContents.middleAround(dropLineY, DropLineEdge.toPx(), without = widgetDragId)
-                            IntOffset(0, (middle - DropLineHeight.toPx() / 2).roundToInt())
-                        }
-                        .padding(horizontal = sideInset + homeListPadding(appListStyle)),
-                )
+            // Where a dragged widget would land: a line in the middle of the gap. It fades from one
+            // gap to the next, and out where it last was.
+            val lineAt = widgetDrop?.takeIf { widgetDragMoved }
+            updateTransition(lineAt, label = "widgetLine").Crossfade(
+                modifier = Modifier.matchParentSize(),
+                animationSpec = tween(LineFadeMillis),
+                contentKey = { it?.first },
+            ) { place ->
+                val middle = remember { floatArrayOf(Float.NaN) }
+                // As big as the screen: what's outside would be cut off while it fades.
+                Box(Modifier.fillMaxSize()) {
+                    if (place != null) {
+                        DropLine(
+                            wallpaperStyle.text,
+                            Modifier
+                                .offset {
+                                    if (lineAt?.first == place.first || middle[0].isNaN()) {
+                                        middle[0] = listContents.middleAround(place.second, DropLineEdge.toPx(), without = widgetDragId)
+                                    }
+                                    IntOffset(0, (middle[0] - DropLineHeight.toPx() / 2).roundToInt())
+                                }
+                                .padding(horizontal = sideInset + homeListPadding(appListStyle)),
+                        )
+                    }
+                }
             }
 
             // The app (icon or name) following the finger while dragging.

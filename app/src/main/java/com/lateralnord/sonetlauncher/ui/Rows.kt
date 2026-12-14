@@ -1,5 +1,6 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import kotlinx.coroutines.launch
@@ -361,7 +362,7 @@ val DropLineEdge = DividerHeight / 2 + RowVerticalPadding
 @Composable
 fun GapRow(height: Dp, active: Boolean, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
-        if (active) SectionLine()
+        SectionLine(active)
     }
 }
 
@@ -372,12 +373,10 @@ fun GapRow(height: Dp, active: Boolean, modifier: Modifier = Modifier) {
 @Composable
 fun EndGapRow(active: Boolean, lineOffset: Dp, modifier: Modifier = Modifier, linePadding: Dp? = null) {
     Box(modifier.fillMaxWidth().height(0.dp)) {
-        if (active) {
-            Box(
-                Modifier.fillMaxWidth().requiredHeight(lineOffset * 2).offset(y = lineOffset),
-                contentAlignment = Alignment.Center,
-            ) { SectionLine(linePadding) }
-        }
+        Box(
+            Modifier.fillMaxWidth().requiredHeight(lineOffset * 2).offset(y = lineOffset),
+            contentAlignment = Alignment.Center,
+        ) { SectionLine(active, linePadding) }
     }
 }
 
@@ -388,25 +387,28 @@ fun EndGapRow(active: Boolean, lineOffset: Dp, modifier: Modifier = Modifier, li
 @Composable
 fun StartGapRow(active: Boolean, lineOffset: Dp, modifier: Modifier = Modifier, linePadding: Dp? = null) {
     Box(modifier.fillMaxWidth().height(0.dp)) {
-        if (active) {
-            Box(
-                Modifier.fillMaxWidth().requiredHeight(lineOffset * 2).offset(y = -lineOffset),
-                contentAlignment = Alignment.Center,
-            ) { SectionLine(linePadding) }
-        }
+        Box(
+            Modifier.fillMaxWidth().requiredHeight(lineOffset * 2).offset(y = -lineOffset),
+            contentAlignment = Alignment.Center,
+        ) { SectionLine(active, linePadding) }
     }
 }
 
 /**
- * In the middle of the empty space it's in, whatever is above and below it. [padding]: how far in the
+ * In the middle of the empty space it's in, whatever is above and below it. Fades in when it's
+ * [active], and out where it last was. [padding]: how far in the
  * rows around it are, if they're not the main list's.
  */
 @Composable
-private fun SectionLine(padding: Dp? = null) {
+private fun SectionLine(active: Boolean, padding: Dp? = null) {
+    val shown = animateFloatAsState(if (active) 1f else 0f, tween(LineFadeMillis), label = "line")
+    val fading by remember { derivedStateOf { shown.value > 0f } }
+    if (!active && !fading) return
     val color = LocalSectionLineColor.current.takeOrElse { MaterialTheme.colorScheme.primary }
     val side = sideMargin(padding ?: homeListPadding(LocalAppListStyle.current), LocalAppListStyle.current)
     val contents = LocalListContents.current
     var center by remember { mutableStateOf<Float?>(null) }
+    val middle = remember { floatArrayOf(Float.NaN) }
     Box(
         Modifier
             .padding(horizontal = side)
@@ -417,8 +419,11 @@ private fun SectionLine(padding: Dp? = null) {
             Modifier.graphicsLayer {
                 val at = center
                 // Not shown until it's known where it goes.
-                alpha = if (at != null) 1f else 0f
-                if (at != null && contents != null) translationY = contents.middleAround(at, DropLineEdge.toPx()) - at
+                alpha = if (at != null) shown.value else 0f
+                if (at != null && contents != null) {
+                    if (active || middle[0].isNaN()) middle[0] = contents.middleAround(at, DropLineEdge.toPx())
+                    translationY = middle[0] - at
+                }
             },
         )
     }
@@ -444,7 +449,7 @@ fun DividerRow(
             .then(gestures),
         contentAlignment = Alignment.Center,
     ) {
-        if (active) SectionLine(linePadding)
+        SectionLine(active, linePadding)
     }
 }
 
