@@ -216,6 +216,8 @@ private val FolderOpenDelay = 800.milliseconds
 // How far past a folder popup's edge an app must be dragged to leave the folder.
 private val DragOutMargin = 24.dp
 private val FoldersGap = 24.dp
+// Between the last folder and a widget below it, besides the space around every widget.
+private val FoldersWidgetGap = 12.dp
 // How far above the first app, or below the last one when there are no folders, a drop still
 // starts a new section.
 private val EndDropZone = 80.dp
@@ -1221,9 +1223,11 @@ fun LauncherScreen(
                     )
                 }
 
-                // Marks where the apps end: a long press below it adds widgets at the bottom.
+                // Marks where the apps end: a long press below it adds widgets at the bottom. Folders
+                // are closer together than apps, so widgets right below them need more space.
                 item(key = WidgetBoundsKeys.CONTENT_END) {
-                    Box(Modifier.fillMaxWidth().height(0.dp).tracked(itemBounds, WidgetBoundsKeys.CONTENT_END))
+                    val space = if (bottomWidgets && sections.groups.isNotEmpty()) FoldersWidgetGap else 0.dp
+                    Box(Modifier.fillMaxWidth().height(space).tracked(itemBounds, WidgetBoundsKeys.CONTENT_END))
                 }
                 widgetItems(WidgetSlot.BOTTOM)
                 // Marks the end of the list, where a widget dropped at the bottom goes.
