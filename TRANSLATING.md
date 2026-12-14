@@ -22,6 +22,7 @@
 | Irish | `app/src/main/res/values-ga/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Japanese | `app/src/main/res/values-ja/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Simplified Chinese | `app/src/main/res/values-zh-rCN/strings.xml` | Every text. Android also uses it for Singapore, but not for Taiwan or Hong Kong, which use Traditional Chinese. Not reviewed yet by someone who speaks it. |
+| Indonesian | `app/src/main/res/values-in/strings.xml` | Every text. Android uses the language's old code, *in*, for the folder. Not reviewed yet by someone who speaks it. |
 
 Sonet follows the phone's language. People can also choose another one for Sonet alone, in Android's
 settings under **Apps → Sonet Launcher → Language**.
@@ -463,3 +464,23 @@ between Chinese and Latin letters or numbers (*关于 Sonet*). Punctuation is fu
 | uninstall | 卸载 |
 | wallpaper | 壁纸 |
 | widget | 微件 |
+
+**Indonesian:** speaks to the reader as *Anda*.
+
+| English | Indonesian |
+|---|---|
+| app | aplikasi |
+| app info | info aplikasi |
+| folder | folder |
+| home screen | layar utama |
+| home app | aplikasi layar utama |
+| icon | ikon |
+| long press | sentuh lama |
+| lock, unlock | kunci, buka kunci |
+| notification dot | titik notifikasi |
+| round button | tombol bulat |
+| section | bagian |
+| status bar | status bar |
+| uninstall | uninstal |
+| wallpaper | wallpaper |
+| widget | widget |
