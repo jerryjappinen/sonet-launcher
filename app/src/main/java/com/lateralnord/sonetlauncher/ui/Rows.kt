@@ -1,5 +1,7 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import androidx.compose.ui.input.pointer.pointerInput
@@ -226,7 +228,7 @@ internal const val HighlightAlpha = 0.14f
 internal val RowEndPadding = 24.dp
 /** And before its icon: less, as an icon fills the row's round end better than text does. */
 private val IconStartPadding = 16.dp
-private val RowVerticalPadding = 10.dp
+val RowVerticalPadding = 10.dp
 /** Folders are closer together than apps. */
 val FolderRowVerticalPadding = 6.dp
 private val MinRowHeight = 40.dp
@@ -319,6 +321,7 @@ fun ListRow(
                 .heightIn(min = MinRowHeight)
                 .padding(start = startPadding, end = RowEndPadding)
                 .padding(vertical = verticalPadding)
+                .listContent()
                 .graphicsLayer {
                     scaleX = pressScale
                     scaleY = pressScale
@@ -347,6 +350,9 @@ fun ListRow(
 
 /** Slightly taller than the gap before the folders, so sections read as clearly separate. */
 val DividerHeight = 32.dp
+
+/** With nothing on its other side, a [DropLine] is as far from an app as between two sections. */
+val DropLineEdge = DividerHeight / 2 + RowVerticalPadding
 
 /**
  * Blank space of [height] between parts of the list. While an app is dragged over it
@@ -391,17 +397,31 @@ fun StartGapRow(active: Boolean, lineOffset: Dp, modifier: Modifier = Modifier, 
     }
 }
 
-/** [padding]: how far in the rows around it are, if they're not the main list's. */
+/**
+ * In the middle of the empty space it's in, whatever is above and below it. [padding]: how far in the
+ * rows around it are, if they're not the main list's.
+ */
 @Composable
 private fun SectionLine(padding: Dp? = null) {
     val color = LocalSectionLineColor.current.takeOrElse { MaterialTheme.colorScheme.primary }
+    val side = sideMargin(padding ?: homeListPadding(LocalAppListStyle.current), LocalAppListStyle.current)
+    val contents = LocalListContents.current
+    var center by remember { mutableStateOf<Float?>(null) }
     Box(
         Modifier
-            .padding(horizontal = sideMargin(padding ?: homeListPadding(LocalAppListStyle.current), LocalAppListStyle.current))
-            .fillMaxWidth()
-            .height(2.dp)
-            .background(color, CircleShape)
-    )
+            .padding(horizontal = side)
+            .onGloballyPositioned { center = it.positionInRoot().y + it.size.height / 2f }
+    ) {
+        DropLine(
+            color,
+            Modifier.graphicsLayer {
+                val at = center
+                // Not shown until it's known where it goes.
+                alpha = if (at != null) 1f else 0f
+                if (at != null && contents != null) translationY = contents.middleAround(at, DropLineEdge.toPx()) - at
+            },
+        )
+    }
 }
 
 /**
@@ -415,11 +435,12 @@ fun DividerRow(
     modifier: Modifier = Modifier,
     gestures: Modifier = Modifier,
     linePadding: Dp? = null,
+    height: Dp = DividerHeight,
 ) {
     Box(
         modifier
             .fillMaxWidth()
-            .height(DividerHeight)
+            .height(height)
             .then(gestures),
         contentAlignment = Alignment.Center,
     ) {

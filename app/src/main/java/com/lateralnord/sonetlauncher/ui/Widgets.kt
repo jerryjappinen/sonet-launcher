@@ -1,5 +1,8 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import android.appwidget.AppWidgetManager
 import com.lateralnord.sonetlauncher.ui.theme.systemPaletteKey
 import android.appwidget.AppWidgetProviderInfo
 import android.os.Bundle
@@ -120,11 +123,12 @@ private const val PressedScale = 0.97f
 
 /**
  * The places widgets can sit, top to bottom, for the list as shown: above the first app,
- * above each divider, and at the end.
+ * above each divider, above the folders if there are any, and at the end.
  */
-fun widgetSlots(main: List<MainSection>): List<String> =
+fun widgetSlots(main: List<MainSection>, hasFolders: Boolean): List<String> =
     listOf(WidgetSlot.TOP) +
         main.drop(1).mapNotNull { it.dividerId?.let(WidgetSlot::beforeDivider) } +
+        listOfNotNull(WidgetSlot.FOLDERS.takeIf { hasFolders }) +
         WidgetSlot.BOTTOM
 
 /** Where [widget] is shown: its slot, or the end of the list if that slot is gone (e.g. its divider was removed). */
@@ -207,9 +211,35 @@ fun applyWidgetDrop(widgets: List<PlacedWidget>, draggedId: Int, drop: WidgetDro
     return rest.toMutableList().apply { add(at, dragged) }
 }
 
+/** The id of a widget that's being dragged in from the [WidgetShelf], before it gets one. */
+const val NEW_WIDGET = AppWidgetManager.INVALID_APPWIDGET_ID
+
+/** [widgets] with the new widget [id] at [drop]. */
+fun withNewWidget(widgets: List<PlacedWidget>, id: Int, drop: WidgetDrop, slots: List<String>): List<PlacedWidget> =
+    applyWidgetDrop(widgets + PlacedWidget(id, drop.slot), id, drop, slots)
+
+/**
+ * [widgets] after a section with divider [newDividerId] was added above the one with divider
+ * [beforeDividerId] (null: above the folders). It goes below the widgets that were between the
+ * sections there, so they're now above the new one.
+ */
+fun widgetsAboveNewSection(
+    widgets: List<PlacedWidget>,
+    beforeDividerId: String?,
+    newDividerId: String,
+    slots: List<String>,
+): List<PlacedWidget> {
+    val place = beforeDividerId?.let(WidgetSlot::beforeDivider) ?: WidgetSlot.FOLDERS
+    // Without folders, a new last section goes above the widgets at the end.
+    if (place !in slots) return widgets
+    return widgets.map { if (it.slot == place) it.copy(slot = WidgetSlot.beforeDivider(newDividerId)) else it }
+}
+
 /** Keys for the list items whose positions widget dragging needs. */
 object WidgetBoundsKeys {
     const val START_GAP = "start-gap"
+    /** The space between the apps and the folders. */
+    const val FOLDERS_GAP = "folders-gap"
     const val LIST_END = "list-end"
     /** Just below the last app or folder, above any widgets at the bottom. */
     const val CONTENT_END = "content-end"
@@ -219,6 +249,7 @@ object WidgetBoundsKeys {
     /** The item right after [slot]'s widgets. */
     fun slotEnd(slot: String): String = when (slot) {
         WidgetSlot.TOP -> START_GAP
+        WidgetSlot.FOLDERS -> FOLDERS_GAP
         WidgetSlot.BOTTOM -> LIST_END
         else -> divider(slot.removePrefix(WidgetSlot.beforeDivider("")))
     }
@@ -266,6 +297,8 @@ fun WidgetRow(
     onResize: (width: Float?, height: Float?) -> Unit,
     onFrameBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
+    // The space below it, if it's not the same as above.
+    bottomPadding: Dp = WidgetVerticalPadding,
     // For the widget itself, not the whole row: the row is full width, the widget may not be.
     widgetModifier: Modifier = Modifier,
 ) {
@@ -303,7 +336,7 @@ fun WidgetRow(
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = WidgetHorizontalPadding, vertical = WidgetVerticalPadding),
+            .padding(start = WidgetHorizontalPadding, end = WidgetHorizontalPadding, top = WidgetVerticalPadding, bottom = bottomPadding),
         contentAlignment = if (centered) Alignment.TopCenter else Alignment.TopStart,
     ) {
         // As wide as there's room for, at most.
@@ -556,6 +589,14 @@ private fun loadWidgetPreview(context: Context, host: WidgetHost, info: AppWidge
     return WidgetPreview.Icon(runCatching { info.loadIcon(context, dpi)?.toBitmap()?.asImageBitmap() }.getOrNull())
 }
 
+/** Holding a widget in the [WidgetShelf] and dragging it out. Positions are in root coordinates. */
+interface ShelfDrag {
+    /** [picture] makes a picture of the widget as it looks in the shelf. */
+    fun onStart(info: AppWidgetProviderInfo, at: Offset, picture: suspend () -> ImageBitmap)
+    fun onMove(to: Offset)
+    fun onEnd(canceled: Boolean)
+}
+
 /**
  * Every widget on the phone, grouped by app, shown as a preview of the widget itself, to pick
  * one to add: two rows that scroll sideways, for the top of the preferences sheet.
@@ -566,6 +607,7 @@ private fun loadWidgetPreview(context: Context, host: WidgetHost, info: AppWidge
 fun WidgetShelf(
     host: WidgetHost,
     onPick: (AppWidgetProviderInfo) -> Unit,
+    drag: ShelfDrag?,
     contentPadding: PaddingValues,
     showWidgets: Boolean,
     modifier: Modifier = Modifier,
@@ -595,7 +637,7 @@ fun WidgetShelf(
                     .clip(RoundedCornerShape(ShelfCellCornerRadius))
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             ) {
-                if (choice != null) key(choice) { WidgetPreviewItem(choice, host) { onPick(choice.info) } }
+                if (choice != null) key(choice) { WidgetPreviewItem(choice, host, drag) { onPick(choice.info) } }
             }
         }
     }
@@ -608,7 +650,7 @@ fun WidgetShelf(
  * loaded, in the background; then it fades in.
  */
 @Composable
-private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, onClick: () -> Unit) {
+private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, drag: ShelfDrag?, onClick: () -> Unit) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val info = choice.info
@@ -620,14 +662,28 @@ private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, onClick: (
     val height = defaultWidgetHeight(info)
     // Widgets on the home screen get the screen's width, less its side margins, at most.
     val screenWidth = LocalWindowInfo.current.containerDpSize.width - WidgetHorizontalPadding * 2
+    // What's drawn, for a picture of it that follows the finger.
+    val drawn = rememberGraphicsLayer()
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .clickable(onClick = onClick)
+            .longPressDrag(
+                key = choice,
+                enabled = drag != null,
+                onLongPress = { drag?.onStart(info, it) { drawn.toImageBitmap() } },
+                onDrag = { drag?.onMove(it) },
+                onRelease = { drag?.onEnd(canceled = false) },
+                onCancel = { drag?.onEnd(canceled = true) },
+            )
             // Read out as the widget's name, not as whatever the preview happens to show.
             .clearAndSetSemantics { contentDescription = choice.label; role = Role.Button }
             .graphicsLayer { alpha = shown }
-            .padding(ShelfCellPadding),
+            .padding(ShelfCellPadding)
+            .drawWithContent {
+                drawn.record { this@drawWithContent.drawContent() }
+                drawLayer(drawn)
+            },
         contentAlignment = Alignment.Center,
     ) {
         val preview = choice.preview ?: return@BoxWithConstraints

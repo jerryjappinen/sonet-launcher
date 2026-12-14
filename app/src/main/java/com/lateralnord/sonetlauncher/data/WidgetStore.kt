@@ -23,10 +23,11 @@ data class PlacedWidget(
 
 /**
  * Places a widget can sit: above the first app, between two sections (above the divider of
- * the lower one), or at the very end of the list.
+ * the lower one), between the apps and the folders, or at the very end of the list.
  */
 object WidgetSlot {
     const val TOP = "top"
+    const val FOLDERS = "folders"
     const val BOTTOM = "bottom"
     fun beforeDivider(dividerId: String) = "before:$dividerId"
 }

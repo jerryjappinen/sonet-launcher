@@ -55,6 +55,15 @@ class FolderSectionsTest {
     }
 
     @Test
+    fun aNewAppCanStartASection() {
+        val sections = listOf(null to listOf("a", "b"), "new" to listOf("f"), "1" to listOf("c", "d"), "2" to listOf("e"))
+        val next = folder.with(listOf("f")).withSections(sections)
+        assertEquals(folder.members + "f", next.members)
+        assertEquals(listOf("new", "1", "2"), next.dividers.map { it.id })
+        assertEquals(listOf("f"), next.dividers.first().members)
+    }
+
+    @Test
     fun theFirstSectionHasNoDivider() {
         val next = folder.withSections(listOf("1" to listOf("a", "b", "c", "d"), "2" to listOf("e")))
         assertEquals(listOf(Divider("2", listOf("e"))), next.dividers)

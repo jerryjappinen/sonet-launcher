@@ -1,5 +1,8 @@
 package com.lateralnord.sonetlauncher
 
+import com.lateralnord.sonetlauncher.ui.withNewWidget
+import com.lateralnord.sonetlauncher.ui.widgetSlots
+import com.lateralnord.sonetlauncher.ui.WidgetDrop
 import android.app.Application
 import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
@@ -268,8 +271,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         return id
     }
 
-    override fun addToGroup(groupId: String, app: AppEntry) {
-        groupStore.addMember(groupId, app.key)
+    override fun addToGroup(groupId: String, app: AppEntry, sections: List<MainSection>?) {
+        if (sections == null) groupStore.addMember(groupId, app.key) else groupStore.addMember(groupId, app.key, sections)
         unhide(app)
     }
 
@@ -367,9 +370,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * A widget that has been bound (and set up, if it asked to be): it goes first in [slot],
-     * e.g. the top of the list.
+     * e.g. the top of the list, or at [index] among the widgets there.
      */
-    fun placeWidget(id: Int, slot: String) {
+    fun placeWidget(id: Int, slot: String, index: Int?) {
+        if (index != null) {
+            val slots = sections.value.let { widgetSlots(it.main, hasFolders = it.groups.isNotEmpty()) }
+            return widgetStore.save(withNewWidget(widgetStore.widgets.value, id, WidgetDrop(slot, index), slots))
+        }
         val widget = PlacedWidget(id, slot)
         // At the bottom it goes last, at the very end of the list; elsewhere first in its place.
         val all = widgetStore.widgets.value
