@@ -126,8 +126,12 @@ private const val PressedScale = 0.97f
  * above each divider, above the folders if there are any, and at the end.
  */
 fun widgetSlots(main: List<MainSection>, hasFolders: Boolean): List<String> =
+    widgetSlots(main.map { it.dividerId }, hasFolders)
+
+@JvmName("widgetSlotsOfDividers")
+private fun widgetSlots(dividerIds: List<String?>, hasFolders: Boolean): List<String> =
     listOf(WidgetSlot.TOP) +
-        main.drop(1).mapNotNull { it.dividerId?.let(WidgetSlot::beforeDivider) } +
+        dividerIds.drop(1).mapNotNull { it?.let(WidgetSlot::beforeDivider) } +
         listOfNotNull(WidgetSlot.FOLDERS.takeIf { hasFolders }) +
         WidgetSlot.BOTTOM
 
@@ -219,21 +223,65 @@ fun withNewWidget(widgets: List<PlacedWidget>, id: Int, drop: WidgetDrop, slots:
     applyWidgetDrop(widgets + PlacedWidget(id, drop.slot), id, drop, slots)
 
 /**
- * [widgets] after a section with divider [newDividerId] was added above the one with divider
- * [beforeDividerId] (null: above the folders). It goes below the widgets that were between the
- * sections there, so they're now above the new one.
+ * [widgets] after the app with [appKey] was dropped on [target], which changed the sections from [old]
+ * to [new]: they stay where they were among the apps, with a new section right where [target] says.
+ * The sections are given as their dividers' ids and apps' keys.
  */
-fun widgetsAboveNewSection(
+fun widgetsAfterDrop(
     widgets: List<PlacedWidget>,
-    beforeDividerId: String?,
-    newDividerId: String,
-    slots: List<String>,
+    old: List<SectionKeys>,
+    new: List<SectionKeys>,
+    appKey: String,
+    target: DropTarget,
+    hasFolders: Boolean,
 ): List<PlacedWidget> {
-    val place = beforeDividerId?.let(WidgetSlot::beforeDivider) ?: WidgetSlot.FOLDERS
-    // Without folders, a new last section goes above the widgets at the end.
-    if (place !in slots) return widgets
-    return widgets.map { if (it.slot == place) it.copy(slot = WidgetSlot.beforeDivider(newDividerId)) else it }
+    val slots = widgetSlots(old.map { it.dividerId }, hasFolders)
+    // The list down to the folders as it was: widgets and sections, in the order shown.
+    val added = SectionKeys(null, listOf(appKey))
+    val list = ArrayList<Any>()
+    slots.filter { it != WidgetSlot.BOTTOM }.forEachIndexed { index, slot ->
+        list.addAll(widgets.inSlot(slot, slots))
+        old.getOrNull(index)?.let(list::add)
+    }
+    fun above(widgetId: Int?) = list.indexOfFirst { it is PlacedWidget && it.id == widgetId }.takeIf { it >= 0 }
+    fun above(section: SectionKeys?) = list.indexOfFirst { it === section }.takeIf { it >= 0 }
+    when (target) {
+        is DropTarget.NewSection -> {
+            val below = target.beforeDividerId?.let { id -> old.firstOrNull { it.dividerId == id } }
+            list.add(above(target.aboveWidget) ?: above(below) ?: list.size, added)
+        }
+        is DropTarget.NewFirstSection -> list.add(above(target.aboveWidget) ?: above(old.firstOrNull()) ?: 0, added)
+        else -> Unit
+    }
+    // A section left empty is gone.
+    val sections = list.filterIsInstance<SectionKeys>().filter { section ->
+        section === added || section.apps.any { it != appKey } ||
+            (target is DropTarget.Section && target.dividerId == section.dividerId)
+    }
+    // Nothing to go by: the drop didn't do what it says.
+    if (sections.size != new.size) return widgets
+    var passed = 0
+    val placed = list.mapNotNull { item ->
+        if (item is PlacedWidget) {
+            val slot = when (passed) {
+                0 -> WidgetSlot.TOP
+                new.size -> if (hasFolders) WidgetSlot.FOLDERS else WidgetSlot.BOTTOM
+                else -> new[passed].dividerId?.let(WidgetSlot::beforeDivider) ?: item.slot
+            }
+            item.copy(slot = slot)
+        } else {
+            if (sections.any { it === item }) passed++
+            null
+        }
+    }
+    val after = placed + widgets.filter { w -> placed.none { it.id == w.id } }
+    return if (after.toSet() == widgets.toSet()) widgets else after
 }
+
+/** A section by its divider's id and its apps' keys. */
+class SectionKeys(val dividerId: String?, val apps: List<String>)
+
+fun List<MainSection>.keys(): List<SectionKeys> = map { section -> SectionKeys(section.dividerId, section.apps.map { it.key }) }
 
 /** Keys for the list items whose positions widget dragging needs. */
 object WidgetBoundsKeys {

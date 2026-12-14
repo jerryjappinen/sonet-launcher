@@ -41,11 +41,15 @@ sealed interface DropTarget {
     data class Section(val dividerId: String?) : DropTarget
     /**
      * The space between two sections (above the one with divider [beforeDividerId]), or
-     * between the last app and the first folder (null): dropping here makes a new section.
+     * between the last app and the first folder (null): dropping here makes a new section. It goes
+     * below the widgets there, or right above [aboveWidget].
      */
-    data class NewSection(val beforeDividerId: String?) : DropTarget
-    /** The space above the first app: dropping here makes a new section at the top. */
-    data object NewFirstSection : DropTarget
+    data class NewSection(val beforeDividerId: String?, val aboveWidget: Int? = null) : DropTarget
+    /**
+     * The space above the first app: dropping here makes a new section at the top, below the widgets
+     * there, or right above [aboveWidget].
+     */
+    data class NewFirstSection(val aboveWidget: Int? = null) : DropTarget
     /** The trash, near the top right corner: dropping here offers to hide or uninstall the app. */
     data object Trash : DropTarget
 }

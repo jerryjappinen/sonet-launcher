@@ -197,7 +197,7 @@ private fun edgeScrollSpeed(y: Float, edge: Float, screenHeight: Int): Float = w
 private fun List<MainSection>.afterDrop(app: AppEntry, target: DropTarget): List<MainSection> = when (target) {
     is DropTarget.Section -> withAppIn(app, target.dividerId)
     is DropTarget.NewSection -> withNewSection(app, target.beforeDividerId, UUID.randomUUID().toString())
-    DropTarget.NewFirstSection -> withNewFirstSection(app, UUID.randomUUID().toString())
+    is DropTarget.NewFirstSection -> withNewFirstSection(app, UUID.randomUUID().toString())
     else -> this
 }
 // The round buttons' free slots show while a dragged app is this near them. (Never while a
@@ -220,6 +220,8 @@ private val FoldersWidgetGap = 12.dp
 // How far above the first app, or below the last one when there are no folders, a drop still
 // starts a new section.
 private val EndDropZone = 80.dp
+// How far over a widget, from its top or bottom, an app still goes in the gap next to it.
+private val WidgetEdgeDropZone = 20.dp
 /**
  * How far below an open folder's last app another can be dropped to start a new last section.
  * Further down, it leaves the folder.
@@ -502,7 +504,12 @@ fun LauncherScreen(
     val widgetSlots = widgetSlots(mainSections, hasFolders = sections.groups.isNotEmpty())
     // Not before the apps are loaded: alone in the list, a widget would sit at the bottom, then
     // slide up as the apps appear below it.
-    val shownWidgets = if (!sections.loaded) emptyList() else widgets.mapNotNull { w -> widgetHost.info(w.id)?.let { w to it } }
+    // While an app is dragged, as they'd be if it was dropped: its section may be gone.
+    val previewed = drag.targetSection?.takeIf { settling == null && mainSections != sections.main }
+    val placedWidgets = if (draggedApp == null || previewed == null) widgets else {
+        widgetsAfterDrop(widgets, sections.main.keys(), mainSections.keys(), draggedApp.key, previewed, sections.groups.isNotEmpty())
+    }
+    val shownWidgets = if (!sections.loaded) emptyList() else placedWidgets.mapNotNull { w -> widgetHost.info(w.id)?.let { w to it } }
     // A widget just added goes at the very top: scroll there so it's in view. (Otherwise the
     // list keeps the rows that were showing in place, and the new widget lands above them.)
     var knownWidgets by remember { mutableStateOf<Set<Int>>(widgets.mapTo(HashSet()) { it.id }) }
@@ -550,14 +557,11 @@ fun LauncherScreen(
         actions.saveSections(next)
     }
 
-    /** Puts [app] in a section of the main list, or in a new one right where the line showed it: below any widgets there. */
+    /** Puts [app] in a section of the main list, or in a new one right where the line showed it. */
     fun dropInSections(app: AppEntry, target: DropTarget) {
         val next = sections.main.afterDrop(app, target)
         commitSections(next)
-        if (target !is DropTarget.NewSection) return
-        val known = sections.main.mapTo(HashSet()) { it.dividerId }
-        val new = next.firstOrNull { it.dividerId !in known }?.dividerId ?: return
-        val moved = widgetsAboveNewSection(widgets, target.beforeDividerId, new, widgetSlots(sections.main, sections.groups.isNotEmpty()))
+        val moved = widgetsAfterDrop(widgets, sections.main.keys(), next.keys(), app.key, target, sections.groups.isNotEmpty())
         if (moved != widgets) actions.saveWidgets(moved)
     }
 
@@ -585,7 +589,7 @@ fun LauncherScreen(
                 ?.let { createFolder(app, it) }
             is DropTarget.Group -> actions.addToGroup(target.id, app)
             is DropTarget.InGroup -> dropInFolder(app, target)
-            is DropTarget.Section, is DropTarget.NewSection, DropTarget.NewFirstSection ->
+            is DropTarget.Section, is DropTarget.NewSection, is DropTarget.NewFirstSection ->
                 dropInSections(app, target)
             DropTarget.Trash -> trashedApp = app
             null -> Unit
@@ -610,7 +614,7 @@ fun LauncherScreen(
                 ?.let { createFolder(app, it) }
             is DropTarget.Group -> if (target.id != groupId) actions.addToGroup(target.id, app)
             is DropTarget.InGroup -> dropInFolder(app, target)
-            is DropTarget.Section, is DropTarget.NewSection, DropTarget.NewFirstSection -> {
+            is DropTarget.Section, is DropTarget.NewSection, is DropTarget.NewFirstSection -> {
                 dropInSections(app, target)
                 leave()
             }
@@ -695,7 +699,7 @@ fun LauncherScreen(
         })
         if (sectionIndex > 0) move(R.string.a11y_move_to_previous_section, DropTarget.Section(all[sectionIndex - 1].dividerId))
         if (sectionIndex < last) move(R.string.a11y_move_to_next_section, DropTarget.Section(all[sectionIndex + 1].dividerId))
-        if (!(sectionIndex == 0 && alone)) move(R.string.a11y_move_to_new_first_section, DropTarget.NewFirstSection)
+        if (!(sectionIndex == 0 && alone)) move(R.string.a11y_move_to_new_first_section, DropTarget.NewFirstSection())
         if (!(sectionIndex == last && alone)) move(R.string.a11y_move_to_new_last_section, DropTarget.NewSection(null))
     }
     /** For an app in the main list's section [sectionIndex] of [mainSections]. */
@@ -1010,79 +1014,113 @@ fun LauncherScreen(
                     bottom = listBottom,
                 ),
             ) {
+                /** Dropping an app right above a widget in [slot]. Null where apps can't go: below the folders. */
+                fun newSectionAbove(slot: String, widgetId: Int): DropTarget? = when {
+                    mainSections.isEmpty() || slot == WidgetSlot.BOTTOM -> null
+                    slot == WidgetSlot.TOP -> DropTarget.NewFirstSection(widgetId)
+                    slot == WidgetSlot.FOLDERS -> DropTarget.NewSection(null, widgetId)
+                    else -> DropTarget.NewSection(WidgetSlot.dividerId(slot), widgetId)
+                }
+
                 /**
                  * The widgets in [slot]. With a [gapBelow], the blank row after them is the space below
                  * the last one. Returns whether there are any.
                  */
                 fun LazyListScope.widgetItems(slot: String, gapBelow: Boolean = false): Boolean {
                     val inSlot = shownWidgets.filter { (w, _) -> effectiveSlot(w, widgetSlots) == slot }
-                    items(inSlot, key = { (w, _) -> "widget:${w.id}" }) { (widget, info) ->
-                        val occupiedKey = "widget:${widget.id}"
-                        WidgetRow(
-                            widget = widget,
-                            info = info,
-                            host = widgetHost,
-                            onLongPress = if (locked) null else { _, y ->
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                // Held: the resize frame shows. Moved: the widget follows the finger instead.
-                                resizingWidget = widget.id
-                                widgetDragId = widget.id
-                                widgetDragMoved = false
-                                widgetDragStartY = y
-                                widgetPointerY = y
-                                val top = itemBounds[WidgetBoundsKeys.widget(widget.id)]?.top ?: y
-                                draggedWidgetTop = top
-                                widgetGrabOffset = y - top
-                            },
-                            onLongPressMove = { _, y ->
-                                widgetPointerY = y
-                                if (!widgetDragMoved && abs(y - widgetDragStartY) > with(density) { 16.dp.toPx() }) {
-                                    widgetDragMoved = true
-                                    if (resizingWidget == widget.id) resizingWidget = null
-                                }
-                                if (widgetDragMoved) updateWidgetDrop()
-                            },
-                            onLongPressEnd = { canceled ->
-                                val drop = widgetDrop?.first
-                                if (widgetDragMoved && !canceled && drop != null) {
-                                    actions.saveWidgets(applyWidgetDrop(widgets, widget.id, drop, widgetSlots))
-                                }
-                                widgetDragId = null
-                                widgetDragMoved = false
-                                widgetDrop = null
-                            },
-                            pressed = widgetDragId == widget.id,
-                            dragOffset = {
-                                if (widgetDragId == widget.id && widgetDragMoved) {
-                                    widgetPointerY - widgetGrabOffset - draggedWidgetTop
-                                } else 0f
-                            },
-                            resizing = resizingWidget == widget.id,
-                            onRemove = {
-                                resizingWidget = null
-                                actions.removeWidget(widget.id)
-                            },
-                            frameColor = wallpaperStyle.text,
-                            onResize = { w, h ->
-                                actions.saveWidgets(widgets.map { if (it.id == widget.id) it.copy(width = w, height = h) else it })
-                            },
-                            onFrameBounds = { widgetFrames[widget.id] = it },
-                            modifier = Modifier
-                                .animateItem()
-                                .entrance(entrance, "widget:${widget.id}")
-                                // Drawn above the rest of the list while dragged.
-                                .zIndex(if (widgetDragId == widget.id) 1f else 0f)
-                                .tracked(itemBounds, WidgetBoundsKeys.widget(widget.id)) {
-                                    if (widgetDragId == widget.id) draggedWidgetTop = it.top
+                    inSlot.forEachIndexed { index, (widget, info) ->
+                        // The space above it is where a new section starts, as below the last one.
+                        newSectionAbove(slot, widget.id)?.let { target ->
+                            item(key = "above-widget:${widget.id}") {
+                                EndGapRow(
+                                    active = drag.hovered == target,
+                                    lineOffset = WidgetVerticalPadding / 2,
+                                    modifier = Modifier.animateItem().dropTarget(
+                                        drag,
+                                        target,
+                                        extendAbovePx = with(density) {
+                                            when {
+                                                index > 0 -> WidgetVerticalPadding + WidgetEdgeDropZone
+                                                slot == WidgetSlot.TOP -> EndDropZone
+                                                else -> 0.dp
+                                            }.toPx()
+                                        },
+                                        extendBelowPx = with(density) { (WidgetVerticalPadding + WidgetEdgeDropZone).toPx() },
+                                    ),
+                                )
+                            }
+                        }
+                        item(key = "widget:${widget.id}") {
+                            val occupiedKey = "widget:${widget.id}"
+                            WidgetRow(
+                                widget = widget,
+                                info = info,
+                                host = widgetHost,
+                                onLongPress = if (locked) null else { _, y ->
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    // Held: the resize frame shows. Moved: the widget follows the finger instead.
+                                    resizingWidget = widget.id
+                                    widgetDragId = widget.id
+                                    widgetDragMoved = false
+                                    widgetDragStartY = y
+                                    widgetPointerY = y
+                                    val top = itemBounds[WidgetBoundsKeys.widget(widget.id)]?.top ?: y
+                                    draggedWidgetTop = top
+                                    widgetGrabOffset = y - top
                                 },
-                            // Only the widget counts as occupied: beside a narrow widget is empty
-                            // space, where a long press opens the home screen's sheet.
-                            widgetModifier = Modifier.occupies(occupied, occupiedKey).listContent(widget.id),
-                            bottomPadding = if (gapBelow && widget.id == inSlot.last().first.id) 0.dp else WidgetVerticalPadding,
-                        )
+                                onLongPressMove = { _, y ->
+                                    widgetPointerY = y
+                                    if (!widgetDragMoved && abs(y - widgetDragStartY) > with(density) { 16.dp.toPx() }) {
+                                        widgetDragMoved = true
+                                        if (resizingWidget == widget.id) resizingWidget = null
+                                    }
+                                    if (widgetDragMoved) updateWidgetDrop()
+                                },
+                                onLongPressEnd = { canceled ->
+                                    val drop = widgetDrop?.first
+                                    if (widgetDragMoved && !canceled && drop != null) {
+                                        actions.saveWidgets(applyWidgetDrop(widgets, widget.id, drop, widgetSlots))
+                                    }
+                                    widgetDragId = null
+                                    widgetDragMoved = false
+                                    widgetDrop = null
+                                },
+                                pressed = widgetDragId == widget.id,
+                                dragOffset = {
+                                    if (widgetDragId == widget.id && widgetDragMoved) {
+                                        widgetPointerY - widgetGrabOffset - draggedWidgetTop
+                                    } else 0f
+                                },
+                                resizing = resizingWidget == widget.id,
+                                onRemove = {
+                                    resizingWidget = null
+                                    actions.removeWidget(widget.id)
+                                },
+                                frameColor = wallpaperStyle.text,
+                                onResize = { w, h ->
+                                    actions.saveWidgets(widgets.map { if (it.id == widget.id) it.copy(width = w, height = h) else it })
+                                },
+                                onFrameBounds = { widgetFrames[widget.id] = it },
+                                modifier = Modifier
+                                    .animateItem()
+                                    .entrance(entrance, "widget:${widget.id}")
+                                    // Drawn above the rest of the list while dragged.
+                                    .zIndex(if (widgetDragId == widget.id) 1f else 0f)
+                                    .tracked(itemBounds, WidgetBoundsKeys.widget(widget.id)) {
+                                        if (widgetDragId == widget.id) draggedWidgetTop = it.top
+                                    },
+                                // Only the widget counts as occupied: beside a narrow widget is empty
+                                // space, where a long press opens the home screen's sheet.
+                                widgetModifier = Modifier.occupies(occupied, occupiedKey).listContent(widget.id),
+                                bottomPadding = if (gapBelow && index == inSlot.lastIndex) 0.dp else WidgetVerticalPadding,
+                            )
+                        }
                     }
                     return inSlot.isNotEmpty()
                 }
+
+                /** How far up a gap reaches: a little over the widget right above it, if there is one. */
+                fun belowWidgetPx(widgetAbove: Boolean) = with(density) { (if (widgetAbove) WidgetEdgeDropZone else 0.dp).toPx() }
                 val topWidgets = shownWidgets.any { (w, _) -> effectiveSlot(w, widgetSlots) == WidgetSlot.TOP }
 
                 widgetItems(WidgetSlot.TOP)
@@ -1091,13 +1129,13 @@ fun LauncherScreen(
                 if (mainSections.isNotEmpty()) {
                     item(key = "start-gap") {
                         StartGapRow(
-                            active = drag.hovered == DropTarget.NewFirstSection,
+                            active = drag.hovered == DropTarget.NewFirstSection(),
                             lineOffset = FoldersGap / 2,
                             modifier = Modifier.animateItem().tracked(itemBounds, WidgetBoundsKeys.START_GAP).dropTarget(
                                 drag,
-                                DropTarget.NewFirstSection,
+                                DropTarget.NewFirstSection(),
                                 // Below a widget, only the gap between it and the first app.
-                                extendAbovePx = with(density) { (if (topWidgets) WidgetVerticalPadding else EndDropZone).toPx() },
+                                extendAbovePx = with(density) { (if (topWidgets) WidgetVerticalPadding + WidgetEdgeDropZone else EndDropZone).toPx() },
                             ),
                         )
                     }
@@ -1135,7 +1173,7 @@ fun LauncherScreen(
                                         customActions = listOf(sheetAction(WidgetSlot.beforeDivider(dividerId)))
                                     }
                                     .animateItem()
-                                    .dropTarget(drag, DropTarget.NewSection(dividerId))
+                                    .dropTarget(drag, DropTarget.NewSection(dividerId), extendAbovePx = belowWidgetPx(belowWidget))
                                     .tracked(itemBounds, WidgetBoundsKeys.divider(dividerId))
                                     .occupies(occupied, "divider:$dividerId"),
                             )
@@ -1199,7 +1237,7 @@ fun LauncherScreen(
                             active = drag.hovered == DropTarget.NewSection(null),
                             modifier = Modifier
                                 .animateItem()
-                                .dropTarget(drag, DropTarget.NewSection(null))
+                                .dropTarget(drag, DropTarget.NewSection(null), extendAbovePx = belowWidgetPx(widgetAboveFolders))
                                 .tracked(itemBounds, WidgetBoundsKeys.FOLDERS_GAP),
                         )
                     }
@@ -1815,13 +1853,13 @@ private fun FolderPopupHost(
         },
         startGap = {
             if (group != null) StartGapRow(
-                active = inside.hovered == DropTarget.NewFirstSection,
+                active = inside.hovered == DropTarget.NewFirstSection(),
                 // Right above the first app: the title is there too.
                 lineOffset = 2.dp,
                 linePadding = FolderRowPadding,
                 modifier = Modifier.dropTarget(
                     inside,
-                    DropTarget.NewFirstSection,
+                    DropTarget.NewFirstSection(),
                     extendAbovePx = with(density) { EndDropZone.toPx() },
                 ),
             )

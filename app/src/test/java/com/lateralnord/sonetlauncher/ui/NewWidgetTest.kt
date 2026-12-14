@@ -52,21 +52,4 @@ class NewWidgetTest {
     @Test
     fun `can go at the very end`() =
         assertEquals(listOf(listOf(1, 2), listOf(), listOf(3, 9)), shown(WidgetSlot.BOTTOM, 1))
-
-    @Test
-    fun `a new section goes below the widgets between the sections`() {
-        val places = listOf(WidgetSlot.TOP, between, WidgetSlot.FOLDERS, WidgetSlot.BOTTOM)
-        val all = places.mapIndexed { id, slot -> PlacedWidget(id, slot) }
-        val new = WidgetSlot.beforeDivider("new")
-        assertEquals(
-            listOf(WidgetSlot.TOP, new, WidgetSlot.FOLDERS, WidgetSlot.BOTTOM),
-            widgetsAboveNewSection(all, "1", "new", places).map { it.slot },
-        )
-        assertEquals(
-            listOf(WidgetSlot.TOP, between, new, WidgetSlot.BOTTOM),
-            widgetsAboveNewSection(all, null, "new", places).map { it.slot },
-        )
-        // No folders.
-        assertEquals(all, widgetsAboveNewSection(all, null, "new", places - WidgetSlot.FOLDERS))
-    }
 }

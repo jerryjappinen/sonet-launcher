@@ -30,6 +30,8 @@ object WidgetSlot {
     const val FOLDERS = "folders"
     const val BOTTOM = "bottom"
     fun beforeDivider(dividerId: String) = "before:$dividerId"
+    /** The divider of a [slot] between two sections, or null if it's another place. */
+    fun dividerId(slot: String): String? = slot.removePrefix("before:").takeIf { it != slot }
 }
 
 /** Persists the home screen's widgets, in order. */
