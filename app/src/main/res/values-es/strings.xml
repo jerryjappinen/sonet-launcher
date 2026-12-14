@@ -79,7 +79,6 @@
     <string name="lock_title">Evitar el uso accidental</string>
     <string name="lock_text">Las aplicaciones y los widgets no se pueden mover ni cambiar de tamaño. Para desbloquear, mantén pulsado el fondo de pantalla durante 5 segundos.</string>
     <string name="lock_down">Bloquear</string>
-    <string name="no_widgets">No hay widgets disponibles</string>
     <string name="remove_widget">Quitar widget</string>
     <string name="a11y_open">Abrir</string>
     <string name="a11y_folder_name">Nombre de la carpeta</string>

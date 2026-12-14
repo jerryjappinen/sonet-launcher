@@ -79,7 +79,6 @@
     <string name="lock_title">Versehentliche Änderungen verhindern</string>
     <string name="lock_text">Apps und Widgets können nicht verschoben oder in der Größe geändert werden. Zum Entsperren den Hintergrund 5 Sekunden lang gedrückt halten.</string>
     <string name="lock_down">Sperren</string>
-    <string name="no_widgets">Keine Widgets verfügbar</string>
     <string name="remove_widget">Widget entfernen</string>
     <string name="a11y_open">Öffnen</string>
     <string name="a11y_folder_name">Ordnername</string>

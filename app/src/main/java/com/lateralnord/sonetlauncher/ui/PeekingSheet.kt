@@ -101,7 +101,7 @@ interface PeekingSheetScope {
  * in between: it always settles at the nearest stop. Once fully open, dragging it down closes
  * it, without stopping part way again.
  *
- * With [startExpanded] it opens fully straight away instead.
+ * With [startExpanded] it opens fully straight away instead, or as soon as that becomes true.
  *
  * Swiping back makes it a little smaller before it closes (see [rememberBackGesture]).
  *
@@ -139,6 +139,7 @@ fun PeekingSheet(
     var peekHeight by remember { mutableFloatStateOf(Float.NaN) }
     // Once fully open, the sheet doesn't stop part way again.
     var expandedOnce by rememberSaveable { mutableStateOf(startExpanded) }
+    LaunchedEffect(startExpanded) { if (startExpanded) expandedOnce = true }
     // Android starts the home screen over when the theme changes, as it does with the wallpaper:
     // a sheet that was open is then back where it was straight away.
     var wasOpen by rememberSaveable { mutableStateOf(false) }

@@ -79,7 +79,6 @@
     <string name="lock_title">Éviter les erreurs de manipulation</string>
     <string name="lock_text">Les applis et les widgets ne peuvent être ni déplacés ni redimensionnés. Pour déverrouiller, appuyez sur le fond d\'écran pendant 5 secondes.</string>
     <string name="lock_down">Verrouiller</string>
-    <string name="no_widgets">Aucun widget disponible</string>
     <string name="remove_widget">Supprimer le widget</string>
     <string name="a11y_open">Ouvrir</string>
     <string name="a11y_folder_name">Nom du dossier</string>

@@ -79,7 +79,6 @@
     <string name="lock_title">Förhindra oavsiktlig användning</string>
     <string name="lock_text">Appar och widgetar kan inte flyttas och deras storlek kan inte ändras. Lås upp genom att hålla fingret på bakgrunden i 5 sekunder.</string>
     <string name="lock_down">Lås</string>
-    <string name="no_widgets">Inga widgetar är tillgängliga</string>
     <string name="remove_widget">Ta bort widgeten</string>
     <string name="a11y_open">Öppna</string>
     <string name="a11y_folder_name">Mappnamn</string>

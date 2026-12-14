@@ -106,7 +106,6 @@
     <!-- It really takes 4 seconds, on purpose: see LockedPressMillis. -->
     <string name="lock_text">Apps and widgets can\'t be moved or resized. To unlock, press and hold the wallpaper for 5 seconds.</string>
     <string name="lock_down">Lock down</string>
-    <string name="no_widgets">No widgets available</string>
     <string name="remove_widget">Remove widget</string>
     <!-- For screen readers and other assistive tech only: never shown on screen. -->
     <string name="a11y_open">Open</string>

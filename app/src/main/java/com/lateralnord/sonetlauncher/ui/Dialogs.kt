@@ -426,7 +426,11 @@ private fun SheetPanel(
     // What's behind can't be touched.
     Box(modifier.pointerInput(Unit) {}.semantics { paneTitle = name }) {
         Column(
-            Modifier.align(Alignment.Center).padding(horizontal = SheetMargin, vertical = CloseButtonSize + CloseButtonMargin),
+            Modifier
+                .align(Alignment.Center)
+                // Only if it doesn't fit, with large text.
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = SheetMargin, vertical = CloseButtonSize + CloseButtonMargin),
             horizontalAlignment = Alignment.CenterHorizontally,
             content = content,
         )
@@ -498,7 +502,7 @@ private val AboutIconSize = 56.dp
 
 /** Sonet's own icon, in the system's icon shape. */
 @Composable
-private fun AppIcon(modifier: Modifier = Modifier) {
+internal fun AppIcon(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val size = with(LocalDensity.current) { AboutIconSize.roundToPx() }
     val icon = remember(context, size) {
@@ -568,7 +572,8 @@ private fun DialogOption(label: Int, onClick: () -> Unit) {
  * down, tapping the home screen above it, or Back closes it. The less common preferences are in a
  * popover, from a pill with an ellipsis. About, or the question whether to lock the preferences,
  * takes the place of all this until it's closed, with the sheet as tall as it was. Only with one of
- * those, or a popover, is the home screen dimmed, and a tap on it goes back.
+ * those, or a popover, is the home screen dimmed, and a tap on it goes back. On a phone without any
+ * widgets it opens fully straight away.
  */
 @Composable
 fun LauncherPreferencesSheet(
@@ -631,7 +636,7 @@ fun LauncherPreferencesSheet(
     val popoverGrowth = animateFloatAsState(if (openPopover != null) 1f else 0f, if (openPopover != null) Motion.Grow else Motion.Small, label = "popoverGrowth")
     PeekingSheet(
         onDismiss = onDismiss,
-        startExpanded = startExpanded,
+        startExpanded = startExpanded || !widgetHost.hasWidgets,
         away = away,
         overlay = { maxOf(panel, popover) },
         onTapAbove = when {
