@@ -306,13 +306,14 @@ fun NotificationAccessDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
 }
 
 /**
- * About Sonet itself: its icon and [version], and links to its author's website, its page on
+ * About Sonet itself: its icon, name and [version] (which open Android's page about it), and links to its author's website, its page on
  * GitHub and the privacy policy (which Google Play requires), and the licenses of the libraries in it. Takes the place
  * of everything else in the launcher preferences, until [onClose] (the button at the top right).
  */
 @Composable
 private fun AboutPanel(
     version: String,
+    onOpenAppInfo: () -> Unit,
     onOpenAuthorSite: () -> Unit,
     onOpenGitHub: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
@@ -321,20 +322,28 @@ private fun AboutPanel(
     modifier: Modifier = Modifier,
 ) {
     SheetPanel(stringResource(R.string.about), onClose, modifier) {
-        AppIcon(Modifier.padding(bottom = 12.dp).size(AboutIconSize))
-        Text(
-            stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineSmall,
-            color = AlertDialogDefaults.titleContentColor,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            stringResource(R.string.version, version),
-            style = MaterialTheme.typography.bodyLarge,
-            color = AlertDialogDefaults.textContentColor,
-            textAlign = TextAlign.Center,
-        )
+        Column(
+            Modifier
+                .clip(RoundedCornerShape(24.dp))
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.app_info), onClick = onOpenAppInfo)
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            AppIcon(Modifier.padding(bottom = 12.dp).size(AboutIconSize))
+            Text(
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineSmall,
+                color = AlertDialogDefaults.titleContentColor,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                stringResource(R.string.version, version),
+                style = MaterialTheme.typography.bodyLarge,
+                color = AlertDialogDefaults.textContentColor,
+                textAlign = TextAlign.Center,
+            )
+        }
         AboutLink(R.string.author, onOpenAuthorSite)
         Spacer(Modifier.height(24.dp))
         AboutLink(R.string.github, onOpenGitHub)
@@ -617,6 +626,7 @@ fun LauncherPreferencesSheet(
     // Null when no apps are hidden: then they're not in the popover.
     onShowHiddenApps: (() -> Unit)?,
     version: String,
+    onOpenAppInfo: () -> Unit,
     onOpenAuthorSite: () -> Unit,
     onOpenGitHub: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
@@ -860,6 +870,7 @@ fun LauncherPreferencesSheet(
                 when (shownPanel) {
                     PreferencesPanel.About -> AboutPanel(
                         version = version,
+                        onOpenAppInfo = onOpenAppInfo,
                         onOpenAuthorSite = onOpenAuthorSite,
                         onOpenGitHub = onOpenGitHub,
                         onOpenPrivacyPolicy = onOpenPrivacyPolicy,
