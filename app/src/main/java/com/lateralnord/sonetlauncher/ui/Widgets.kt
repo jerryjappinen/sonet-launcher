@@ -9,7 +9,6 @@ import android.os.Bundle
 import android.os.Process
 import android.util.SizeF
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -379,7 +378,7 @@ fun WidgetRow(
         view.updateAppWidgetSize(Bundle(), listOf(SizeF(w, h)))
     }
 
-    val scale by animateFloatAsState(if (pressed) PressedScale else 1f, tween(120), label = "widgetPressScale")
+    val scale by animateFloatAsState(if (pressed) PressedScale else 1f, if (pressed) Motion.Press else Motion.Release, label = "widgetPressScale")
     val corner = dimensionResource(android.R.dimen.system_app_widget_background_radius)
     BoxWithConstraints(
         modifier
@@ -450,11 +449,11 @@ fun WidgetRow(
                     }
                     ResizeHandle(frameColor, Modifier.align(Alignment.CenterEnd).offset(x = edge), onDrag = { dx, _ -> dragHorizontally(dx) }, onEnd = ::end)
                 }
-                // On the frame's top right corner.
+                // On the frame's top edge, near its right corner.
                 RemoveButton(
                     color = frameColor,
                     onClick = onRemove,
-                    modifier = Modifier.align(Alignment.TopEnd).offset(x = HandleTouchSize / 2 + FrameInset, y = -(HandleTouchSize / 2 + FrameInset)),
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = HandleTouchSize / 2 + FrameInset - RemoveButtonInset, y = -(HandleTouchSize / 2 + FrameInset)),
                 )
             }
         }
@@ -466,6 +465,8 @@ private val FrameWidth = 2.dp
 private val HandleTouchSize = 48.dp
 private val HandleSize = 16.dp
 private val RemoveButtonSize = 28.dp
+/** How far the remove button is from the frame's corner, along its top edge. */
+private val RemoveButtonInset = 12.dp
 
 /** A round X button on the resize frame: removes the widget. */
 @Composable

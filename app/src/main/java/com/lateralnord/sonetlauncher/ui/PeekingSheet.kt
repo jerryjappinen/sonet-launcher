@@ -1,14 +1,12 @@
 package com.lateralnord.sonetlauncher.ui
 
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
 import com.lateralnord.sonetlauncher.ui.theme.popupContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
@@ -59,6 +57,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -69,7 +68,9 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val OverlayAlpha = 0.5f
-private const val AwayMillis = 250
+/** How much smaller the sheet gets as the user swipes back: the same as Material's sheets. */
+private val BackShrinkX = 48.dp
+private val BackShrinkY = 24.dp
 
 /** Where the sheet can come to rest. */
 private enum class SheetStop { Hidden, Peek, Expanded }
@@ -102,6 +103,8 @@ interface PeekingSheetScope {
  *
  * With [startExpanded] it opens fully straight away instead.
  *
+ * Swiping back makes it a little smaller before it closes (see [rememberBackGesture]).
+ *
  * There's no dimming behind it, unless [overlay] is above 0 (up to 1 for all of it). A tap above
  * it, Back, or dragging it down closes it, and then [onDismiss] is called. With [onTapAbove], a
  * tap above it does that instead.
@@ -128,7 +131,7 @@ fun PeekingSheet(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val state = remember { AnchoredDraggableState(SheetStop.Hidden) }
-    val flingBehavior = AnchoredDraggableDefaults.flingBehavior(state)
+    val flingBehavior = AnchoredDraggableDefaults.flingBehavior(state, animationSpec = Motion.Sheet)
     val scrollState = rememberScrollState()
 
     var sheetHeight by remember { mutableIntStateOf(0) }
@@ -154,7 +157,7 @@ fun PeekingSheet(
     fun close(then: () -> Unit) {
         afterClose = then
         scope.launch {
-            state.animateTo(SheetStop.Hidden)
+            state.animateTo(SheetStop.Hidden, Motion.Sheet)
             // Closed before it came to rest open: it never left Hidden, as far as the state knows.
             if (!shown) finish()
         }
@@ -198,10 +201,14 @@ fun PeekingSheet(
     }
     DisposableEffect(Unit) { onDispose { currentOnOpenness(0f); currentOnHeight(0f) } }
 
-    BackHandler { close(onDismiss) }
+    val back = rememberBackGesture { close(onDismiss) }
+    // Caught by a finger while it was closing: it's as wide as before again.
+    LaunchedEffect(state) {
+        snapshotFlow { state.targetValue != SheetStop.Hidden }.collect { open -> if (open) back.release() }
+    }
 
-    val awayBy by animateFloatAsState(if (away) 1f else 0f, tween(AwayMillis), label = "away")
-    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { translationY = size.height * awayBy }) {
+    val awayBy by animateFloatAsState(if (away) 1f else 0f, Motion.Large, label = "away")
+    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { translationY = size.height * awayBy.coerceAtLeast(0f) }) {
         val fullHeight = constraints.maxHeight.toFloat()
         val navigationBarHeight = WindowInsets.navigationBars.getBottom(density).toFloat()
         // Never taller than the screen below the status bar.
@@ -224,7 +231,7 @@ fun PeekingSheet(
             // Then the first time, slide up from the bottom.
             if (!shown && afterClose == null && state.settledValue == SheetStop.Hidden) {
                 val first = if (anchors.hasPositionFor(SheetStop.Peek)) SheetStop.Peek else SheetStop.Expanded
-                if (reopening) state.snapTo(first) else state.animateTo(first)
+                if (reopening) state.snapTo(first) else state.animateTo(first, Motion.Sheet)
             }
             // If the stops change while the sheet is settling after a swipe (as they do once it's
             // fully open), the state counts as animating forever, and the sheet then takes every tap
@@ -273,7 +280,7 @@ fun PeekingSheet(
                     get() = expandedOnce || state.targetValue == SheetStop.Expanded
                 override val settled: Boolean get() = shown
                 override fun expand() {
-                    scope.launch { state.animateTo(SheetStop.Expanded) }
+                    scope.launch { state.animateTo(SheetStop.Expanded, Motion.Sheet) }
                 }
                 override fun closeThen(then: () -> Unit) = close(then)
             }
@@ -283,7 +290,16 @@ fun PeekingSheet(
             shape = shape,
             color = MaterialTheme.colorScheme.popupContainer,
             modifier = Modifier
-                .offset { IntOffset(0, (if (state.offset.isNaN()) fullHeight else state.offset).roundToInt()) }
+                // Never further up than fully open: below it, the screen behind would show.
+                .offset { IntOffset(0, (if (state.offset.isNaN()) fullHeight else state.offset.coerceAtLeast(fullHeight - sheetHeight)).roundToInt()) }
+                // Swiping back makes it smaller, towards the bottom of the screen.
+                .graphicsLayer {
+                    val progress = back.progress
+                    if (progress == 0f || size.width == 0f || size.height == 0f || state.offset.isNaN()) return@graphicsLayer
+                    scaleX = 1f - BackShrinkX.toPx() * progress / size.width
+                    scaleY = 1f - BackShrinkY.toPx() * progress / size.height
+                    transformOrigin = TransformOrigin(0.5f, (fullHeight - state.offset) / size.height)
+                }
                 .fillMaxWidth()
                 .heightIn(max = maxSheetHeight)
                 .onSizeChanged { sheetHeight = it.height }

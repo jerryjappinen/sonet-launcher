@@ -1,5 +1,8 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -124,7 +127,7 @@ private val MainListTitleSize = 24.sp
  * they carry the row on their own. Sizes are in sp, so the system font size still applies.
  */
 @Composable
-private fun rowTitleStyle(style: RowStyle): TextStyle {
+internal fun rowTitleStyle(style: RowStyle): TextStyle {
     val scaled = if (LocalAppListStyle.current.showsIcons || !style.largerWithoutIcon) style.titleSize else style.titleSize * NoIconTitleScale
     return MaterialTheme.typography.bodyLarge.copy(fontSize = scaled, lineHeight = scaled * 1.3f)
 }
@@ -164,11 +167,14 @@ fun WallpaperContrast.rowStyle(highContrast: Boolean = false, textShadow: Shadow
 fun RowStyle.forFolder(listStyle: AppListStyle): RowStyle =
     if (listStyle.showsIcons) this else copy(titleSize = FolderTitleSize, largerWithoutIcon = false)
 
-private const val TouchedScale = 0.97f
+private const val TouchedScale = 0.95f
 private const val TouchedAlpha = 0.85f
-private const val HeldScale = 0.95f
+private const val HeldScale = 0.92f
 private const val HeldAlpha = 0.7f
+/** How long a quick tap's press is kept. */
 private const val PressMillis = 120
+private const val PressFadeMillis = 60
+private const val ReleaseFadeMillis = 200
 private const val TouchDelayMillis = 30L
 
 /** How a row is being pressed: each shrinks and fades it a little more than the one before. */
@@ -225,11 +231,13 @@ private fun Modifier.pressStage(onChange: (PressStage) -> Unit): Modifier {
 }
 
 internal const val HighlightAlpha = 0.14f
+/** A row whose app is being dragged. */
+private const val DimmedAlpha = 0.35f
 /** Room to touch after a row's title. */
 internal val RowEndPadding = 24.dp
 /** And before its icon: less, as an icon fills the row's round end better than text does. */
 private val IconStartPadding = 16.dp
-val RowVerticalPadding = 10.dp
+val RowVerticalPadding = 8.dp
 /** Folders are closer together than apps. */
 val FolderRowVerticalPadding = 6.dp
 private val MinRowHeight = 40.dp
@@ -265,6 +273,8 @@ fun ListRow(
     onClickLabel: String? = null,
     accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
     stateDescription: String? = null,
+    /** Where an app lands that's dropped here: on the icon, or the title if there's no icon. */
+    landingPlace: LandingPlace? = null,
     /** A notification dot at the title's top right. */
     dot: Boolean = false,
     /** Right after the title, e.g. an [AppMark]. */
@@ -278,8 +288,12 @@ fun ListRow(
         LocalLocked.current && touch == PressStage.Held -> PressStage.Touched
         else -> touch
     }
-    val pressScale by animateFloatAsState(press.scale, tween(PressMillis), label = "pressScale")
-    val pressAlpha by animateFloatAsState(press.alpha, tween(PressMillis), label = "pressAlpha")
+    val pressScale by animateFloatAsState(press.scale, if (press == PressStage.None) Motion.Release else Motion.Press, label = "pressScale")
+    val pressAlpha by animateFloatAsState(
+        if (dimmed) DimmedAlpha else press.alpha,
+        tween(if (press == PressStage.None) ReleaseFadeMillis else PressFadeMillis),
+        label = "pressAlpha",
+    )
     // Drop-target highlight: a faint wash of the row's own text color, so it suits both dark
     // and light text and both the wallpaper and popups.
     val highlight = if (highlighted) style.text.copy(alpha = HighlightAlpha) else Color.Transparent
@@ -326,13 +340,16 @@ fun ListRow(
                 .graphicsLayer {
                     scaleX = pressScale
                     scaleY = pressScale
-                    alpha = if (dimmed) 0.35f else pressAlpha
+                    alpha = pressAlpha
                 },
             horizontalArrangement = if (centered) Arrangement.Center else Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (listStyle.showsIcons && leading != null) {
-                CompositionLocalProvider(LocalIconTint provides style.text) { leading() }
+            val showsIcon = listStyle.showsIcons && leading != null
+            if (showsIcon) {
+                Box(Modifier.landingPlace(landingPlace)) {
+                    CompositionLocalProvider(LocalIconTint provides style.text) { leading() }
+                }
                 Spacer(Modifier.width(16.dp))
             }
             Text(
@@ -342,7 +359,10 @@ fun ListRow(
                 color = style.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).titleDot(dot, style),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .landingPlace(landingPlace.takeIf { !showsIcon })
+                    .titleDot(dot, style),
             )
             trailing()
         }
@@ -350,7 +370,7 @@ fun ListRow(
 }
 
 /** Slightly taller than the gap before the folders, so sections read as clearly separate. */
-val DividerHeight = 32.dp
+val DividerHeight = 36.dp
 
 /** With nothing on its other side, a [DropLine] is as far from an app as between two sections. */
 val DropLineEdge = DividerHeight / 2 + RowVerticalPadding
@@ -482,7 +502,7 @@ fun hasDot(app: AppEntry): Boolean = app.dotKey in LocalDottedApps.current
 
 /** How far a notification dot has grown: 0 (none) to 1. */
 @Composable
-fun dotGrowth(shown: Boolean): State<Float> = animateFloatAsState(if (shown) 1f else 0f, tween(200), label = "dot")
+fun dotGrowth(shown: Boolean): State<Float> = animateFloatAsState(if (shown) 1f else 0f, Motion.Large, label = "dot")
 
 /**
  * A notification dot, if [shown], just past the top end of a row's title. Drawn outside the title's
@@ -494,7 +514,7 @@ private fun Modifier.titleDot(shown: Boolean, style: RowStyle): Modifier {
     val fontSize = rowTitleStyle(style).fontSize
     val diameter = titleDotSize(style)
     return drawBehind {
-        if (growth.value == 0f) return@drawBehind
+        if (growth.value <= 0f) return@drawBehind
         val radius = diameter.toPx() / 2
         // Up against where an AppMark would start, so the two never overlap.
         val past = TitleMarkGap.toPx() - radius
@@ -570,19 +590,52 @@ fun DragGhost(app: AppEntry, pointer: () -> Offset, style: RowStyle, iconSize: D
                 )
             }
         }
-    ) {
-        if (LocalAppListStyle.current.showsIcons) {
-            CompositionLocalProvider(LocalIconTint provides style.text) { AppIcon(app, iconSize) }
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = app.name,
-                    style = rowTitleStyle(style).copy(shadow = style.textShadow),
-                    color = style.text,
-                    maxLines = 1,
-                )
-                AppMark(app, style)
+    ) { Dragged(app, style, iconSize) }
+}
+
+/**
+ * What [DragGhost] showed, on its way to its place after the app is dropped: from exactly where it
+ * was when the finger let go.
+ */
+@Composable
+fun LandingGhost(landing: Landing, style: RowStyle, iconSize: Dp) {
+    val app = landing.app ?: return
+    val lift = with(LocalDensity.current) { (iconSize / 4).roundToPx() }
+    Box(
+        Modifier
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                val size = Size(placeable.width.toFloat(), placeable.height.toFloat())
+                val start = Rect(landing.from - Offset(size.width / 2, size.height + lift), size)
+                layout(0, 0) {
+                    placeable.placeWithLayer(0, 0) {
+                        val frame = landing.frame(start)
+                        translationX = frame.topLeft.x
+                        translationY = frame.topLeft.y
+                        scaleX = frame.scale
+                        scaleY = frame.scale
+                        alpha = frame.alpha
+                        transformOrigin = TransformOrigin(0f, 0f)
+                    }
+                }
             }
+    ) { Dragged(app, style, iconSize) }
+}
+
+/** An app while it's dragged: its icon, or its name in the list styles without icons. */
+@Composable
+private fun Dragged(app: AppEntry, style: RowStyle, iconSize: Dp) {
+    if (LocalAppListStyle.current.showsIcons) {
+        CompositionLocalProvider(LocalIconTint provides style.text) { AppIcon(app, iconSize) }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = app.name,
+                style = rowTitleStyle(style).copy(shadow = style.textShadow),
+                color = style.text,
+                maxLines = 1,
+            )
+            AppMark(app, style)
         }
     }
 }
