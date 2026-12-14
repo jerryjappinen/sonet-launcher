@@ -135,6 +135,16 @@ fun openFontSizeSettings(context: Context) {
     )
 }
 
+/** Android's page about Sonet itself, such as its permissions and storage. */
+fun openOwnAppInfo(context: Context) {
+    startFirstAvailable(
+        context,
+        Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            // Not a page further on that was left open there.
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK),
+    )
+}
+
 /** Whether Sonet is the phone's default home app: what pressing Home opens. */
 fun isDefaultHome(context: Context): Boolean =
     context.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_HOME)
