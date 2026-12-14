@@ -17,6 +17,7 @@
 | Polish | `app/src/main/res/values-pl/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Ukrainian | `app/src/main/res/values-uk/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Hindi | `app/src/main/res/values-hi/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
+| Irish | `app/src/main/res/values-ga/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 
 Sonet follows the phone's language. People can also choose another one for Sonet alone, in Android's
 settings under **Apps → Sonet Launcher → Language**.
@@ -354,3 +355,24 @@ that nothing has to agree with them.
 | uninstall | अनइंस्टॉल करना |
 | wallpaper | वॉलपेपर |
 | widget | विजेट |
+
+**Irish:** speaks to the reader as *tú*. Android has no Irish of its own, so these are the words other Android apps
+use. Names come before or after a colon, so that they don't have to change their first letter.
+
+| English | Irish |
+|---|---|
+| app | aip (aipeanna) |
+| app info | eolas faoin aip |
+| folder | fillteán |
+| home screen | scáileán baile |
+| home app | aip bhaile |
+| icon | deilbhín (deilbhíní) |
+| long press | brúigh agus coinnigh |
+| lock, unlock | glasáil, díghlasáil |
+| notification dot | ponc fógra (poncanna fógra) |
+| round button | cnaipe cruinn |
+| section | rannán |
+| status bar | barra stádais |
+| uninstall | díshuiteáil |
+| wallpaper | cúlbhrat |
+| widget | giuirléid (giuirléidí) |
