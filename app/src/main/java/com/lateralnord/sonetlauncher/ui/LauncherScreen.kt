@@ -1043,8 +1043,12 @@ fun LauncherScreen(
                         areas = occupied,
                         minMillis = sheetPressMillis,
                         onLongPress = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            sheetWidgetSlot = emptySpaceSlot(it.y, widgetSlots, itemBounds)
+                            // Still resizing: the press is on the resize frame, whose handles reach
+                            // outside the widget. One anywhere else has put the frame away already.
+                            if (resizingWidget == null) {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                sheetWidgetSlot = emptySpaceSlot(it.y, widgetSlots, itemBounds)
+                            }
                         },
                         onEnd = {},
                     ),
