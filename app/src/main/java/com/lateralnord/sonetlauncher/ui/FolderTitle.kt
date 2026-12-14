@@ -93,7 +93,7 @@ fun FolderTitle(
             contentAlignment = Alignment.CenterStart,
         ) {
             if (input != null) FolderNameField(input, textStyle, onDone)
-            else Text(title, style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else Text(title, Modifier.listContent(), style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -107,7 +107,6 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlin.math.abs
 import androidx.compose.ui.zIndex
 import androidx.compose.runtime.mutableFloatStateOf
@@ -232,7 +231,6 @@ private val FolderEndDropZone = 72.dp
 private val ListTopGap = 32.dp
 // On wide screens (tablets, landscape, foldables) the list stays this wide, centered.
 private val MaxListWidth = 600.dp
-private val DropLineHeight = 2.dp
 // How soft the shadow behind the list's titles is, with "Shadow" on.
 private val TextShadowBlur = 6.dp
 // Between the round buttons and the edges of the screen: the same at the side and the bottom.
@@ -483,6 +481,7 @@ fun LauncherScreen(
     var widgetDrop by remember { mutableStateOf<Pair<WidgetDrop, Float>?>(null) }
     // Positions of the list items that widget drops are measured against.
     val itemBounds = remember { HashMap<String, Rect>() }
+    val listContents = remember { ListContents() }
     val occupied = remember { OccupiedAreas() }
     // Where the round buttons (and, while dragging, their free slots) are on screen.
     var buttonsArea by remember { mutableStateOf(Rect.Zero) }
@@ -938,6 +937,7 @@ fun LauncherScreen(
         LocalColoredIcons provides (coloredIcons && appListStyle.showsIcons),
         LocalIconShape provides iconShape,
         LocalSectionLineColor provides wallpaperStyle.text,
+        LocalListContents provides listContents,
         LocalLocked provides locked,
         LocalDottedApps provides if (notificationDots) dottedApps else emptySet(),
     ) {
@@ -1063,7 +1063,7 @@ fun LauncherScreen(
                                 },
                             // Only the widget counts as occupied: beside a narrow widget is empty
                             // space, where a long press opens the home screen's sheet.
-                            widgetModifier = Modifier.occupies(occupied, occupiedKey),
+                            widgetModifier = Modifier.occupies(occupied, occupiedKey).listContent(widget.id),
                         )
                     }
                 }
@@ -1412,16 +1412,17 @@ fun LauncherScreen(
                 )
             }
 
-            // Where a dragged widget would land: a line in the gap.
+            // Where a dragged widget would land: a line in the middle of the gap.
             val dropLineY = widgetDrop?.second
             if (widgetDragMoved && dropLineY != null) {
-                Box(
+                DropLine(
+                    wallpaperStyle.text,
                     Modifier
-                        .offset { IntOffset(0, (dropLineY - DropLineHeight.toPx() / 2).roundToInt()) }
-                        .padding(horizontal = sideInset + homeListPadding(appListStyle))
-                        .fillMaxWidth()
-                        .height(DropLineHeight)
-                        .background(wallpaperStyle.text, RoundedCornerShape(DropLineHeight / 2))
+                        .offset {
+                            val middle = listContents.middleAround(dropLineY, DropLineEdge.toPx(), without = widgetDragId)
+                            IntOffset(0, (middle - DropLineHeight.toPx() / 2).roundToInt())
+                        }
+                        .padding(horizontal = sideInset + homeListPadding(appListStyle)),
                 )
             }
 
@@ -1748,6 +1749,8 @@ private fun FolderPopupHost(
             withFrameNanos { }
         }
     }
+    val contents = remember(folderId) { ListContents() }
+    CompositionLocalProvider(LocalListContents provides contents) {
     FolderPopup(
         title = title,
         anchorY = anchorY,
@@ -1903,6 +1906,7 @@ private fun FolderPopupHost(
                 contentModifier = Modifier.occupies(occupied, app.key),
             )
         }
+    }
     }
 
     }
