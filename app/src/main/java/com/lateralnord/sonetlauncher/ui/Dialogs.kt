@@ -1,6 +1,13 @@
 package com.lateralnord.sonetlauncher.ui
 
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Dispatchers
 import com.lateralnord.sonetlauncher.data.Wallpaper
 import com.lateralnord.sonetlauncher.data.WallpaperColor
@@ -371,12 +378,31 @@ private fun AboutLink(label: Int, onClick: () -> Unit) = Text(
  */
 @Composable
 private fun LockPanel(onLock: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    // Open until the button is pressed; then it snaps shut, and the sheet closes after that.
+    val open = remember { Animatable(1f) }
+    val nudge = remember { Animatable(0f) }
+    var locking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    fun lock() {
+        if (locking) return
+        locking = true
+        scope.launch {
+            open.animateTo(0f, tween(LockShutMillis, easing = FastOutLinearInEasing))
+            launch {
+                nudge.animateTo(1f, tween(LockNudgeMillis))
+                nudge.animateTo(0f, spring(stiffness = Spring.StiffnessMedium))
+            }
+            delay(LockedPauseMillis)
+            onLock()
+        }
+    }
     SheetPanel(stringResource(R.string.lock), onClose, modifier) {
-        Icon(
-            painterResource(R.drawable.ic_lock),
-            contentDescription = null,
-            tint = AlertDialogDefaults.iconContentColor,
-            modifier = Modifier.padding(bottom = 12.dp).size(36.dp),
+        Padlock(
+            open = open.value,
+            nudge = nudge.value,
+            color = AlertDialogDefaults.iconContentColor,
+            size = 36.dp,
+            modifier = Modifier.padding(bottom = 12.dp),
         )
         Text(
             stringResource(R.string.lock_title),
@@ -392,11 +418,18 @@ private fun LockPanel(onLock: () -> Unit, onClose: () -> Unit, modifier: Modifie
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = LockTextWidth).padding(top = 12.dp, bottom = 24.dp),
         )
-        LockButton(onLock)
+        LockButton(::lock)
     }
 }
 
 private val LockTextWidth = 320.dp
+
+/** How long the padlock in [LockPanel] takes to shut, then to be pressed down. */
+private const val LockShutMillis = 120
+private const val LockNudgeMillis = 80
+
+/** From when it's shut until the sheet starts to close: long enough to see it pressed down. */
+private const val LockedPauseMillis = 260L
 
 /** The panel's one choice: a big button, with text as large as the choices in dialogs. */
 @Composable
@@ -779,7 +812,13 @@ fun LauncherPreferencesSheet(
                                 onClick = { if (locked) onLockedChange(false) else open(PreferencesPanel.Lock) },
                                 on = locked,
                             ) { color ->
-                                PillIcon(R.drawable.ic_lock, color)
+                                // Open when unlocked, and it springs open when unlocking.
+                                val open by animateFloatAsState(
+                                    if (locked) 0f else 1f,
+                                    spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow),
+                                    label = "padlock",
+                                )
+                                Padlock(open, color, size = 22.dp)
                             }
                             SymbolPill(stringResource(R.string.about), onClick = { open(PreferencesPanel.About) }) { color ->
                                 PillIcon(R.drawable.ic_info, color)
