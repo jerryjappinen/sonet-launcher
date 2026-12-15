@@ -1,0 +1,245 @@
+package com.lateralnord.sonetlauncher.ui
+
+import android.graphics.ImageDecoder
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import com.lateralnord.sonetlauncher.R
+import com.lateralnord.sonetlauncher.data.Wallpaper
+import com.lateralnord.sonetlauncher.data.WallpaperColor
+import com.lateralnord.sonetlauncher.data.WallpaperPicture
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Sonet's own pictures, in a row across the sheet, which scrolls sideways, and at its end a button
+ * with a plus for Android's own wallpapers ([onMore]). The [current] wallpaper has a ring around it,
+ * and the row starts scrolled to it.
+ */
+@Composable
+internal fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) -> Unit, onMore: () -> Unit) {
+    val index = WallpaperPicture.entries.indexOf(current as? WallpaperPicture)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState(centeredScroll(index, WallpaperSize.width)))
+            .selectableGroup()
+            // Room above for the ring, which the scrolling would cut off.
+            .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(WallpaperGap),
+    ) {
+        WallpaperPicture.entries.forEach { WallpaperButton(it, selected = it == current, onClick = { onPick(it) }) }
+        MoreWallpapersButton(onMore)
+    }
+}
+
+/**
+ * Plain colors, as circles in a row across the sheet, which scrolls sideways.
+ * If one is the [current] wallpaper, it has a ring around it, and the row starts scrolled to it.
+ */
+@Composable
+internal fun WallpaperColors(current: Wallpaper?, onPick: (WallpaperColor) -> Unit) {
+    val index = WallpaperColor.entries.indexOf(current as? WallpaperColor)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState(centeredScroll(index, WallpaperColorSize)))
+            .selectableGroup()
+            .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(WallpaperGap),
+    ) {
+        // Each outline is its own color, lighter on a dark sheet and darker on a light one, so it
+        // stands out from the sheet without a color of its own.
+        val towards = if (isSystemInDarkTheme()) Color.White else Color.Black
+        WallpaperColor.entries.forEach { wallpaper ->
+            val label = stringResource(wallpaper.label)
+            val fill = Color(wallpaper.color)
+            Box(
+                Modifier
+                    .size(WallpaperColorSize)
+                    .currentRing(wallpaper == current, cornerRadius = WallpaperColorSize / 2)
+                    .clip(CircleShape)
+                    .background(fill)
+                    // Some are close to the sheet's own color.
+                    .border(1.dp, lerp(fill, towards, ColorOutlineShift), CircleShape)
+                    .selectable(selected = wallpaper == current, role = Role.RadioButton) { onPick(wallpaper) }
+                    .semantics { contentDescription = label },
+            )
+        }
+    }
+}
+
+/** For Android's own wallpapers: as big as a picture, with a plus in the middle. */
+@Composable
+private fun MoreWallpapersButton(onClick: () -> Unit) {
+    val label = stringResource(R.string.more_wallpapers)
+    val plus = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        Modifier
+            .size(WallpaperSize)
+            .clip(RoundedCornerShape(WallpaperCornerRadius))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }
+            .drawBehind {
+                val arm = PlusSize.toPx() / 2
+                val stroke = PlusStroke.toPx()
+                drawLine(plus, center.copy(x = center.x - arm), center.copy(x = center.x + arm), stroke, StrokeCap.Round)
+                drawLine(plus, center.copy(y = center.y - arm), center.copy(y = center.y + arm), stroke, StrokeCap.Round)
+            },
+    )
+}
+
+private val PlusSize = 22.dp
+
+/** How far each color's outline is from it, towards white or black. */
+private const val ColorOutlineShift = 0.25f
+private val PlusStroke = 2.dp
+
+@Composable
+private fun WallpaperButton(wallpaper: WallpaperPicture, selected: Boolean, onClick: () -> Unit) {
+    val label = stringResource(wallpaper.label)
+    val resources = LocalResources.current
+    val width = with(LocalDensity.current) { WallpaperSize.width.roundToPx() }
+    // Read at about the size it's shown: in full, all of them would take a lot of memory.
+    val picture by produceState<ImageBitmap?>(null, wallpaper, width) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(resources, wallpaper.image)) { decoder, info, _ ->
+                    decoder.setTargetSize(width, width * info.size.height / info.size.width)
+                }.asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    Box(
+        Modifier
+            .size(WallpaperSize)
+            .currentRing(selected, WallpaperCornerRadius)
+            .clip(RoundedCornerShape(WallpaperCornerRadius))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = label },
+    ) {
+        picture?.let { Image(it, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+    }
+}
+
+/**
+ * A ring just outside what this is on, with a gap in between so it stands out from any color. It
+ * appears when it becomes the [current] one. Goes before any clip.
+ */
+@Composable
+private fun Modifier.currentRing(current: Boolean, cornerRadius: Dp): Modifier {
+    val color = MaterialTheme.colorScheme.primary
+    val shown by animateFloatAsState(if (current) 1f else 0f, label = "currentRing")
+    return drawBehind {
+        if (shown == 0f) return@drawBehind
+        val out = (RingGap + RingWidth / 2).toPx()
+        drawRoundRect(
+            color,
+            topLeft = Offset(-out, -out),
+            size = Size(size.width + 2 * out, size.height + 2 * out),
+            cornerRadius = CornerRadius(cornerRadius.toPx() + out),
+            style = Stroke(RingWidth.toPx()),
+            alpha = shown,
+        )
+    }
+}
+
+// Together less than half of WallpaperGap, so rings never touch what's beside them.
+private val RingGap = 1.5.dp
+private val RingWidth = 2.dp
+
+private val WallpaperCornerRadius = 10.dp
+/** As tall for its width as the pictures are. */
+private val WallpaperSize = DpSize(72.dp, 90.dp)
+private val WallpaperGap = 8.dp
+private val WallpaperMargin = 28.dp
+private val WallpaperColorSize = 32.dp
+
+/**
+ * Where a row of wallpapers [width] wide each starts scrolled to, so that the one at [index] is in
+ * its middle, or as near to it as the row can scroll. At the start when there's no such one.
+ */
+@Composable
+private fun centeredScroll(index: Int, width: Dp): Int = with(LocalDensity.current) {
+    if (index < 0) return 0
+    val center = WallpaperMargin + (width + WallpaperGap) * index + width / 2
+    // The rows are as wide as the sheet, and so the screen.
+    (center.toPx() - LocalWindowInfo.current.containerSize.width / 2f).roundToInt().coerceAtLeast(0)
+}
+
+internal val WallpaperPicture.label: Int
+    get() = when (this) {
+        WallpaperPicture.Blue -> R.string.wallpaper_blue
+        WallpaperPicture.Teal -> R.string.wallpaper_teal
+        WallpaperPicture.Amber -> R.string.wallpaper_amber
+        WallpaperPicture.Plum -> R.string.wallpaper_plum
+        WallpaperPicture.Green -> R.string.wallpaper_green
+        WallpaperPicture.Ice -> R.string.wallpaper_ice
+        WallpaperPicture.Violet -> R.string.wallpaper_violet
+        WallpaperPicture.Peach -> R.string.wallpaper_peach
+    }
+
+internal val WallpaperColor.label: Int
+    get() = when (this) {
+        WallpaperColor.Black -> R.string.color_black
+        WallpaperColor.Graphite -> R.string.color_graphite
+        WallpaperColor.Navy -> R.string.color_navy
+        WallpaperColor.Forest -> R.string.color_forest
+        WallpaperColor.Aubergine -> R.string.color_aubergine
+        WallpaperColor.Burgundy -> R.string.color_burgundy
+        WallpaperColor.Terracotta -> R.string.color_terracotta
+        WallpaperColor.Sand -> R.string.color_sand
+        WallpaperColor.Blush -> R.string.color_blush
+        WallpaperColor.Sage -> R.string.color_sage
+        WallpaperColor.Sky -> R.string.color_sky
+        WallpaperColor.White -> R.string.color_white
+    }
