@@ -20,6 +20,8 @@ Sonet Launcher has no internet permissions and does not send your data anywhere.
 
 If you have suggestions, feature requests or bug reports, file an [issue on GitHub](https://github.com/jerryjappinen/sonet-launcher/issues).
 
+Developed by [Jerry Jäppinen](https://jerryjappinen.com).
+
 ## License
 
 The source code is available under the [PolyForm Strict License 1.0.0](LICENSE): you may read it and use it for noncommercial purposes, but not change or redistribute it.
