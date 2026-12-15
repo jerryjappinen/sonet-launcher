@@ -36,8 +36,9 @@
     <string name="notification_access_reason">Ge Sonet Launcher åtkomst till dina aviseringar om du vill se aviseringsprickar. Innehållet i aviseringarna lämnar aldrig din enhet.</string>
     <string name="notification_access_continue">Fortsätt</string>
     <string name="notification_access_not_now">Inte nu</string>
-    <string name="change_wallpaper">Bakgrund</string>
     <string name="more_wallpapers">Fler bakgrunder</string>
+    <string name="set_wallpaper">Ställ in bakgrund</string>
+    <string name="cancel">Avbryt</string>
     <string name="could_not_set_wallpaper">Det gick inte att ställa in bakgrunden</string>
     <string name="wallpaper_blue">Blå</string>
     <string name="wallpaper_teal">Blågrön</string>

@@ -1,5 +1,6 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.pager.HorizontalPager
@@ -653,7 +654,10 @@ fun LauncherPreferencesSheet(
     onNotificationDotsChange: (Boolean) -> Unit,
     // Which of Sonet's own wallpapers is in use, if any.
     currentWallpaper: Wallpaper?,
-    onPickWallpaper: (Wallpaper) -> Unit,
+    // One picked to try it out, shown in place of the real one: see [onSetWallpaper].
+    previewWallpaper: Wallpaper?,
+    onPreviewWallpaper: (Wallpaper?) -> Unit,
+    onSetWallpaper: (Wallpaper) -> Unit,
     // Opens the system's own wallpaper picker.
     onMoreWallpapers: () -> Unit,
     // Opens the system's own settings for it.
@@ -748,103 +752,134 @@ fun LauncherPreferencesSheet(
                             ) {
                                 // Everything a little bigger than it would be in less room.
                                 val density = LocalDensity.current
-                                CompositionLocalProvider(LocalDensity provides Density(density.density * OptionsScale, density.fontScale)) {
-                                    Column(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(start = SheetMargin, end = SheetMargin, top = OptionGap, bottom = PageDotsRoom / OptionsScale),
-                                    ) {
-                                        // App list style: one round button per style, side by side and centered, each
-                                        // showing its layout, then a single button that goes through the icon shapes.
-                                        // The pills below are as far from them as they are apart.
-                                        Row(
-                                            Modifier.fillMaxWidth().padding(vertical = OptionGap),
-                                            horizontalArrangement = Arrangement.spacedBy(OptionGap, Alignment.CenterHorizontally),
-                                        ) {
-                                            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(OptionGap)) {
-                                                AppListStyle.entries.forEach { style ->
-                                                    StyleButton(
-                                                        icon = style.icon,
-                                                        label = stringResource(style.label),
-                                                        selected = style == appListStyle,
-                                                        onClick = { onAppListStyleChange(style) },
+                                Column(Modifier.fillMaxWidth().padding(top = OptionGap, bottom = PageDotsRoom)) {
+                                    // Wallpapers first, in rows that scroll sideways to the sheet's edges. Each
+                                    // is only shown until "Set wallpaper": the one before can't always be put
+                                    // back, as an app can't read a photo of the user's own.
+                                    val shownWallpaper = previewWallpaper ?: currentWallpaper
+                                    val pick = { wallpaper: Wallpaper -> onPreviewWallpaper(wallpaper.takeUnless { it == currentWallpaper }) }
+                                    WallpaperColors(shownWallpaper, onPick = pick)
+                                    WallpaperPictures(
+                                        shownWallpaper,
+                                        onPick = pick,
+                                        onMore = {
+                                            onPreviewWallpaper(null)
+                                            onMoreWallpapers()
+                                        },
+                                    )
+                                    // While a wallpaper is tried out, the choices for it take the preferences' place.
+                                    val setButtons by animateFloatAsState(if (previewWallpaper != null) 1f else 0f, label = "setWallpaper")
+                                    Box(contentAlignment = Alignment.Center) {
+                                        CompositionLocalProvider(LocalDensity provides Density(density.density * OptionsScale, density.fontScale)) {
+                                            Column(
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = SheetMargin)
+                                                    .graphicsLayer { alpha = 1f - setButtons }
+                                                    // Still there, so nothing moves, but out of reach.
+                                                    .then(if (previewWallpaper != null) Modifier.clearAndSetSemantics {}.pointerInput(Unit) {} else Modifier),
+                                            ) {
+                                                // App list style: one round button per style, side by side and centered, each
+                                                // showing its layout, then a single button that goes through the icon shapes.
+                                                // The pills below are as far from them as they are apart.
+                                                Row(
+                                                    Modifier.fillMaxWidth().padding(vertical = OptionGap),
+                                                    horizontalArrangement = Arrangement.spacedBy(OptionGap, Alignment.CenterHorizontally),
+                                                ) {
+                                                    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(OptionGap)) {
+                                                        AppListStyle.entries.forEach { style ->
+                                                            StyleButton(
+                                                                icon = style.icon,
+                                                                label = stringResource(style.label),
+                                                                selected = style == appListStyle,
+                                                                onClick = { onAppListStyleChange(style) },
+                                                            )
+                                                        }
+                                                    }
+                                                    IconShapeButton(iconShape, onClick = { onIconShapeChange(iconShape.next) })
+                                                }
+                                                // On/off settings and shortcuts side by side and centered, wrapping onto more lines
+                                                // if they don't fit.
+                                                FlowRow(
+                                                    Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
+                                                    verticalArrangement = Arrangement.spacedBy(OptionGap),
+                                                ) {
+                                                    // On (the default) shows the status bar; saved the other way round, as "hide".
+                                                    PillToggle(
+                                                        label = stringResource(R.string.status_bar),
+                                                        checked = !hideStatusBar,
+                                                        onCheckedChange = { onHideStatusBarChange(!it) },
+                                                    )
+                                                    // If Sonet has no access to notifications, turning it on explains why it's
+                                                    // needed, then opens Android's settings; it shows as on once it has access.
+                                                    PillToggle(
+                                                        label = stringResource(R.string.notification_dots),
+                                                        checked = notificationDots,
+                                                        onCheckedChange = onNotificationDotsChange,
+                                                    )
+                                                    // Always there, so the pills don't move about when the style changes. Off with
+                                                    // a style without icons (the setting is kept for when icons come back), and
+                                                    // turning it on then switches to "Left with icons" too.
+                                                    PillToggle(
+                                                        label = stringResource(R.string.colored_icons),
+                                                        checked = coloredIcons && appListStyle.showsIcons,
+                                                        onCheckedChange = { on ->
+                                                            if (on && !appListStyle.showsIcons) onAppListStyleChange(AppListStyle.LeftWithIcons)
+                                                            onColoredIconsChange(on)
+                                                        },
+                                                    )
+                                                }
+                                                // The ones with icons, on a line of their own. Locking asks first; unlocking doesn't.
+                                                Row(
+                                                    Modifier.fillMaxWidth().padding(top = OptionGap),
+                                                    horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
+                                                ) {
+                                                    SymbolPill(
+                                                        label = stringResource(if (locked) R.string.unlock else R.string.lock),
+                                                        onClick = { if (locked) onLockedChange(false) else open(PreferencesPanel.Lock) },
+                                                        on = locked,
+                                                    ) { color ->
+                                                        // Open when unlocked, and it springs open when unlocking.
+                                                        val open by animateFloatAsState(
+                                                            if (locked) 0f else 1f,
+                                                            spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow),
+                                                            label = "padlock",
+                                                        )
+                                                        Padlock(open, color, size = 22.dp)
+                                                    }
+                                                    SymbolPill(stringResource(R.string.about), onClick = { open(PreferencesPanel.About) }) { color ->
+                                                        PillIcon(R.drawable.ic_info, color)
+                                                    }
+                                                    MorePill(
+                                                        label = stringResource(R.string.more_settings),
+                                                        onClick = { open(PreferencesPopover.More) },
+                                                        modifier = Modifier.opens(PreferencesPopover.More),
                                                     )
                                                 }
                                             }
-                                            IconShapeButton(iconShape, onClick = { onIconShapeChange(iconShape.next) })
                                         }
-                                        // On/off settings and shortcuts side by side and centered, wrapping onto more lines
-                                        // if they don't fit.
-                                        FlowRow(
-                                            Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
-                                            verticalArrangement = Arrangement.spacedBy(OptionGap),
+                                        // As big as the preferences they stand in for.
+                                        if (previewWallpaper != null || setButtons > 0f) CompositionLocalProvider(
+                                            LocalDensity provides Density(density.density * OptionsScale, density.fontScale),
                                         ) {
-                                            // On (the default) shows the status bar; saved the other way round, as "hide".
-                                            PillToggle(
-                                                label = stringResource(R.string.status_bar),
-                                                checked = !hideStatusBar,
-                                                onCheckedChange = { onHideStatusBarChange(!it) },
-                                            )
-                                            // If Sonet has no access to notifications, turning it on explains why it's
-                                            // needed, then opens Android's settings; it shows as on once it has access.
-                                            PillToggle(
-                                                label = stringResource(R.string.notification_dots),
-                                                checked = notificationDots,
-                                                onCheckedChange = onNotificationDotsChange,
-                                            )
-                                            // Always there, so the pills don't move about when the style changes. Off with
-                                            // a style without icons (the setting is kept for when icons come back), and
-                                            // turning it on then switches to "Left with icons" too.
-                                            PillToggle(
-                                                label = stringResource(R.string.colored_icons),
-                                                checked = coloredIcons && appListStyle.showsIcons,
-                                                onCheckedChange = { on ->
-                                                    if (on && !appListStyle.showsIcons) onAppListStyleChange(AppListStyle.LeftWithIcons)
-                                                    onColoredIconsChange(on)
-                                                },
-                                            )
-                                            // Opens a popover: a pill like the settings, but never "on".
-                                            Box(Modifier.opens(PreferencesPopover.Wallpaper)) {
-                                                PillButton(stringResource(R.string.change_wallpaper), onClick = { open(PreferencesPopover.Wallpaper) })
+                                            Column(
+                                                Modifier.graphicsLayer { alpha = setButtons },
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(OptionGap),
+                                            ) {
+                                                PillButton(stringResource(R.string.set_wallpaper), accented = true) {
+                                                    previewWallpaper?.let(onSetWallpaper)
+                                                }
+                                                PillButton(stringResource(R.string.cancel)) { onPreviewWallpaper(null) }
                                             }
-                                        }
-                                        // The ones with icons, on a line of their own. Locking asks first; unlocking doesn't.
-                                        Row(
-                                            Modifier.fillMaxWidth().padding(top = OptionGap),
-                                            horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
-                                        ) {
-                                            SymbolPill(
-                                                label = stringResource(if (locked) R.string.unlock else R.string.lock),
-                                                onClick = { if (locked) onLockedChange(false) else open(PreferencesPanel.Lock) },
-                                                on = locked,
-                                            ) { color ->
-                                                // Open when unlocked, and it springs open when unlocking.
-                                                val open by animateFloatAsState(
-                                                    if (locked) 0f else 1f,
-                                                    spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow),
-                                                    label = "padlock",
-                                                )
-                                                Padlock(open, color, size = 22.dp)
-                                            }
-                                            SymbolPill(stringResource(R.string.about), onClick = { open(PreferencesPanel.About) }) { color ->
-                                                PillIcon(R.drawable.ic_info, color)
-                                            }
-                                            MorePill(
-                                                label = stringResource(R.string.more_settings),
-                                                onClick = { open(PreferencesPopover.More) },
-                                                modifier = Modifier.opens(PreferencesPopover.More),
-                                            )
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                    PageDots(
-                        pages,
-                        Modifier.align(Alignment.BottomCenter).padding(bottom = PageDotsGap),
-                    )
+                    PageDots(pages, Modifier.align(Alignment.BottomCenter).padding(bottom = PageDotsGap))
                 }
             }
             if (openPopover != null || popover > 0f) {
@@ -854,7 +889,6 @@ fun LauncherPreferencesSheet(
                     PillPopover(
                         name = stringResource(
                             when (shown) {
-                                PreferencesPopover.Wallpaper -> R.string.change_wallpaper
                                 PreferencesPopover.More -> R.string.more_settings
                             }
                         ),
@@ -866,15 +900,6 @@ fun LauncherPreferencesSheet(
                         modifier = Modifier.matchParentSize(),
                     ) {
                         when (shown) {
-                            // Stays open, so several can be tried on the home screen above it.
-                            PreferencesPopover.Wallpaper -> {
-                                WallpaperColors(currentWallpaper, onPick = onPickWallpaper)
-                                WallpaperPictures(currentWallpaper, onPick = onPickWallpaper)
-                                MenuButton(stringResource(R.string.more_wallpapers), centered = true) {
-                                    openPopover = null
-                                    onMoreWallpapers()
-                                }
-                            }
                             PreferencesPopover.More -> {
                                 MenuToggle(
                                     label = stringResource(R.string.high_contrast_text),
@@ -933,7 +958,7 @@ fun LauncherPreferencesSheet(
 }
 
 /** What can open over the launcher preferences, from a pill. */
-private enum class PreferencesPopover { Wallpaper, More }
+private enum class PreferencesPopover { More }
 
 /** What can take the place of the launcher preferences in their sheet. */
 private enum class PreferencesPanel { About, Lock }
@@ -1101,11 +1126,11 @@ private fun PillToggle(label: String, checked: Boolean, onCheckedChange: (Boolea
     modifier = Modifier.toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch),
 )
 
-/** Opens something: a pill like the settings, but never "on". */
+/** Does something: a plain pill, or in the accent color if it's [accented], for what matters most. */
 @Composable
-private fun PillButton(label: String, onClick: () -> Unit) = Pill(
+private fun PillButton(label: String, accented: Boolean = false, onClick: () -> Unit) = Pill(
     label = label,
-    on = false,
+    on = accented,
     modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
 )
 
@@ -1207,15 +1232,16 @@ private const val PopoverStartScale = 0.3f
 private val MenuGroupGap = 14.dp
 
 /**
- * Sonet's own pictures, in a row as wide as [WallpaperColors] above it, which scrolls sideways. The
- * [current] wallpaper has a ring around it, and the row starts scrolled to it.
+ * Sonet's own pictures, in a row across the sheet, which scrolls sideways, and at its end a button
+ * with a plus for Android's own wallpapers ([onMore]). The [current] wallpaper has a ring around it,
+ * and the row starts scrolled to it.
  */
 @Composable
-private fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) -> Unit) {
+private fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) -> Unit, onMore: () -> Unit) {
     val index = WallpaperPicture.entries.indexOf(current as? WallpaperPicture)
     Row(
         Modifier
-            .width(WallpaperRowWidth)
+            .fillMaxWidth()
             .horizontalScroll(rememberScrollState(centeredScroll(index, WallpaperSize.width)))
             .selectableGroup()
             // Room above for the ring, which the scrolling would cut off.
@@ -1223,11 +1249,12 @@ private fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) ->
         horizontalArrangement = Arrangement.spacedBy(WallpaperGap),
     ) {
         WallpaperPicture.entries.forEach { WallpaperButton(it, selected = it == current, onClick = { onPick(it) }) }
+        MoreWallpapersButton(onMore)
     }
 }
 
 /**
- * Plain colors, as circles in a row as wide as [WallpaperPictures] below it, which scrolls sideways.
+ * Plain colors, as circles in a row across the sheet, which scrolls sideways.
  * If one is the [current] wallpaper, it has a ring around it, and the row starts scrolled to it.
  */
 @Composable
@@ -1235,7 +1262,7 @@ private fun WallpaperColors(current: Wallpaper?, onPick: (WallpaperColor) -> Uni
     val index = WallpaperColor.entries.indexOf(current as? WallpaperColor)
     Row(
         Modifier
-            .width(WallpaperRowWidth)
+            .fillMaxWidth()
             .horizontalScroll(rememberScrollState(centeredScroll(index, WallpaperColorSize)))
             .selectableGroup()
             .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 8.dp),
@@ -1257,6 +1284,30 @@ private fun WallpaperColors(current: Wallpaper?, onPick: (WallpaperColor) -> Uni
         }
     }
 }
+
+/** For Android's own wallpapers: as big as a picture, with a plus in the middle. */
+@Composable
+private fun MoreWallpapersButton(onClick: () -> Unit) {
+    val label = stringResource(R.string.more_wallpapers)
+    val plus = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        Modifier
+            .size(WallpaperSize)
+            .clip(RoundedCornerShape(WallpaperCornerRadius))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }
+            .drawBehind {
+                val arm = PlusSize.toPx() / 2
+                val stroke = PlusStroke.toPx()
+                drawLine(plus, center.copy(x = center.x - arm), center.copy(x = center.x + arm), stroke, StrokeCap.Round)
+                drawLine(plus, center.copy(y = center.y - arm), center.copy(y = center.y + arm), stroke, StrokeCap.Round)
+            },
+    )
+}
+
+private val PlusSize = 22.dp
+private val PlusStroke = 2.dp
 
 @Composable
 private fun WallpaperButton(wallpaper: WallpaperPicture, selected: Boolean, onClick: () -> Unit) {
@@ -1316,10 +1367,8 @@ private val WallpaperCornerRadius = 10.dp
 /** As tall for its width as the pictures are. */
 private val WallpaperSize = DpSize(72.dp, 90.dp)
 private val WallpaperGap = 8.dp
-private val WallpaperMargin = 16.dp
+private val WallpaperMargin = 28.dp
 private val WallpaperColorSize = 32.dp
-/** Both rows of wallpapers, and so the popover: room for three and a half pictures. */
-private val WallpaperRowWidth = 296.dp
 
 /**
  * Where a row of wallpapers [width] wide each starts scrolled to, so that the one at [index] is in
@@ -1329,7 +1378,8 @@ private val WallpaperRowWidth = 296.dp
 private fun centeredScroll(index: Int, width: Dp): Int = with(LocalDensity.current) {
     if (index < 0) return 0
     val center = WallpaperMargin + (width + WallpaperGap) * index + width / 2
-    (center - WallpaperRowWidth / 2).roundToPx().coerceAtLeast(0)
+    // The rows are as wide as the sheet, and so the screen.
+    (center.toPx() - LocalWindowInfo.current.containerSize.width / 2f).roundToInt().coerceAtLeast(0)
 }
 
 private val WallpaperPicture.label: Int

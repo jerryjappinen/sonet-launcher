@@ -36,8 +36,9 @@
     <string name="notification_access_reason">Chun poncanna fógra a fheiceáil, tabhair rochtain ar do chuid fógraí do Sonet Launcher. Ní fhágfaidh a n-ábhar do ghléas choíche.</string>
     <string name="notification_access_continue">Lean ar aghaidh</string>
     <string name="notification_access_not_now">Ní anois</string>
-    <string name="change_wallpaper">Cúlbhrat</string>
     <string name="more_wallpapers">Tuilleadh cúlbhrat</string>
+    <string name="set_wallpaper">Socraigh an cúlbhrat</string>
+    <string name="cancel">Cealaigh</string>
     <string name="could_not_set_wallpaper">Níorbh fhéidir an cúlbhrat a shocrú</string>
     <string name="wallpaper_blue">Gorm</string>
     <string name="wallpaper_teal">Gormghlas</string>

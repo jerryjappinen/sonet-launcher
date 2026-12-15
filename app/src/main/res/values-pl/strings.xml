@@ -36,8 +36,9 @@
     <string name="notification_access_reason">Aby widzieć kropki powiadomień, zezwól aplikacji Sonet Launcher na dostęp do powiadomień. Ich treść nigdy nie opuści Twojego urządzenia.</string>
     <string name="notification_access_continue">Dalej</string>
     <string name="notification_access_not_now">Nie teraz</string>
-    <string name="change_wallpaper">Tapeta</string>
     <string name="more_wallpapers">Więcej tapet</string>
+    <string name="set_wallpaper">Ustaw tapetę</string>
+    <string name="cancel">Anuluj</string>
     <string name="could_not_set_wallpaper">Nie udało się ustawić tapety</string>
     <string name="wallpaper_blue">Niebieski</string>
     <string name="wallpaper_teal">Morski</string>

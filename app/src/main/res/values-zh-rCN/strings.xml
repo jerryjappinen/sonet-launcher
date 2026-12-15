@@ -36,8 +36,9 @@
     <string name="notification_access_reason">若要显示通知圆点，请允许 Sonet Launcher 访问您的通知。通知内容绝不会离开您的设备。</string>
     <string name="notification_access_continue">继续</string>
     <string name="notification_access_not_now">以后再说</string>
-    <string name="change_wallpaper">壁纸</string>
     <string name="more_wallpapers">更多壁纸</string>
+    <string name="set_wallpaper">设置壁纸</string>
+    <string name="cancel">取消</string>
     <string name="could_not_set_wallpaper">无法设置壁纸</string>
     <string name="wallpaper_blue">蓝色</string>
     <string name="wallpaper_teal">蓝绿色</string>

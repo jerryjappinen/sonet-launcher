@@ -36,8 +36,9 @@
     <string name="notification_access_reason">Untuk melihat titik notifikasi, izinkan Sonet Launcher mengakses notifikasi Anda. Isi notifikasi tidak akan pernah keluar dari perangkat Anda.</string>
     <string name="notification_access_continue">Lanjutkan</string>
     <string name="notification_access_not_now">Lain kali</string>
-    <string name="change_wallpaper">Wallpaper</string>
     <string name="more_wallpapers">Wallpaper lainnya</string>
+    <string name="set_wallpaper">Setel wallpaper</string>
+    <string name="cancel">Batal</string>
     <string name="could_not_set_wallpaper">Tidak dapat menyetel wallpaper</string>
     <string name="wallpaper_blue">Biru</string>
     <string name="wallpaper_teal">Hijau kebiruan</string>

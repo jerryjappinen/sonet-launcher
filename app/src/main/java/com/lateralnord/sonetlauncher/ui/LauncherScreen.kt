@@ -400,7 +400,18 @@ fun LauncherScreen(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    val contrast = rememberWallpaperContrast()
+    // One of Sonet's wallpapers, picked to try it out: drawn behind the home screen in place of the
+    // real one until it's set, or until the wallpaper picker closes.
+    var previewWallpaper by remember { mutableStateOf<Wallpaper?>(null) }
+    // Set, until Android has it: so the old one doesn't come back for a moment.
+    var settingWallpaper by remember { mutableStateOf<Wallpaper?>(null) }
+    LaunchedEffect(settingWallpaper) {
+        if (settingWallpaper == null) return@LaunchedEffect
+        awaitWallpaperChange(context, timeoutMillis = WallpaperSetMillis)
+        settingWallpaper = null
+    }
+    val wallpaperPreview = rememberWallpaperPreview(previewWallpaper ?: settingWallpaper)
+    val contrast = rememberWallpaperContrast(previewDarkText = wallpaperPreview?.darkText)
     // With "Shadow" on, a soft shadow (no offset, just blur) behind the list's titles.
     val wallpaperStyle = contrast.rowStyle(
         highContrast = highContrastText,
@@ -798,7 +809,12 @@ fun LauncherScreen(
         sheetWidgetSlot = WidgetSlot.BOTTOM
         onPreferencesOpened()
     }
-    LaunchedEffect(sheetWidgetSlot) { if (sheetWidgetSlot == null) sheetStartsWithOptions = false }
+    LaunchedEffect(sheetWidgetSlot) {
+        if (sheetWidgetSlot != null) return@LaunchedEffect
+        sheetStartsWithOptions = false
+        // Only tried out, and not set.
+        previewWallpaper = null
+    }
 
     val entrance = remember { Entrance(play = welcomeStep == WelcomeStep.Entrance) }
     val entranceReady by rememberUpdatedState(setUp to sections)
@@ -1022,6 +1038,7 @@ fun LauncherScreen(
                     }
                 }
         ) {
+            WallpaperPreviewImage(wallpaperPreview, Modifier.matchParentSize())
             WallpaperScrim(scrim, centered = appListStyle == AppListStyle.Centered, Modifier.matchParentSize())
             // The home screen's list (apps and widgets) and each round button shrink and fade
             // away on their own while a folder is open, and are hidden from screen readers.
@@ -1617,7 +1634,13 @@ fun LauncherScreen(
                 else actions.setNotificationDots(on)
             },
             currentWallpaper = currentWallpaper,
-            onPickWallpaper = actions::setWallpaper,
+            previewWallpaper = previewWallpaper,
+            onPreviewWallpaper = { previewWallpaper = it },
+            onSetWallpaper = { wallpaper ->
+                settingWallpaper = wallpaper
+                previewWallpaper = null
+                actions.setWallpaper(wallpaper)
+            },
             onMoreWallpapers = { openWallpaperSettings(context) },
             onChangeFontSize = { openFontSizeSettings(context) },
             widgetHost = widgetHost,
@@ -1718,6 +1741,9 @@ private const val ToastTime = 2_500L
  * counting from 1 as they press down.
  */
 private const val LockedPressMillis = 4_000L
+
+/** At most how long setting a wallpaper takes: until then, its preview stays. */
+private const val WallpaperSetMillis = 5_000L
 
 /** A widget held in the sheet, and dragged out of it once it has [moved]. */
 @Stable

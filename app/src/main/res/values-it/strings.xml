@@ -36,8 +36,9 @@
     <string name="notification_access_reason">Per vedere gli indicatori di notifica, consenti a Sonet Launcher di accedere alle tue notifiche. Il loro contenuto non lascerà mai il tuo dispositivo.</string>
     <string name="notification_access_continue">Continua</string>
     <string name="notification_access_not_now">Non ora</string>
-    <string name="change_wallpaper">Sfondo</string>
     <string name="more_wallpapers">Altri sfondi</string>
+    <string name="set_wallpaper">Imposta sfondo</string>
+    <string name="cancel">Annulla</string>
     <string name="could_not_set_wallpaper">Impossibile impostare lo sfondo</string>
     <string name="wallpaper_blue">Blu</string>
     <string name="wallpaper_teal">Verde acqua</string>

@@ -36,8 +36,9 @@
     <string name="notification_access_reason">Damit du Benachrichtigungspunkte siehst, erlaube Sonet Launcher den Zugriff auf deine Benachrichtigungen. Ihr Inhalt verlässt niemals dein Gerät.</string>
     <string name="notification_access_continue">Weiter</string>
     <string name="notification_access_not_now">Jetzt nicht</string>
-    <string name="change_wallpaper">Hintergrund</string>
     <string name="more_wallpapers">Weitere Hintergründe</string>
+    <string name="set_wallpaper">Hintergrund festlegen</string>
+    <string name="cancel">Abbrechen</string>
     <string name="could_not_set_wallpaper">Der Hintergrund konnte nicht festgelegt werden</string>
     <string name="wallpaper_blue">Blau</string>
     <string name="wallpaper_teal">Blaugrün</string>
