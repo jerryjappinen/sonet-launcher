@@ -479,8 +479,8 @@ fun LauncherScreen(
     val sheetPressMillis = sheetPressMillis(locked)
     // A message at the top of the screen (a string resource), while there is one.
     var toast by remember { mutableStateOf<Int?>(null) }
-    // Whether the sheet opens fully straight away, rather than part way.
-    var sheetStartsExpanded by rememberSaveable { mutableStateOf(false) }
+    // Whether the sheet opens on the preferences, rather than the widgets.
+    var sheetStartsWithOptions by rememberSaveable { mutableStateOf(false) }
     // Changes to open the sheet afresh if it's already open.
     var sheetOpenings by rememberSaveable { mutableIntStateOf(0) }
     // The widget showing its resize frame, if any, and where that frame is on screen.
@@ -794,11 +794,11 @@ fun LauncherScreen(
         if (!preferencesRequested) return@LaunchedEffect
         resetToTop()
         sheetOpenings++
-        sheetStartsExpanded = true
+        sheetStartsWithOptions = true
         sheetWidgetSlot = WidgetSlot.BOTTOM
         onPreferencesOpened()
     }
-    LaunchedEffect(sheetWidgetSlot) { if (sheetWidgetSlot == null) sheetStartsExpanded = false }
+    LaunchedEffect(sheetWidgetSlot) { if (sheetWidgetSlot == null) sheetStartsWithOptions = false }
 
     val entrance = remember { Entrance(play = welcomeStep == WelcomeStep.Entrance) }
     val entranceReady by rememberUpdatedState(setUp to sections)
@@ -816,14 +816,18 @@ fun LauncherScreen(
         actions.finishEntrance()
     }
 
-    // The welcome message: there until dismissed, and then the greeting for a little while.
+    // The welcome message: there until dismissed, and then the greeting for a little while. After
+    // that, while Sonet isn't the home app, a button to make it that.
     val welcomed = remember { welcomeStep != WelcomeStep.Done }
-    var welcomeText by remember { mutableStateOf(if (welcomed) WelcomeText.Hint else WelcomeText.None) }
-    LaunchedEffect(welcomeText) {
-        if (welcomeText != WelcomeText.Greeting) return@LaunchedEffect
+    var welcomeStage by remember { mutableStateOf(if (welcomed) WelcomeText.Hint else WelcomeText.None) }
+    LaunchedEffect(welcomeStage) {
+        if (welcomeStage != WelcomeText.Greeting) return@LaunchedEffect
         delay(GreetingTime)
-        welcomeText = WelcomeText.None
+        welcomeStage = WelcomeText.None
     }
+    val welcomeText = if (welcomeStage == WelcomeText.None && !defaultHome) WelcomeText.SetAsHome else welcomeStage
+    // Once there's been something there, the list glides down when it goes.
+    val welcomeShown = remember { welcomed || !defaultHome }
 
     // A tick each time the dragged app moves over a new target.
     LaunchedEffect(drag) {
@@ -957,7 +961,7 @@ fun LauncherScreen(
         targetValue = if (bottomWidgets || welcomeText != WelcomeText.None) navBarHeight + TallListBottom
         else buttonsBottom + RoundButtonSize,
         // The list only glides down after the welcome; otherwise its rows animate by themselves.
-        animationSpec = if (welcomed) tween(ListBottomMillis) else snap(),
+        animationSpec = if (welcomeShown) tween(ListBottomMillis) else snap(),
         label = "listBottom",
     )
 
@@ -1353,16 +1357,19 @@ fun LauncherScreen(
                 item(key = WidgetBoundsKeys.LIST_END) {
                     Box(Modifier.fillMaxWidth().height(0.dp).tracked(itemBounds, WidgetBoundsKeys.LIST_END))
                 }
-                if (welcomed) {
+                if (welcomeShown || welcomeText != WelcomeText.None) {
                     item(key = WELCOME_KEY) {
                         WelcomeItem(
                             text = welcomeText,
                             style = wallpaperStyle,
+                            buttonFill = buttonColors.fill,
+                            buttonContent = buttonColors.content,
                             onDismiss = {
                                 // Saved first: the greeting isn't worth repeating.
                                 actions.dismissWelcome()
-                                welcomeText = WelcomeText.Greeting
+                                welcomeStage = WelcomeText.Greeting
                             },
+                            onSetAsHome = onAskForDefaultHome,
                             modifier = Modifier.entrance(entrance, WELCOME_KEY),
                         )
                     }
@@ -1581,7 +1588,7 @@ fun LauncherScreen(
         key(sheetOpenings) {
         LauncherPreferencesSheet(
             // Someone who pressed that long for it is after the preferences.
-            startExpanded = sheetStartsExpanded || locked,
+            startWithOptions = sheetStartsWithOptions || locked,
             onOpenness = { sheetOpenness = it },
             onHeight = { sheetHeight = it },
             appListStyle = appListStyle,
@@ -1612,7 +1619,6 @@ fun LauncherScreen(
             currentWallpaper = currentWallpaper,
             onPickWallpaper = actions::setWallpaper,
             onMoreWallpapers = { openWallpaperSettings(context) },
-            onSetAsDefault = if (defaultHome) null else onAskForDefaultHome,
             onChangeFontSize = { openFontSizeSettings(context) },
             widgetHost = widgetHost,
             onPickWidget = { sheetWidgetSlot = null; onAddWidget(it, slot, null) },

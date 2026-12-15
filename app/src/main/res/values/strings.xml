@@ -95,7 +95,6 @@
         <item>Guava ListenableFuture\n© The Guava Authors</item>
         <item>JSpecify\n© The JSpecify Authors</item>
     </string-array>
-    <string name="more_options">More options</string>
     <string name="more_settings">More settings</string>
     <string name="set_as_default">Set as home app</string>
     <string name="lock">Lock</string>

@@ -69,7 +69,6 @@
     <string name="privacy_policy">Política de privacidad</string>
     <string name="licenses">Licencias de código abierto</string>
     <string name="licenses_intro">Sonet Launcher utiliza estas bibliotecas bajo la Apache License 2.0, que aparece a continuación:</string>
-    <string name="more_options">Más opciones</string>
     <string name="more_settings">Más ajustes</string>
     <string name="set_as_default">Usar como pantalla de inicio</string>
     <string name="lock">Bloquear</string>

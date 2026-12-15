@@ -69,7 +69,6 @@
     <string name="privacy_policy">Integritetspolicy</string>
     <string name="licenses">Licenser för öppen källkod</string>
     <string name="licenses_intro">Sonet Launcher använder dessa bibliotek enligt Apache License 2.0 nedan:</string>
-    <string name="more_options">Fler alternativ</string>
     <string name="more_settings">Fler inställningar</string>
     <string name="set_as_default">Använd som startskärm</string>
     <string name="lock">Lås</string>

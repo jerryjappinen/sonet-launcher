@@ -1,6 +1,11 @@
 package com.lateralnord.sonetlauncher.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -14,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -98,17 +104,29 @@ private const val DelayGrowthMillis = 28
 private const val FirstFadeMillis = 500
 private const val FadeGrowthMillis = 48
 
-/** What the welcome at the end of the list says. */
-enum class WelcomeText { Hint, Greeting, None }
+/**
+ * What the welcome at the end of the list says. After it, as long as Sonet isn't the home app, a
+ * button to make it that takes its place.
+ */
+enum class WelcomeText { Hint, Greeting, SetAsHome, None }
 
 /**
  * The welcome, at the end of the list: how to customize the home screen, with a button to dismiss
- * it ([onDismiss]), then a greeting. Takes no space in the list: it's drawn in the empty space
+ * it ([onDismiss]), then a greeting. Or a button to make Sonet the home app ([onSetAsHome]), a pill in
+ * the round buttons' colors ([buttonFill], [buttonContent]). Takes no space in the list: it's drawn in the empty space
  * kept below the last row, which the list only fills once it's gone. [modifier] is for what's drawn, not
  * for the list item: fading something without a height would cut off all of it.
  */
 @Composable
-fun WelcomeItem(text: WelcomeText, style: RowStyle, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+fun WelcomeItem(
+    text: WelcomeText,
+    style: RowStyle,
+    buttonFill: Color,
+    buttonContent: Color,
+    onDismiss: () -> Unit,
+    onSetAsHome: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val listStyle = LocalAppListStyle.current
     val centered = listStyle == AppListStyle.Centered
     val align = if (centered) TextAlign.Center else TextAlign.Start
@@ -124,7 +142,7 @@ fun WelcomeItem(text: WelcomeText, style: RowStyle, onDismiss: () -> Unit, modif
             targetState = text,
             // One after the other, as the two texts would be unreadable on top of each other.
             transitionSpec = {
-                val fadeOut = if (targetState == WelcomeText.None) GreetingFadeOutMillis else WelcomeFadeMillis
+                val fadeOut = if (initialState == WelcomeText.Greeting) GreetingFadeOutMillis else WelcomeFadeMillis
                 (fadeIn(tween(WelcomeFadeMillis, delayMillis = fadeOut)) togetherWith fadeOut(tween(fadeOut))).using(null)
             },
             contentAlignment = if (centered) Alignment.TopCenter else Alignment.TopStart,
@@ -154,6 +172,21 @@ fun WelcomeItem(text: WelcomeText, style: RowStyle, onDismiss: () -> Unit, modif
                             .padding(end = if (centered) 0.dp else 32.dp, bottom = 24.dp),
                     )
                 }
+                WelcomeText.SetAsHome -> Text(
+                    stringResource(R.string.set_as_default),
+                    // On a fill of its own: no shadow.
+                    style = textStyle.copy(fontWeight = FontWeight.Bold, shadow = null),
+                    color = buttonContent,
+                    modifier = Modifier
+                        // As wide as its text.
+                        .wrapContentWidth(if (centered) Alignment.CenterHorizontally else Alignment.Start)
+                        // Its text in line with the list's, the pill around it.
+                        .offset(x = if (centered) 0.dp else -SetAsHomePadding)
+                        .clip(CircleShape)
+                        .background(buttonFill)
+                        .clickable(role = Role.Button, onClick = onSetAsHome)
+                        .padding(horizontal = SetAsHomePadding, vertical = 10.dp),
+                )
                 WelcomeText.Greeting -> Text(
                     stringResource(R.string.welcome_greeting),
                     style = textStyle,
@@ -167,6 +200,7 @@ fun WelcomeItem(text: WelcomeText, style: RowStyle, onDismiss: () -> Unit, modif
 }
 
 private val WelcomeGap = 26.dp
+private val SetAsHomePadding = 20.dp
 private val WelcomeButtonsSpace = 84.dp
 private const val WelcomeFadeMillis = 400
 private const val GreetingFadeOutMillis = 1000

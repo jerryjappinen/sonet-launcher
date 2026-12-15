@@ -69,7 +69,6 @@
     <string name="privacy_policy">Πολιτική απορρήτου</string>
     <string name="licenses">Άδειες ανοικτού κώδικα</string>
     <string name="licenses_intro">Το Sonet Launcher χρησιμοποιεί αυτές τις βιβλιοθήκες, με την παρακάτω άδεια Apache License 2.0:</string>
-    <string name="more_options">Περισσότερες επιλογές</string>
     <string name="more_settings">Περισσότερες ρυθμίσεις</string>
     <string name="set_as_default">Ορισμός ως αρχική οθόνη</string>
     <string name="lock">Κλείδωμα</string>
