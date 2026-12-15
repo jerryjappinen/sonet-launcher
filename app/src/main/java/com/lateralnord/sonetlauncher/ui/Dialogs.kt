@@ -1,5 +1,7 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.CompositionLocalProvider
@@ -430,7 +432,7 @@ private fun LockPanel(onLock: () -> Unit, onClose: () -> Unit, modifier: Modifie
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = LockTextWidth).padding(top = 12.dp, bottom = 24.dp),
         )
-        LockButton(::lock)
+        BigButton(stringResource(R.string.lock_down), onClick = ::lock)
     }
 }
 
@@ -443,21 +445,21 @@ private const val LockNudgeMillis = 80
 /** From when it's shut until the sheet starts to close: long enough to see it pressed down. */
 private const val LockedPauseMillis = 260L
 
-/** The panel's one choice: a big button, with text as large as the choices in dialogs. */
+/** The one choice that matters most: a big button, with text as large as the choices in dialogs. */
 @Composable
-private fun LockButton(onClick: () -> Unit) {
+private fun BigButton(label: String, onClick: () -> Unit) {
     Box(
         Modifier
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.primary)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 60.dp)
+            .heightIn(min = 52.dp)
             .padding(horizontal = 32.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            stringResource(R.string.lock_down),
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = DialogOptionSize, lineHeight = 26.sp),
+            label,
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = DialogOptionSize, lineHeight = 26.sp, fontWeight = ButtonWeight),
             color = MaterialTheme.colorScheme.onPrimary,
         )
     }
@@ -646,8 +648,6 @@ fun LauncherPreferencesSheet(
     hideStatusBar: Boolean,
     onHideStatusBarChange: (Boolean) -> Unit,
     // Only shown with "Left with icons", the one style that shows icons.
-    coloredIcons: Boolean,
-    onColoredIconsChange: (Boolean) -> Unit,
     iconShape: IconShape,
     onIconShapeChange: (IconShape) -> Unit,
     notificationDots: Boolean,
@@ -769,8 +769,16 @@ fun LauncherPreferencesSheet(
                                     )
                                     // While a wallpaper is tried out, the choices for it take the preferences' place.
                                     val setButtons by animateFloatAsState(if (previewWallpaper != null) 1f else 0f, label = "setWallpaper")
-                                    Box(contentAlignment = Alignment.Center) {
-                                        CompositionLocalProvider(LocalDensity provides Density(density.density * OptionsScale, density.fontScale)) {
+                                    Box(Modifier.padding(top = WallpapersGap), contentAlignment = Alignment.Center) {
+                                        // The pills' text as large as the panels' (About, Lock), which aren't scaled.
+                                        val panelText = MaterialTheme.typography.bodyLarge
+                                        CompositionLocalProvider(
+                                            LocalDensity provides Density(density.density * OptionsScale, density.fontScale),
+                                            LocalPillText provides panelText.copy(
+                                                fontSize = panelText.fontSize / OptionsScale,
+                                                lineHeight = panelText.lineHeight / OptionsScale,
+                                            ),
+                                        ) {
                                             Column(
                                                 Modifier
                                                     .fillMaxWidth()
@@ -805,29 +813,12 @@ fun LauncherPreferencesSheet(
                                                     horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
                                                     verticalArrangement = Arrangement.spacedBy(OptionGap),
                                                 ) {
-                                                    // On (the default) shows the status bar; saved the other way round, as "hide".
-                                                    PillToggle(
-                                                        label = stringResource(R.string.status_bar),
-                                                        checked = !hideStatusBar,
-                                                        onCheckedChange = { onHideStatusBarChange(!it) },
-                                                    )
                                                     // If Sonet has no access to notifications, turning it on explains why it's
                                                     // needed, then opens Android's settings; it shows as on once it has access.
                                                     PillToggle(
                                                         label = stringResource(R.string.notification_dots),
                                                         checked = notificationDots,
                                                         onCheckedChange = onNotificationDotsChange,
-                                                    )
-                                                    // Always there, so the pills don't move about when the style changes. Off with
-                                                    // a style without icons (the setting is kept for when icons come back), and
-                                                    // turning it on then switches to "Left with icons" too.
-                                                    PillToggle(
-                                                        label = stringResource(R.string.colored_icons),
-                                                        checked = coloredIcons && appListStyle.showsIcons,
-                                                        onCheckedChange = { on ->
-                                                            if (on && !appListStyle.showsIcons) onAppListStyleChange(AppListStyle.LeftWithIcons)
-                                                            onColoredIconsChange(on)
-                                                        },
                                                     )
                                                 }
                                                 // The ones with icons, on a line of their own. Locking asks first; unlocking doesn't.
@@ -859,19 +850,19 @@ fun LauncherPreferencesSheet(
                                                 }
                                             }
                                         }
-                                        // As big as the preferences they stand in for.
-                                        if (previewWallpaper != null || setButtons > 0f) CompositionLocalProvider(
-                                            LocalDensity provides Density(density.density * OptionsScale, density.fontScale),
-                                        ) {
+                                        // "Set wallpaper" as big as "Lock down", and "Cancel" as the pills it stands in for.
+                                        if (previewWallpaper != null || setButtons > 0f) {
                                             Column(
                                                 Modifier.graphicsLayer { alpha = setButtons },
                                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(OptionGap),
+                                                verticalArrangement = Arrangement.spacedBy(OptionGap * OptionsScale),
                                             ) {
-                                                PillButton(stringResource(R.string.set_wallpaper), accented = true) {
-                                                    previewWallpaper?.let(onSetWallpaper)
+                                                BigButton(stringResource(R.string.set_wallpaper)) { previewWallpaper?.let(onSetWallpaper) }
+                                                CompositionLocalProvider(
+                                                    LocalDensity provides Density(density.density * OptionsScale, density.fontScale),
+                                                ) {
+                                                    PillButton(stringResource(R.string.cancel)) { onPreviewWallpaper(null) }
                                                 }
-                                                PillButton(stringResource(R.string.cancel)) { onPreviewWallpaper(null) }
                                             }
                                         }
                                     }
@@ -915,6 +906,12 @@ fun LauncherPreferencesSheet(
                                     label = stringResource(R.string.swipe_down),
                                     checked = swipeDown,
                                     onCheckedChange = onSwipeDownChange,
+                                )
+                                // On (the default) shows the status bar; saved the other way round, as "hide".
+                                MenuToggle(
+                                    label = stringResource(R.string.status_bar),
+                                    checked = !hideStatusBar,
+                                    onCheckedChange = { onHideStatusBarChange(!it) },
                                 )
                                 // Below the settings, what opens elsewhere.
                                 Spacer(Modifier.height(MenuGroupGap))
@@ -1031,10 +1028,13 @@ internal val SheetCornerRadius = 44.dp
 private val OptionGap = 8.dp
 /** Space between pills side by side: a little tighter, as they're smaller. */
 private val PillGap = 6.dp
+/** Between the wallpapers and the preferences under them. */
+private val WallpapersGap = 16.dp
 
 private val AppListStyle.icon: Int
     get() = when (this) {
         AppListStyle.LeftWithIcons -> R.drawable.ic_list_left_with_icons
+        AppListStyle.LeftWithColoredIcons -> R.drawable.ic_list_left_with_colored_icons
         AppListStyle.Left -> R.drawable.ic_list_left
         AppListStyle.Centered -> R.drawable.ic_list_centered
     }
@@ -1111,6 +1111,7 @@ private val IconShape.label: Int
 private val AppListStyle.label: Int
     get() = when (this) {
         AppListStyle.LeftWithIcons -> R.string.app_list_style_left_with_icons
+        AppListStyle.LeftWithColoredIcons -> R.string.colored_icons
         AppListStyle.Left -> R.string.app_list_style_left
         AppListStyle.Centered -> R.string.app_list_style_centered
     }
@@ -1140,8 +1141,14 @@ private fun PillButton(label: String, accented: Boolean = false, onClick: () -> 
  */
 @Composable
 private fun Pill(label: String, on: Boolean, modifier: Modifier) = Pill(on = on, modifier = modifier) { color ->
-    Text(label, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
+    Text(label, style = (LocalPillText.current ?: MaterialTheme.typography.labelLarge).copy(fontWeight = ButtonWeight), color = color, maxLines = 1)
 }
+
+/** Buttons' text: a little heavier than other text, but not bold. */
+internal val ButtonWeight = FontWeight.Medium
+
+/** The text of [Pill]s, if not the usual. */
+private val LocalPillText = compositionLocalOf<TextStyle?> { null }
 
 /**
  * A pill with any [content], given the color to draw it in. [modifier] goes inside the pill's

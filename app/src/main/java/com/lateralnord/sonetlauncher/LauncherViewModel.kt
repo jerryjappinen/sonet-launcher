@@ -328,7 +328,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         NotificationDots.setOn(getApplication(), on)
     }
 
-    override fun setColoredIcons(colored: Boolean) = preferencesStore.setColoredIcons(colored)
 
     override fun setIconShape(shape: IconShape) = preferencesStore.setIconShape(shape)
 

@@ -328,7 +328,6 @@ interface LauncherActions {
     fun setHighContrastText(on: Boolean)
     fun setLocked(on: Boolean)
     fun setHideStatusBar(hide: Boolean)
-    fun setColoredIcons(colored: Boolean)
     fun setIconShape(shape: IconShape)
     /** For both the home and the lock screen. */
     fun setWallpaper(wallpaper: Wallpaper)
@@ -1624,8 +1623,6 @@ fun LauncherScreen(
             onLocked = { sheetWidgetSlot = null; toast = R.string.locked },
             hideStatusBar = hideStatusBar,
             onHideStatusBarChange = actions::setHideStatusBar,
-            coloredIcons = coloredIcons,
-            onColoredIconsChange = actions::setColoredIcons,
             iconShape = iconShape,
             onIconShapeChange = actions::setIconShape,
             notificationDots = notificationDots,

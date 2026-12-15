@@ -164,7 +164,7 @@ fun WelcomeItem(
                     Text(stringResource(R.string.welcome_hint), style = textStyle, color = style.text)
                     Text(
                         stringResource(R.string.welcome_dismiss),
-                        style = textStyle.copy(fontWeight = FontWeight.Bold),
+                        style = textStyle.copy(fontWeight = ButtonWeight),
                         color = style.accent,
                         modifier = Modifier
                             .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onDismiss)
@@ -175,7 +175,7 @@ fun WelcomeItem(
                 WelcomeText.SetAsHome -> Text(
                     stringResource(R.string.set_as_default),
                     // On a fill of its own: no shadow.
-                    style = textStyle.copy(fontWeight = FontWeight.Bold, shadow = null),
+                    style = textStyle.copy(fontWeight = ButtonWeight, shadow = null),
                     color = buttonContent,
                     modifier = Modifier
                         // As wide as its text.
