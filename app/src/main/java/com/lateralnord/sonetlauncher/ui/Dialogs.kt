@@ -1,5 +1,6 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.runtime.State
 import androidx.compose.ui.layout.Layout
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -1109,11 +1110,40 @@ private fun StyleButton(icon: Int, label: String, selected: Boolean, onClick: ()
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = content)
+        val pop = rememberPop(selected, StyleIconPop)
+        Icon(
+            painterResource(icon),
+            contentDescription = null,
+            tint = content,
+            modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
+        )
     }
 }
 
+/**
+ * How big something is, normally 1: [pop] times as big for a moment once it's [chosen]. Not when it's
+ * already chosen as it first shows, as when the sheet opens.
+ */
+@Composable
+private fun rememberPop(chosen: Boolean, pop: Float): State<Float> {
+    val scale = remember { Animatable(1f) }
+    var wasChosen by remember { mutableStateOf(chosen) }
+    LaunchedEffect(chosen) {
+        if (chosen && !wasChosen) {
+            scale.animateTo(pop, tween(PopMillis, easing = FastOutSlowInEasing))
+            scale.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium))
+        }
+        wasChosen = chosen
+    }
+    return scale.asState()
+}
+
 private val StyleButtonSize = 52.dp
+
+/** How much bigger the chosen shape in [IconShapeButton], or a [StyleButton]'s icon, gets for a moment, and how quickly. */
+private const val ShapePop = 1.45f
+private const val StyleIconPop = 1.25f
+private const val PopMillis = 110
 
 /**
  * The shape of colored icons and the round buttons: all of them, small, in a square, with the
@@ -1142,7 +1172,13 @@ private fun IconShapeButton(current: IconShape, onClick: () -> Unit) {
                         if (shape == current) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.4f),
                         label = "shapeSample",
                     )
-                    Box(Modifier.size(ShapeSampleSize).background(color, shape.toShape()))
+                    val pop = rememberPop(shape == current, ShapePop)
+                    Box(
+                        Modifier
+                            .size(ShapeSampleSize)
+                            .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+                            .background(color, shape.toShape()),
+                    )
                 }
             }
         }
