@@ -1,5 +1,11 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.Color
@@ -172,11 +178,9 @@ fun WelcomeItem(
                             .padding(end = if (centered) 0.dp else 32.dp, bottom = 24.dp),
                     )
                 }
-                WelcomeText.SetAsHome -> Text(
-                    stringResource(R.string.set_as_default),
-                    // On a fill of its own: no shadow.
-                    style = textStyle.copy(fontWeight = ButtonWeight, shadow = null),
-                    color = buttonContent,
+                WelcomeText.SetAsHome -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
                         // As wide as its text.
                         .wrapContentWidth(if (centered) Alignment.CenterHorizontally else Alignment.Start)
@@ -186,7 +190,20 @@ fun WelcomeItem(
                         .background(buttonFill)
                         .clickable(role = Role.Button, onClick = onSetAsHome)
                         .padding(horizontal = SetAsHomePadding, vertical = 10.dp),
-                )
+                ) {
+                    Text(
+                        stringResource(R.string.set_as_default),
+                        // On a fill of its own: no shadow.
+                        style = textStyle.copy(fontWeight = ButtonWeight, shadow = null),
+                        color = buttonContent,
+                    )
+                    Icon(
+                        painterResource(R.drawable.ic_check),
+                        contentDescription = null,
+                        tint = buttonContent,
+                        modifier = Modifier.size(with(LocalDensity.current) { textStyle.fontSize.toDp() } * 1.2f),
+                    )
+                }
                 WelcomeText.Greeting -> Text(
                     stringResource(R.string.welcome_greeting),
                     style = textStyle,
