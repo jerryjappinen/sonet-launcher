@@ -76,8 +76,8 @@
     <string name="unlock">Sblocca</string>
     <string name="locked">Schermata Home bloccata</string>
     <string name="unlocked">Schermata Home sbloccata</string>
-    <string name="lock_title">Evita modifiche accidentali</string>
-    <string name="lock_text">Non è possibile spostare app e widget, né ridimensionare i widget. Per sbloccare, tieni premuto lo sfondo per 5 secondi.</string>
+    <string name="lock_title">Evitare modifiche accidentali?</string>
+    <string name="lock_text">Le modifiche alla schermata Home verranno disattivate. Per sbloccare, tieni premuto lo sfondo per 5 secondi.</string>
     <string name="lock_down">Blocca</string>
     <string name="remove_widget">Rimuovi widget</string>
     <string name="a11y_open">Apri</string>

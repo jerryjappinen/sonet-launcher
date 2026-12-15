@@ -76,8 +76,8 @@
     <string name="unlock">Ontgrendelen</string>
     <string name="locked">Startscherm vergrendeld</string>
     <string name="unlocked">Startscherm ontgrendeld</string>
-    <string name="lock_title">Onbedoeld gebruik voorkomen</string>
-    <string name="lock_text">Apps en widgets kunnen niet worden verplaatst en hun formaat kan niet worden gewijzigd. Houd de achtergrond 5 seconden vast om te ontgrendelen.</string>
+    <string name="lock_title">Onbedoeld gebruik voorkomen?</string>
+    <string name="lock_text">Het startscherm kan dan niet meer worden aangepast. Houd de achtergrond 5 seconden vast om te ontgrendelen.</string>
     <string name="lock_down">Vergrendelen</string>
     <string name="remove_widget">Widget verwijderen</string>
     <string name="a11y_open">Openen</string>

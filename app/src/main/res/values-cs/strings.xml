@@ -76,8 +76,8 @@
     <string name="unlock">Odemknout</string>
     <string name="locked">Plocha je uzamčena</string>
     <string name="unlocked">Plocha je odemčena</string>
-    <string name="lock_title">Prevence nechtěných změn</string>
-    <string name="lock_text">Aplikace a\u00A0widgety nelze přesouvat ani měnit jejich velikost. Pokud chcete plochu odemknout, podržte tapetu 5 sekund.</string>
+    <string name="lock_title">Zabránit nechtěným změnám?</string>
+    <string name="lock_text">Úpravy plochy budou vypnuty. Pokud chcete plochu odemknout, podržte tapetu 5 sekund.</string>
     <string name="lock_down">Zamknout</string>
     <string name="remove_widget">Odstranit widget</string>
     <string name="a11y_open">Otevřít</string>

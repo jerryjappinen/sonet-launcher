@@ -76,8 +76,8 @@
     <string name="unlock">Odblokuj</string>
     <string name="locked">Ekran główny zablokowany</string>
     <string name="unlocked">Ekran główny odblokowany</string>
-    <string name="lock_title">Uniknij przypadkowych zmian</string>
-    <string name="lock_text">Nie można przenosić aplikacji i widżetów ani zmieniać rozmiaru widżetów. Aby odblokować, naciśnij tapetę i przytrzymaj przez 5 sekund.</string>
+    <string name="lock_title">Uniknąć przypadkowych zmian?</string>
+    <string name="lock_text">Zmiany na ekranie głównym zostaną wyłączone. Aby odblokować, naciśnij tapetę i przytrzymaj przez 5 sekund.</string>
     <string name="lock_down">Zablokuj</string>
     <string name="remove_widget">Usuń widżet</string>
     <string name="a11y_open">Otwórz</string>

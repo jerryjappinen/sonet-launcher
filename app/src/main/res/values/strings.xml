@@ -102,9 +102,9 @@
     <string name="unlock">Unlock</string>
     <string name="locked">Home screen locked</string>
     <string name="unlocked">Home screen unlocked</string>
-    <string name="lock_title">Prevent accidental use</string>
+    <string name="lock_title">Prevent accidental use?</string>
     <!-- It really takes 4 seconds, on purpose: see LockedPressMillis. -->
-    <string name="lock_text">Apps and widgets can\'t be moved or resized. To unlock, press and hold the wallpaper for 5 seconds.</string>
+    <string name="lock_text">Home screen manipulation will be disabled. To unlock, press and hold the wallpaper for 5 seconds.</string>
     <string name="lock_down">Lock down</string>
     <string name="remove_widget">Remove widget</string>
     <!-- For screen readers and other assistive tech only: never shown on screen. -->

@@ -1964,8 +1964,8 @@ private fun FolderPopupHost(
                 title = title,
                 style = style,
                 horizontalPadding = FolderRowPadding,
-                // With the cursor at the end.
-                onClick = group?.let { { nameInput = TextFieldState(savedName ?: it.group.name) } },
+                // With the cursor at the end. Not while the launcher is locked.
+                onClick = group?.takeUnless { locked }?.let { { nameInput = TextFieldState(savedName ?: it.group.name) } },
                 input = nameInput,
                 onDone = { currentFinishRenaming() },
                 place = LandingPlace.FolderTitle(folderId),

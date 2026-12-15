@@ -76,8 +76,8 @@
     <string name="unlock">Poista lukitus</string>
     <string name="locked">Aloitusnäyttö lukittu</string>
     <string name="unlocked">Aloitusnäytön lukitus poistettu</string>
-    <string name="lock_title">Estä tahaton käyttö</string>
-    <string name="lock_text">Sovelluksia ja widgetejä ei voi siirtää, eikä niiden kokoa voi muuttaa. Poista lukitus painamalla taustakuvaa 5 sekunnin ajan.</string>
+    <string name="lock_title">Estetäänkö tahaton käyttö?</string>
+    <string name="lock_text">Aloitusnäytön muokkaaminen poistetaan käytöstä. Poista lukitus painamalla taustakuvaa 5 sekunnin ajan.</string>
     <string name="lock_down">Lukitse</string>
     <string name="remove_widget">Poista widget</string>
     <string name="a11y_open">Avaa</string>
