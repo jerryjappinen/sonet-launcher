@@ -867,7 +867,7 @@ fun LauncherPreferencesSheet(
                             // Stays open, so several can be tried on the home screen above it.
                             PreferencesPopover.Wallpaper -> {
                                 WallpaperColors(currentWallpaper, onPick = onPickWallpaper)
-                                WallpaperGrid(currentWallpaper, onPick = onPickWallpaper)
+                                WallpaperPictures(currentWallpaper, onPick = onPickWallpaper)
                                 MenuButton(stringResource(R.string.more_wallpapers), centered = true) {
                                     openPopover = null
                                     onMoreWallpapers()
@@ -1152,40 +1152,39 @@ private val PopoverCornerRadius = 24.dp
 private const val PopoverStartScale = 0.3f
 private val MenuGroupGap = 14.dp
 
-/** Sonet's own pictures, small and in rows, with a ring around the [current] wallpaper. */
+/**
+ * Sonet's own pictures, in a row as wide as [WallpaperColors] above it, which scrolls sideways. The
+ * [current] wallpaper has a ring around it, and the row starts scrolled to it.
+ */
 @Composable
-private fun WallpaperGrid(current: Wallpaper?, onPick: (WallpaperPicture) -> Unit) {
-    Column(
-        Modifier.padding(start = WallpaperMargin, end = WallpaperMargin, bottom = 8.dp).selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(WallpaperGap),
+private fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) -> Unit) {
+    val index = WallpaperPicture.entries.indexOf(current as? WallpaperPicture)
+    Row(
+        Modifier
+            .width(WallpaperRowWidth)
+            .horizontalScroll(rememberScrollState(centeredScroll(index, WallpaperSize.width)))
+            .selectableGroup()
+            // Room above for the ring, which the scrolling would cut off.
+            .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(WallpaperGap),
     ) {
-        WallpaperPicture.entries.chunked(WALLPAPERS_PER_ROW).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(WallpaperGap)) {
-                row.forEach { WallpaperButton(it, selected = it == current, onClick = { onPick(it) }) }
-            }
-        }
+        WallpaperPicture.entries.forEach { WallpaperButton(it, selected = it == current, onClick = { onPick(it) }) }
     }
 }
 
 /**
- * Plain colors, as circles in a row as wide as the [WallpaperGrid], which scrolls sideways. If one is
- * the [current] wallpaper, it has a ring around it, and the row starts scrolled to it.
+ * Plain colors, as circles in a row as wide as [WallpaperPictures] below it, which scrolls sideways.
+ * If one is the [current] wallpaper, it has a ring around it, and the row starts scrolled to it.
  */
 @Composable
 private fun WallpaperColors(current: Wallpaper?, onPick: (WallpaperColor) -> Unit) {
-    val width = WallpaperSize.width * WALLPAPERS_PER_ROW + WallpaperGap * (WALLPAPERS_PER_ROW - 1) + WallpaperMargin * 2
-    // In the middle of the row, or as near to it as that can scroll.
-    val start = with(LocalDensity.current) {
-        val index = WallpaperColor.entries.indexOf(current as? WallpaperColor).coerceAtLeast(0)
-        val center = WallpaperMargin + (WallpaperColorSize + WallpaperGap) * index + WallpaperColorSize / 2
-        (center - width / 2).roundToPx().coerceAtLeast(0)
-    }
+    val index = WallpaperColor.entries.indexOf(current as? WallpaperColor)
     Row(
         Modifier
-            .width(width)
-            .horizontalScroll(rememberScrollState(start))
+            .width(WallpaperRowWidth)
+            .horizontalScroll(rememberScrollState(centeredScroll(index, WallpaperColorSize)))
             .selectableGroup()
-            .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 12.dp),
+            .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(WallpaperGap),
     ) {
         WallpaperColor.entries.forEach { wallpaper ->
@@ -1259,13 +1258,25 @@ private fun Modifier.currentRing(current: Boolean, cornerRadius: Dp): Modifier {
 private val RingGap = 1.5.dp
 private val RingWidth = 2.dp
 
-private const val WALLPAPERS_PER_ROW = 4
 private val WallpaperCornerRadius = 10.dp
 /** As tall for its width as the pictures are. */
-private val WallpaperSize = DpSize(56.dp, 70.dp)
+private val WallpaperSize = DpSize(72.dp, 90.dp)
 private val WallpaperGap = 8.dp
 private val WallpaperMargin = 16.dp
 private val WallpaperColorSize = 32.dp
+/** Both rows of wallpapers, and so the popover: room for three and a half pictures. */
+private val WallpaperRowWidth = 296.dp
+
+/**
+ * Where a row of wallpapers [width] wide each starts scrolled to, so that the one at [index] is in
+ * its middle, or as near to it as the row can scroll. At the start when there's no such one.
+ */
+@Composable
+private fun centeredScroll(index: Int, width: Dp): Int = with(LocalDensity.current) {
+    if (index < 0) return 0
+    val center = WallpaperMargin + (width + WallpaperGap) * index + width / 2
+    (center - WallpaperRowWidth / 2).roundToPx().coerceAtLeast(0)
+}
 
 private val WallpaperPicture.label: Int
     get() = when (this) {
