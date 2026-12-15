@@ -36,8 +36,9 @@
     <string name="notification_access_reason">Щоб бачити значки сповіщень, надайте Sonet Launcher доступ до сповіщень. Їхній вміст ніколи не залишить ваш пристрій.</string>
     <string name="notification_access_continue">Продовжити</string>
     <string name="notification_access_not_now">Не зараз</string>
-    <string name="change_wallpaper">Фоновий малюнок</string>
     <string name="more_wallpapers">Інші фонові малюнки</string>
+    <string name="set_wallpaper">Установити фоновий малюнок</string>
+    <string name="cancel">Скасувати</string>
     <string name="could_not_set_wallpaper">Не вдалося встановити фоновий малюнок</string>
     <string name="wallpaper_blue">Синій</string>
     <string name="wallpaper_teal">Синьо-зелений</string>
@@ -69,7 +70,6 @@
     <string name="privacy_policy">Політика конфіденційності</string>
     <string name="licenses">Ліцензії відкритого коду</string>
     <string name="licenses_intro">Sonet Launcher використовує ці бібліотеки на умовах ліцензії Apache License 2.0, наведеної нижче:</string>
-    <string name="more_options">Інші опції</string>
     <string name="more_settings">Інші налаштування</string>
     <string name="set_as_default">Зробити головним додатком</string>
     <string name="lock">Заблокувати</string>

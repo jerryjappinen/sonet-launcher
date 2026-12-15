@@ -11,12 +11,17 @@ import kotlinx.coroutines.flow.asStateFlow
  * left to right. Saved by name, so reordering is safe.
  */
 enum class AppListStyle {
+    /** Left-aligned, with app icons in their own colors, not as glyphs. */
+    LeftWithColoredIcons,
     /** Left-aligned, with app icons. The original look, and the default. */
     LeftWithIcons,
     /** Left-aligned, names only. */
     Left,
     /** Centered names only. */
-    Centered,
+    Centered;
+
+    /** Whether app icons are shown, in either way. */
+    val hasIcons: Boolean get() = this == LeftWithIcons || this == LeftWithColoredIcons
 }
 
 /**
@@ -40,16 +45,29 @@ enum class IconShape {
 class LauncherPreferencesStore(context: Context) {
     private val prefs = context.getSharedPreferences("launcher_preferences", Context.MODE_PRIVATE)
 
+    // Colored icons were a setting of their own before they were a style: with it on, "Left with
+    // icons" is now "Left with colored icons". It's still saved, for a version from before.
     private val _appListStyle = MutableStateFlow(
-        prefs.getString(KEY_APP_LIST_STYLE, null)
+        (prefs.getString(KEY_APP_LIST_STYLE, null)
             ?.let { saved -> AppListStyle.entries.firstOrNull { it.name == saved } }
-            ?: AppListStyle.LeftWithIcons
+            ?: AppListStyle.LeftWithIcons)
+            .let { if (it == AppListStyle.LeftWithIcons && prefs.getBoolean(KEY_COLORED_ICONS, false)) AppListStyle.LeftWithColoredIcons else it }
     )
     val appListStyle: StateFlow<AppListStyle> = _appListStyle.asStateFlow()
 
+    /** Whether app icons are drawn in their own colors, not as glyphs: "Left with colored icons". */
+    private val _coloredIcons = MutableStateFlow(_appListStyle.value == AppListStyle.LeftWithColoredIcons)
+    val coloredIcons: StateFlow<Boolean> = _coloredIcons.asStateFlow()
+
     fun setAppListStyle(style: AppListStyle) {
-        prefs.edit { putString(KEY_APP_LIST_STYLE, style.name) }
+        val colored = style == AppListStyle.LeftWithColoredIcons
+        prefs.edit {
+            putString(KEY_APP_LIST_STYLE, style.name)
+            // Only changed by a style with icons, as before: one without them kept it.
+            if (style.hasIcons) putBoolean(KEY_COLORED_ICONS, colored)
+        }
         _appListStyle.value = style
+        _coloredIcons.value = colored
     }
 
     /** Whether the tint over the wallpaper is stronger than usual, for busy or bright wallpapers. */
@@ -68,15 +86,6 @@ class LauncherPreferencesStore(context: Context) {
     fun setHideStatusBar(hide: Boolean) {
         prefs.edit { putBoolean(KEY_HIDE_STATUS_BAR, hide) }
         _hideStatusBar.value = hide
-    }
-
-    /** Whether app icons are drawn in their own colors ("Left with icons" only), not as glyphs. */
-    private val _coloredIcons = MutableStateFlow(prefs.getBoolean(KEY_COLORED_ICONS, false))
-    val coloredIcons: StateFlow<Boolean> = _coloredIcons.asStateFlow()
-
-    fun setColoredIcons(colored: Boolean) {
-        prefs.edit { putBoolean(KEY_COLORED_ICONS, colored) }
-        _coloredIcons.value = colored
     }
 
     private val _iconShape = MutableStateFlow(

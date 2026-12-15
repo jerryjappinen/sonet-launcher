@@ -36,8 +36,9 @@
     <string name="notification_access_reason">Giv Sonet Launcher adgang til dine notifikationer for at se notifikationsprikker. Indholdet af dine notifikationer forlader aldrig din enhed.</string>
     <string name="notification_access_continue">Fortsæt</string>
     <string name="notification_access_not_now">Ikke nu</string>
-    <string name="change_wallpaper">Baggrund</string>
     <string name="more_wallpapers">Flere baggrunde</string>
+    <string name="set_wallpaper">Angiv baggrund</string>
+    <string name="cancel">Annuller</string>
     <string name="could_not_set_wallpaper">Baggrunden kunne ikke angives</string>
     <string name="wallpaper_blue">Blå</string>
     <string name="wallpaper_teal">Blågrøn</string>
@@ -69,7 +70,6 @@
     <string name="privacy_policy">Privatlivspolitik</string>
     <string name="licenses">Open source-licenser</string>
     <string name="licenses_intro">Sonet Launcher bruger disse biblioteker under Apache License 2.0 nedenfor:</string>
-    <string name="more_options">Flere valgmuligheder</string>
     <string name="more_settings">Flere indstillinger</string>
     <string name="set_as_default">Angiv som startapp</string>
     <string name="lock">Lås</string>

@@ -97,7 +97,7 @@ val RowHorizontalPadding = 32.dp
  */
 val LocalAppListStyle = compositionLocalOf { AppListStyle.LeftWithIcons }
 
-val AppListStyle.showsIcons: Boolean get() = this == AppListStyle.LeftWithIcons
+val AppListStyle.showsIcons: Boolean get() = hasIcons
 
 /** Extra side margin for the "Left" style, which has no icons. */
 private val LeftStyleExtraMargin = 12.dp
@@ -107,7 +107,7 @@ private val LeftStyleExtraMargin = 12.dp
  * little closer to the center, more so without icons, which would take up some of that space.
  */
 internal fun homeListPadding(style: AppListStyle): Dp = RowHorizontalPadding + when (style) {
-    AppListStyle.LeftWithIcons -> 8.dp
+    AppListStyle.LeftWithIcons, AppListStyle.LeftWithColoredIcons -> 8.dp
     AppListStyle.Left -> 16.dp
     AppListStyle.Centered -> 0.dp
 }

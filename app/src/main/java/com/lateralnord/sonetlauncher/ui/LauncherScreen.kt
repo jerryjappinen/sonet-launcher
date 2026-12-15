@@ -328,7 +328,6 @@ interface LauncherActions {
     fun setHighContrastText(on: Boolean)
     fun setLocked(on: Boolean)
     fun setHideStatusBar(hide: Boolean)
-    fun setColoredIcons(colored: Boolean)
     fun setIconShape(shape: IconShape)
     /** For both the home and the lock screen. */
     fun setWallpaper(wallpaper: Wallpaper)
@@ -400,13 +399,27 @@ fun LauncherScreen(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    val contrast = rememberWallpaperContrast()
+    // One of Sonet's wallpapers, picked to try it out: drawn behind the home screen in place of the
+    // real one until it's set, or until the wallpaper picker closes.
+    var previewWallpaper by remember { mutableStateOf<Wallpaper?>(null) }
+    // Set, until Android has it: so the old one doesn't come back for a moment.
+    var settingWallpaper by remember { mutableStateOf<Wallpaper?>(null) }
+    LaunchedEffect(settingWallpaper) {
+        if (settingWallpaper == null) return@LaunchedEffect
+        awaitWallpaperChange(context, timeoutMillis = WallpaperSetMillis)
+        settingWallpaper = null
+    }
+    val wallpaperPreview = rememberWallpaperPreview(previewWallpaper ?: settingWallpaper)
+    val contrast = rememberWallpaperContrast(previewDarkText = wallpaperPreview?.darkText)
+    // The accent colors stay the old wallpaper's until a new one is set, so while one is only shown,
+    // the home screen is as with "High contrast" (the setting itself stays as it is).
+    val highContrast = highContrastText || wallpaperPreview != null
     // With "Shadow" on, a soft shadow (no offset, just blur) behind the list's titles.
     val wallpaperStyle = contrast.rowStyle(
-        highContrast = highContrastText,
+        highContrast = highContrast,
         textShadow = if (strongOverlay) Shadow(contrast.textShadow, blurRadius = with(density) { TextShadowBlur.toPx() }) else null,
     )
-    val buttonColors = roundButtonColors(contrast, highContrast = highContrastText)
+    val buttonColors = roundButtonColors(contrast, highContrast = highContrast)
     val drag = remember { DragState(moveThresholdPx = with(density) { 16.dp.toPx() }) }
     val currentSections by rememberUpdatedState(sections)
     val currentOnAddWidget by rememberUpdatedState(onAddWidget)
@@ -479,8 +492,8 @@ fun LauncherScreen(
     val sheetPressMillis = sheetPressMillis(locked)
     // A message at the top of the screen (a string resource), while there is one.
     var toast by remember { mutableStateOf<Int?>(null) }
-    // Whether the sheet opens fully straight away, rather than part way.
-    var sheetStartsExpanded by rememberSaveable { mutableStateOf(false) }
+    // Whether the sheet opens on the preferences, rather than the widgets.
+    var sheetStartsWithOptions by rememberSaveable { mutableStateOf(false) }
     // Changes to open the sheet afresh if it's already open.
     var sheetOpenings by rememberSaveable { mutableIntStateOf(0) }
     // The widget showing its resize frame, if any, and where that frame is on screen.
@@ -794,11 +807,16 @@ fun LauncherScreen(
         if (!preferencesRequested) return@LaunchedEffect
         resetToTop()
         sheetOpenings++
-        sheetStartsExpanded = true
+        sheetStartsWithOptions = true
         sheetWidgetSlot = WidgetSlot.BOTTOM
         onPreferencesOpened()
     }
-    LaunchedEffect(sheetWidgetSlot) { if (sheetWidgetSlot == null) sheetStartsExpanded = false }
+    LaunchedEffect(sheetWidgetSlot) {
+        if (sheetWidgetSlot != null) return@LaunchedEffect
+        sheetStartsWithOptions = false
+        // Only tried out, and not set.
+        previewWallpaper = null
+    }
 
     val entrance = remember { Entrance(play = welcomeStep == WelcomeStep.Entrance) }
     val entranceReady by rememberUpdatedState(setUp to sections)
@@ -816,14 +834,18 @@ fun LauncherScreen(
         actions.finishEntrance()
     }
 
-    // The welcome message: there until dismissed, and then the greeting for a little while.
+    // The welcome message: there until dismissed, and then the greeting for a little while. After
+    // that, while Sonet isn't the home app, a button to make it that.
     val welcomed = remember { welcomeStep != WelcomeStep.Done }
-    var welcomeText by remember { mutableStateOf(if (welcomed) WelcomeText.Hint else WelcomeText.None) }
-    LaunchedEffect(welcomeText) {
-        if (welcomeText != WelcomeText.Greeting) return@LaunchedEffect
+    var welcomeStage by remember { mutableStateOf(if (welcomed) WelcomeText.Hint else WelcomeText.None) }
+    LaunchedEffect(welcomeStage) {
+        if (welcomeStage != WelcomeText.Greeting) return@LaunchedEffect
         delay(GreetingTime)
-        welcomeText = WelcomeText.None
+        welcomeStage = WelcomeText.None
     }
+    val welcomeText = if (welcomeStage == WelcomeText.None && !defaultHome) WelcomeText.SetAsHome else welcomeStage
+    // Once there's been something there, the list glides down when it goes.
+    val welcomeShown = remember { welcomed || !defaultHome }
 
     // A tick each time the dragged app moves over a new target.
     LaunchedEffect(drag) {
@@ -957,7 +979,7 @@ fun LauncherScreen(
         targetValue = if (bottomWidgets || welcomeText != WelcomeText.None) navBarHeight + TallListBottom
         else buttonsBottom + RoundButtonSize,
         // The list only glides down after the welcome; otherwise its rows animate by themselves.
-        animationSpec = if (welcomed) tween(ListBottomMillis) else snap(),
+        animationSpec = if (welcomeShown) tween(ListBottomMillis) else snap(),
         label = "listBottom",
     )
 
@@ -1018,6 +1040,7 @@ fun LauncherScreen(
                     }
                 }
         ) {
+            WallpaperPreviewImage(wallpaperPreview, Modifier.matchParentSize())
             WallpaperScrim(scrim, centered = appListStyle == AppListStyle.Centered, Modifier.matchParentSize())
             // The home screen's list (apps and widgets) and each round button shrink and fade
             // away on their own while a folder is open, and are hidden from screen readers.
@@ -1353,16 +1376,19 @@ fun LauncherScreen(
                 item(key = WidgetBoundsKeys.LIST_END) {
                     Box(Modifier.fillMaxWidth().height(0.dp).tracked(itemBounds, WidgetBoundsKeys.LIST_END))
                 }
-                if (welcomed) {
+                if (welcomeShown || welcomeText != WelcomeText.None) {
                     item(key = WELCOME_KEY) {
                         WelcomeItem(
                             text = welcomeText,
                             style = wallpaperStyle,
+                            buttonFill = buttonColors.fill,
+                            buttonContent = buttonColors.content,
                             onDismiss = {
                                 // Saved first: the greeting isn't worth repeating.
                                 actions.dismissWelcome()
-                                welcomeText = WelcomeText.Greeting
+                                welcomeStage = WelcomeText.Greeting
                             },
+                            onSetAsHome = onAskForDefaultHome,
                             modifier = Modifier.entrance(entrance, WELCOME_KEY),
                         )
                     }
@@ -1581,7 +1607,7 @@ fun LauncherScreen(
         key(sheetOpenings) {
         LauncherPreferencesSheet(
             // Someone who pressed that long for it is after the preferences.
-            startExpanded = sheetStartsExpanded || locked,
+            startWithOptions = sheetStartsWithOptions || locked,
             onOpenness = { sheetOpenness = it },
             onHeight = { sheetHeight = it },
             appListStyle = appListStyle,
@@ -1600,8 +1626,6 @@ fun LauncherScreen(
             onLocked = { sheetWidgetSlot = null; toast = R.string.locked },
             hideStatusBar = hideStatusBar,
             onHideStatusBarChange = actions::setHideStatusBar,
-            coloredIcons = coloredIcons,
-            onColoredIconsChange = actions::setColoredIcons,
             iconShape = iconShape,
             onIconShapeChange = actions::setIconShape,
             notificationDots = notificationDots,
@@ -1610,9 +1634,14 @@ fun LauncherScreen(
                 else actions.setNotificationDots(on)
             },
             currentWallpaper = currentWallpaper,
-            onPickWallpaper = actions::setWallpaper,
+            previewWallpaper = previewWallpaper,
+            onPreviewWallpaper = { previewWallpaper = it },
+            onSetWallpaper = { wallpaper ->
+                settingWallpaper = wallpaper
+                previewWallpaper = null
+                actions.setWallpaper(wallpaper)
+            },
             onMoreWallpapers = { openWallpaperSettings(context) },
-            onSetAsDefault = if (defaultHome) null else onAskForDefaultHome,
             onChangeFontSize = { openFontSizeSettings(context) },
             widgetHost = widgetHost,
             onPickWidget = { sheetWidgetSlot = null; onAddWidget(it, slot, null) },
@@ -1712,6 +1741,9 @@ private const val ToastTime = 2_500L
  * counting from 1 as they press down.
  */
 private const val LockedPressMillis = 4_000L
+
+/** At most how long setting a wallpaper takes: until then, its preview stays. */
+private const val WallpaperSetMillis = 5_000L
 
 /** A widget held in the sheet, and dragged out of it once it has [moved]. */
 @Stable

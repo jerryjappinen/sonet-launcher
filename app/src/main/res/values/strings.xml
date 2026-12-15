@@ -48,9 +48,10 @@
     <string name="notification_access_reason">To see notification dots, allow Sonet Launcher to access your notifications. No notification content will leave your device.</string>
     <string name="notification_access_continue">Continue</string>
     <string name="notification_access_not_now">Not now</string>
-    <string name="change_wallpaper">Wallpaper</string>
     <!-- Opens Android's own wallpaper picker. -->
     <string name="more_wallpapers">More wallpapers</string>
+    <string name="set_wallpaper">Set wallpaper</string>
+    <string name="cancel">Cancel</string>
     <string name="could_not_set_wallpaper">Couldn\'t set the wallpaper</string>
     <!-- For screen readers: Sonet's own wallpapers. -->
     <string name="wallpaper_blue">Blue</string>
@@ -95,7 +96,6 @@
         <item>Guava ListenableFuture\n© The Guava Authors</item>
         <item>JSpecify\n© The JSpecify Authors</item>
     </string-array>
-    <string name="more_options">More options</string>
     <string name="more_settings">More settings</string>
     <string name="set_as_default">Set as home app</string>
     <string name="lock">Lock</string>

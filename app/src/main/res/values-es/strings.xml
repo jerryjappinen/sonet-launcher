@@ -36,8 +36,9 @@
     <string name="notification_access_reason">Para ver los puntos de notificación, permite que Sonet Launcher acceda a tus notificaciones. Su contenido nunca saldrá de tu dispositivo.</string>
     <string name="notification_access_continue">Continuar</string>
     <string name="notification_access_not_now">Ahora no</string>
-    <string name="change_wallpaper">Fondo de pantalla</string>
     <string name="more_wallpapers">Más fondos de pantalla</string>
+    <string name="set_wallpaper">Establecer fondo de pantalla</string>
+    <string name="cancel">Cancelar</string>
     <string name="could_not_set_wallpaper">No se pudo establecer el fondo de pantalla</string>
     <string name="wallpaper_blue">Azul</string>
     <string name="wallpaper_teal">Verde azulado</string>
@@ -69,7 +70,6 @@
     <string name="privacy_policy">Política de privacidad</string>
     <string name="licenses">Licencias de código abierto</string>
     <string name="licenses_intro">Sonet Launcher utiliza estas bibliotecas bajo la Apache License 2.0, que aparece a continuación:</string>
-    <string name="more_options">Más opciones</string>
     <string name="more_settings">Más ajustes</string>
     <string name="set_as_default">Usar como pantalla de inicio</string>
     <string name="lock">Bloquear</string>

@@ -1,5 +1,12 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
@@ -126,6 +133,10 @@ fun PeekingSheet(
     onTapAbove: (() -> Unit)? = null,
     onOpenness: (Float) -> Unit = {},
     onHeight: (Float) -> Unit = {},
+    // While [held], the sheet won't close: a swipe down, back or a tap above it only nudges it, and
+    // calls [onHeld]. Home still closes it.
+    held: Boolean = false,
+    onHeld: () -> Unit = {},
     content: @Composable PeekingSheetScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -202,7 +213,44 @@ fun PeekingSheet(
     }
     DisposableEffect(Unit) { onDispose { currentOnOpenness(0f); currentOnHeight(0f) } }
 
-    val back = rememberBackGesture { close(onDismiss) }
+    // How far a held sheet is pulled down, or nudged. Never up, where the screen behind would show
+    // below it, though the spring goes past 0 on its way back.
+    val pull = remember { Animatable(0f) }
+    val currentOnHeld by rememberUpdatedState(onHeld)
+    val maxPull = with(density) { HeldMaxPull.toPx() }
+    fun release() {
+        scope.launch { pull.animateTo(0f, HeldSpring) }
+        currentOnHeld()
+    }
+    fun nudge() {
+        scope.launch {
+            pull.animateTo(with(density) { HeldNudge.toPx() }, tween(HeldNudgeMillis, easing = FastOutSlowInEasing))
+            pull.animateTo(0f, HeldSpring)
+        }
+        currentOnHeld()
+    }
+    fun pullBy(delta: Float) {
+        // Ever harder, the further it goes.
+        val resisted = delta * HeldResistance * (1f - pull.value / maxPull)
+        scope.launch { pull.snapTo((pull.value + resisted).coerceIn(0f, maxPull)) }
+    }
+    val heldScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
+                pullBy(available.y)
+                return available
+            }
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (pull.value > 0f) release()
+                return Velocity.Zero
+            }
+        }
+    }
+
+    val back = rememberBackGesture(enabled = !held) { close(onDismiss) }
+    // Registered after, so it comes first.
+    rememberBackGesture(enabled = held) { nudge() }
     // Caught by a finger while it was closing: it's as wide as before again.
     LaunchedEffect(state) {
         snapshotFlow { state.targetValue != SheetStop.Hidden }.collect { open -> if (open) back.release() }
@@ -256,7 +304,9 @@ fun PeekingSheet(
                     val open = ((fullHeight - state.offset) / sheetHeight).coerceIn(0f, 1f)
                     drawRect(overlayColor, alpha = OverlayAlpha * shade * open)
                 }
-                .pointerInput(Unit) { detectTapGestures { currentOnTapAbove?.invoke() ?: close(onDismiss) } },
+                .pointerInput(held) {
+                    detectTapGestures { currentOnTapAbove?.invoke() ?: if (held) nudge() else close(onDismiss) }
+                },
         )
 
         var sheetCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -292,7 +342,7 @@ fun PeekingSheet(
             color = MaterialTheme.colorScheme.popupContainer,
             modifier = Modifier
                 // Never further up than fully open: below it, the screen behind would show.
-                .offset { IntOffset(0, (if (state.offset.isNaN()) fullHeight else state.offset.coerceAtLeast(fullHeight - sheetHeight)).roundToInt()) }
+                .offset { IntOffset(0, (if (state.offset.isNaN()) fullHeight else state.offset.coerceAtLeast(fullHeight - sheetHeight) + pull.value.coerceAtLeast(0f)).roundToInt()) }
                 // Swiping back makes it smaller, towards the bottom of the screen.
                 .graphicsLayer {
                     val progress = back.progress
@@ -305,13 +355,19 @@ fun PeekingSheet(
                 .heightIn(max = maxSheetHeight)
                 .onSizeChanged { sheetHeight = it.height }
                 .onGloballyPositioned { sheetCoords = it; measurePeek() }
-                .nestedScroll(remember(state, flingBehavior) { SheetScrollConnection(state, flingBehavior) })
-                .anchoredDraggable(state, Orientation.Vertical, flingBehavior = flingBehavior)
+                .nestedScroll(if (held) heldScroll else remember(state, flingBehavior) { SheetScrollConnection(state, flingBehavior) })
+                .anchoredDraggable(state, Orientation.Vertical, enabled = !held, flingBehavior = flingBehavior)
+                .draggable(
+                    rememberDraggableState { pullBy(it) },
+                    Orientation.Vertical,
+                    enabled = held,
+                    onDragStopped = { release() },
+                )
                 .semantics {
                     if (state.currentValue == SheetStop.Peek) {
                         expand { sheetScope.expand(); true }
                     }
-                    dismiss { close(onDismiss); true }
+                    dismiss { if (held) nudge() else close(onDismiss); true }
                 },
         ) {
             Column(Modifier.verticalScroll(scrollState)) {
@@ -371,3 +427,10 @@ private class SheetScrollConnection(
         }
     }
 }
+
+/** A held sheet: how far it's nudged, at most how far it can be pulled, and how hard that is. */
+private val HeldNudge = 14.dp
+private val HeldMaxPull = 48.dp
+private const val HeldResistance = 0.5f
+private const val HeldNudgeMillis = 90
+private val HeldSpring = spring<Float>(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)

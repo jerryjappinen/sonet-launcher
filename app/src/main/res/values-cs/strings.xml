@@ -36,8 +36,9 @@
     <string name="notification_access_reason">Pokud chcete vidět puntíky s\u00A0oznámením, povolte aplikaci Sonet Launcher přístup k\u00A0oznámením. Jejich obsah nikdy neopustí vaše zařízení.</string>
     <string name="notification_access_continue">Pokračovat</string>
     <string name="notification_access_not_now">Teď ne</string>
-    <string name="change_wallpaper">Tapeta</string>
     <string name="more_wallpapers">Další tapety</string>
+    <string name="set_wallpaper">Nastavit tapetu</string>
+    <string name="cancel">Zrušit</string>
     <string name="could_not_set_wallpaper">Tapetu se nepodařilo nastavit</string>
     <string name="wallpaper_blue">Modrá</string>
     <string name="wallpaper_teal">Modrozelená</string>
@@ -69,7 +70,6 @@
     <string name="privacy_policy">Zásady ochrany soukromí</string>
     <string name="licenses">Licence open source</string>
     <string name="licenses_intro">Sonet Launcher používá tyto knihovny pod níže uvedenou licencí Apache License 2.0:</string>
-    <string name="more_options">Další možnosti</string>
     <string name="more_settings">Další nastavení</string>
     <string name="set_as_default">Nastavit jako vstupní aplikaci</string>
     <string name="lock">Zamknout</string>

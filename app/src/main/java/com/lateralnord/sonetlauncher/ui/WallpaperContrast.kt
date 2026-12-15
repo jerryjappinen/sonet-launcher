@@ -102,10 +102,11 @@ private fun contrastFor(context: Context, darkText: Boolean): WallpaperContrast 
 /**
  * Follows the system wallpaper's brightness hint (like the stock launcher does), so text on
  * the home screen stays readable whatever the wallpaper is. Also keeps the status and
- * navigation bar icons in sync.
+ * navigation bar icons in sync. With [previewDarkText], for a wallpaper shown before it's set
+ * (see [WallpaperPreview]), that instead.
  */
 @Composable
-fun rememberWallpaperContrast(): WallpaperContrast {
+fun rememberWallpaperContrast(previewDarkText: Boolean? = null): WallpaperContrast {
     val context = LocalContext.current
     val wallpaperManager = remember { WallpaperManager.getInstance(context) }
     var darkText by remember {
@@ -120,16 +121,17 @@ fun rememberWallpaperContrast(): WallpaperContrast {
         onDispose { wallpaperManager.removeOnColorsChangedListener(listener) }
     }
 
+    val shownDarkText = previewDarkText ?: darkText
     val view = LocalView.current
     SideEffect {
         val window = (view.context as? Activity)?.window ?: return@SideEffect
         WindowCompat.getInsetsController(window, view).apply {
-            isAppearanceLightStatusBars = darkText
-            isAppearanceLightNavigationBars = darkText
+            isAppearanceLightStatusBars = shownDarkText
+            isAppearanceLightNavigationBars = shownDarkText
         }
     }
 
-    return remember(darkText, systemPaletteKey()) { contrastFor(context, darkText) }
+    return remember(shownDarkText, systemPaletteKey()) { contrastFor(context, shownDarkText) }
 }
 
 /**
@@ -137,7 +139,7 @@ fun rememberWallpaperContrast(): WallpaperContrast {
  * light anyway. Android's own hint is cautious (it judges the whole image, and a few dark areas
  * are enough to withhold it), so it misses many light wallpapers, even some plain light colors.
  */
-private fun WallpaperColors?.supportsDarkText(): Boolean {
+internal fun WallpaperColors?.supportsDarkText(): Boolean {
     if (this == null) return false
     if (colorHints and WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0) return true
     val main = listOfNotNull(primaryColor, secondaryColor, tertiaryColor)
@@ -151,6 +153,9 @@ private fun WallpaperColors?.supportsDarkText(): Boolean {
  * where light text reads better, but a pale color like beige (about 0.66) has hardly any.
  */
 private const val LightColorLuminance = 0.55f
+
+/** Whether dark text suits a wallpaper all in one [color], as for one with that main color. */
+internal fun colorSupportsDarkText(color: Int): Boolean = android.graphics.Color.luminance(color) >= LightColorLuminance
 
 /**
  * The "Shadow" tint: strongest in the middle and fading smoothly to nothing at every

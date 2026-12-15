@@ -1,5 +1,24 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.runtime.State
+import androidx.compose.ui.layout.Layout
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.drawWithContent
+import kotlin.math.abs
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -60,7 +79,6 @@ import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -418,7 +436,7 @@ private fun LockPanel(onLock: () -> Unit, onClose: () -> Unit, modifier: Modifie
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = LockTextWidth).padding(top = 12.dp, bottom = 24.dp),
         )
-        LockButton(::lock)
+        BigButton(stringResource(R.string.lock_down), onClick = ::lock)
     }
 }
 
@@ -431,22 +449,27 @@ private const val LockNudgeMillis = 80
 /** From when it's shut until the sheet starts to close: long enough to see it pressed down. */
 private const val LockedPauseMillis = 260L
 
-/** The panel's one choice: a big button, with text as large as the choices in dialogs. */
+/**
+ * A big button, with text as large as the choices in dialogs: in the accent color for the one
+ * choice that matters most, or plain, as the pills, if not [accented].
+ */
 @Composable
-private fun LockButton(onClick: () -> Unit) {
+private fun BigButton(label: String, modifier: Modifier = Modifier, accented: Boolean = true, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Box(
-        Modifier
+        modifier
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary)
+            .background(if (accented) colors.primary else colors.surfaceContainerHighest)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 60.dp)
+            .heightIn(min = 52.dp)
             .padding(horizontal = 32.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            stringResource(R.string.lock_down),
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = DialogOptionSize, lineHeight = 26.sp),
-            color = MaterialTheme.colorScheme.onPrimary,
+            label,
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = DialogOptionSize, lineHeight = 26.sp, fontWeight = ButtonWeight),
+            color = if (accented) colors.onPrimary else colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -606,16 +629,15 @@ private fun DialogOption(label: Int, onClick: () -> Unit) {
 }
 
 /**
- * The home screen's sheet, from a long press on empty space: widgets to add, then the launcher
- * preferences. A bottom sheet that first opens part way, to halfway down the style buttons, and
- * opens fully when dragged up. No dimming behind it, so each
+ * The home screen's sheet, from a long press on empty space, in two pages side by side: widgets to
+ * add, then the launcher preferences. A bottom sheet half the screen tall, the same for both pages.
+ * No dimming behind it, so each
  * choice shows on the home screen right away. Choices apply (and are saved) as soon as they're
  * picked. Picking a widget, or Hidden apps, slides the sheet away first. Swiping the sheet
  * down, tapping the home screen above it, or Back closes it. The less common preferences are in a
  * popover, from a pill with an ellipsis. About, or the question whether to lock the preferences,
  * takes the place of all this until it's closed, with the sheet as tall as it was. Only with one of
- * those, or a popover, is the home screen dimmed, and a tap on it goes back. On a phone without any
- * widgets it opens fully straight away.
+ * those, or a popover, is the home screen dimmed, and a tap on it goes back.
  */
 @Composable
 fun LauncherPreferencesSheet(
@@ -635,19 +657,18 @@ fun LauncherPreferencesSheet(
     hideStatusBar: Boolean,
     onHideStatusBarChange: (Boolean) -> Unit,
     // Only shown with "Left with icons", the one style that shows icons.
-    coloredIcons: Boolean,
-    onColoredIconsChange: (Boolean) -> Unit,
     iconShape: IconShape,
     onIconShapeChange: (IconShape) -> Unit,
     notificationDots: Boolean,
     onNotificationDotsChange: (Boolean) -> Unit,
     // Which of Sonet's own wallpapers is in use, if any.
     currentWallpaper: Wallpaper?,
-    onPickWallpaper: (Wallpaper) -> Unit,
+    // One picked to try it out, shown in place of the real one: see [onSetWallpaper].
+    previewWallpaper: Wallpaper?,
+    onPreviewWallpaper: (Wallpaper?) -> Unit,
+    onSetWallpaper: (Wallpaper) -> Unit,
     // Opens the system's own wallpaper picker.
     onMoreWallpapers: () -> Unit,
-    // Asks to make Sonet the default home app. Null when it is: then there's no button for it.
-    onSetAsDefault: (() -> Unit)?,
     // Opens the system's own settings for it.
     onChangeFontSize: () -> Unit,
     widgetHost: WidgetHost,
@@ -665,8 +686,8 @@ fun LauncherPreferencesSheet(
     onOpenPrivacyPolicy: () -> Unit,
     onShowLicenses: () -> Unit,
     onDismiss: () -> Unit,
-    // Opens fully straight away.
-    startExpanded: Boolean = false,
+    // Opens on the preferences, rather than the widgets.
+    startWithOptions: Boolean = false,
     // See [PeekingSheet].
     onOpenness: (Float) -> Unit = {},
     onHeight: (Float) -> Unit = {},
@@ -677,9 +698,21 @@ fun LauncherPreferencesSheet(
     var openPopover by rememberSaveable { mutableStateOf<PreferencesPopover?>(null) }
     val popover by animateFloatAsState(if (openPopover != null) 1f else 0f, tween(PopoverFadeMillis), label = "popover")
     val popoverGrowth = animateFloatAsState(if (openPopover != null) 1f else 0f, if (openPopover != null) Motion.Grow else Motion.Small, label = "popoverGrowth")
+    // While a wallpaper is tried out, the sheet stays open: trying to close it shows the two
+    // choices for it instead, a little bigger for a moment.
+    val wallpaperChoices = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
     PeekingSheet(
         onDismiss = onDismiss,
-        startExpanded = startExpanded || !widgetHost.hasWidgets,
+        held = previewWallpaper != null,
+        onHeld = {
+            scope.launch {
+                wallpaperChoices.animateTo(ChoicesPulse, tween(ChoicesPulseMillis, easing = FastOutSlowInEasing))
+                wallpaperChoices.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium))
+            }
+        },
+        // Never part way: the pages are as tall as each other.
+        startExpanded = true,
         away = away,
         overlay = { maxOf(panel, popover) },
         onTapAbove = when {
@@ -713,136 +746,155 @@ fun LauncherPreferencesSheet(
                     .graphicsLayer { alpha = (1f - 2f * panel).coerceAtLeast(0f) * (1f - PopoverDimming * popover) }
                     .then(if (openPanel != null || openPopover != null) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
-                // Widgets first, in rows that scroll sideways to the sheet's edges, set apart from the
-                // preferences below.
-                Spacer(Modifier.height(WidgetShelfGap))
-                WidgetShelf(
-                    host = widgetHost,
-                    onPick = { info -> closeThen { onPickWidget(info) } },
-                    drag = widgetDrag,
-                    contentPadding = PaddingValues(horizontal = WidgetShelfGap),
-                    // Building previews takes long enough to make the sheet stutter as it slides up.
-                    showWidgets = settled,
-                )
-                Spacer(Modifier.height(WidgetsGap))
-                // Above what changes as the sheet opens fully, so it's there part way open too.
-                if (onSetAsDefault != null) {
-                    Box(
-                        // As far from the preferences, which have some space above them, as from the widgets.
-                        Modifier.fillMaxWidth().padding(start = SheetMargin, end = SheetMargin, bottom = WidgetsGap - OptionGap),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        PillButton(stringResource(R.string.set_as_default), accented = true, onClick = onSetAsDefault)
-                    }
-                }
-                // Part way open, a single pill with a chevron stands in for the preferences: tapping it, or
-                // dragging the sheet up, opens the sheet fully and shows them. They're laid out all the
-                // same (unseen), so the sheet knows how tall it is when fully open.
-                val optionsShown by animateFloatAsState(if (expanded) 1f else 0f, label = "options")
-                Box {
-                    Column(
-                        Modifier
-                            .padding(start = SheetMargin, end = SheetMargin, bottom = SheetBottomGap)
-                            .graphicsLayer { alpha = optionsShown }
-                            // Out of reach while that pill stands in for them.
-                            .then(if (expanded) Modifier else Modifier.clearAndSetSemantics {}),
-                    ) {
-                        // App list style: one round button per style, side by side and centered, each
-                        // showing its layout, then a single button that goes through the icon shapes.
-                        // The pills below are as far from them as they are apart.
-                        Row(
-                            Modifier.fillMaxWidth().padding(vertical = OptionGap),
-                            horizontalArrangement = Arrangement.spacedBy(OptionGap, Alignment.CenterHorizontally),
-                        ) {
-                            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(OptionGap)) {
-                                AppListStyle.entries.forEach { style ->
-                                    StyleButton(
-                                        icon = style.icon,
-                                        label = stringResource(style.label),
-                                        selected = style == appListStyle,
-                                        onClick = { onAppListStyleChange(style) },
+                // Two pages, side by side: the widgets, then the preferences. As tall as each other, so
+                // the sheet doesn't change height between them.
+                val pages = rememberPagerState(initialPage = if (startWithOptions) OptionsPage else WidgetsPage) { PageCount }
+                Box(Modifier.height(sheetPageHeight())) {
+                    HorizontalPager(pages, Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) { page ->
+                        when (page) {
+                            WidgetsPage -> WidgetShelf(
+                                host = widgetHost,
+                                onPick = { info -> closeThen { onPickWidget(info) } },
+                                drag = widgetDrag,
+                                contentPadding = PaddingValues(
+                                    start = WidgetShelfGap,
+                                    end = WidgetShelfGap,
+                                    top = WidgetShelfGap,
+                                    bottom = PageDotsRoom,
+                                ),
+                                // Building previews takes long enough to make the sheet stutter as it slides up.
+                                showWidgets = settled,
+                                modifier = Modifier.fillMaxSize().fadingBottom(PageDotsRoom),
+                            )
+                            else -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                                // Everything a little bigger than it would be in less room.
+                                val density = LocalDensity.current
+                                EvenlySpaced(constraints.maxHeight, Modifier.verticalScroll(rememberScrollState())) {
+                                  Column {
+                                    // Wallpapers first, in rows that scroll sideways to the sheet's edges. Each
+                                    // is only shown until "Set wallpaper": the one before can't always be put
+                                    // back, as an app can't read a photo of the user's own.
+                                    val shownWallpaper = previewWallpaper ?: currentWallpaper
+                                    val pick = { wallpaper: Wallpaper -> onPreviewWallpaper(wallpaper.takeUnless { it == currentWallpaper }) }
+                                    WallpaperColors(shownWallpaper, onPick = pick)
+                                    WallpaperPictures(
+                                        shownWallpaper,
+                                        onPick = pick,
+                                        onMore = {
+                                            onPreviewWallpaper(null)
+                                            onMoreWallpapers()
+                                        },
                                     )
+                                  }
+                                    // While a wallpaper is tried out, the choices for it take the preferences' place.
+                                    val setButtons by animateFloatAsState(if (previewWallpaper != null) 1f else 0f, label = "setWallpaper")
+                                    Box(contentAlignment = Alignment.Center) {
+                                        // The pills' text as large as the panels' (About, Lock), which aren't scaled.
+                                        val panelText = MaterialTheme.typography.bodyLarge
+                                        CompositionLocalProvider(
+                                            LocalDensity provides Density(density.density * OptionsScale, density.fontScale),
+                                            LocalPillText provides panelText.copy(
+                                                fontSize = panelText.fontSize / OptionsScale,
+                                                lineHeight = panelText.lineHeight / OptionsScale,
+                                            ),
+                                        ) {
+                                            Column(
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = SheetMargin)
+                                                    .graphicsLayer { alpha = 1f - setButtons }
+                                                    // Still there, so nothing moves, but out of reach.
+                                                    .then(if (previewWallpaper != null) Modifier.clearAndSetSemantics {}.pointerInput(Unit) {} else Modifier),
+                                            ) {
+                                                // App list style: one round button per style, side by side and centered, each
+                                                // showing its layout, then a single button that goes through the icon shapes.
+                                                // The pills below are as far from them as they are apart.
+                                                Row(
+                                                    Modifier.fillMaxWidth().padding(vertical = OptionGap),
+                                                    horizontalArrangement = Arrangement.spacedBy(OptionGap, Alignment.CenterHorizontally),
+                                                ) {
+                                                    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(OptionGap)) {
+                                                        AppListStyle.entries.forEach { style ->
+                                                            StyleButton(
+                                                                icon = style.icon,
+                                                                label = stringResource(style.label),
+                                                                selected = style == appListStyle,
+                                                                onClick = { onAppListStyleChange(style) },
+                                                            )
+                                                        }
+                                                    }
+                                                    IconShapeButton(iconShape, onClick = { onIconShapeChange(iconShape.next) })
+                                                }
+                                                // The rest as symbols, side by side. Locking asks first; unlocking doesn't.
+                                                Row(
+                                                    Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
+                                                ) {
+                                                    // If Sonet has no access to notifications, turning it on explains why it's
+                                                    // needed, then opens Android's settings; it shows as on once it has access.
+                                                    SymbolPill(
+                                                        label = stringResource(R.string.notification_dots),
+                                                        onClick = { onNotificationDotsChange(!notificationDots) },
+                                                        on = notificationDots,
+                                                        toggle = true,
+                                                    ) { color ->
+                                                        // Struck through when off, the stroke drawn across as it turns off.
+                                                        val off by animateFloatAsState(
+                                                            if (notificationDots) 0f else 1f,
+                                                            tween(BellStrokeMillis, easing = FastOutSlowInEasing),
+                                                            label = "bell",
+                                                        )
+                                                        Bell(off, color, size = 22.dp)
+                                                    }
+                                                    SymbolPill(
+                                                        label = stringResource(if (locked) R.string.unlock else R.string.lock),
+                                                        onClick = { if (locked) onLockedChange(false) else open(PreferencesPanel.Lock) },
+                                                        on = locked,
+                                                    ) { color ->
+                                                        // Open when unlocked, and it springs open when unlocking.
+                                                        val open by animateFloatAsState(
+                                                            if (locked) 0f else 1f,
+                                                            spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow),
+                                                            label = "padlock",
+                                                        )
+                                                        Padlock(open, color, size = 22.dp)
+                                                    }
+                                                    SymbolPill(stringResource(R.string.about), onClick = { open(PreferencesPanel.About) }) { color ->
+                                                        PillIcon(R.drawable.ic_info, color)
+                                                    }
+                                                    MorePill(
+                                                        label = stringResource(R.string.more_settings),
+                                                        onClick = { open(PreferencesPopover.More) },
+                                                        modifier = Modifier.opens(PreferencesPopover.More),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        // As big as "Lock down", and as wide as each other: as the longer one needs.
+                                        if (previewWallpaper != null || setButtons > 0f) {
+                                            Column(
+                                                Modifier.width(IntrinsicSize.Max).graphicsLayer {
+                                                    alpha = setButtons
+                                                    scaleX = wallpaperChoices.value
+                                                    scaleY = scaleX
+                                                },
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(OptionGap * OptionsScale),
+                                            ) {
+                                                BigButton(stringResource(R.string.set_wallpaper), Modifier.fillMaxWidth()) {
+                                                    previewWallpaper?.let(onSetWallpaper)
+                                                }
+                                                BigButton(stringResource(R.string.cancel), Modifier.fillMaxWidth(), accented = false) {
+                                                    onPreviewWallpaper(null)
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
-                            IconShapeButton(iconShape, onClick = { onIconShapeChange(iconShape.next) })
-                        }
-                        // On/off settings and shortcuts side by side and centered, wrapping onto more lines
-                        // if they don't fit.
-                        FlowRow(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
-                            verticalArrangement = Arrangement.spacedBy(OptionGap),
-                        ) {
-                            // On (the default) shows the status bar; saved the other way round, as "hide".
-                            PillToggle(
-                                label = stringResource(R.string.status_bar),
-                                checked = !hideStatusBar,
-                                onCheckedChange = { onHideStatusBarChange(!it) },
-                            )
-                            // If Sonet has no access to notifications, turning it on explains why it's
-                            // needed, then opens Android's settings; it shows as on once it has access.
-                            PillToggle(
-                                label = stringResource(R.string.notification_dots),
-                                checked = notificationDots,
-                                onCheckedChange = onNotificationDotsChange,
-                            )
-                            // Always there, so the pills don't move about when the style changes. Off with
-                            // a style without icons (the setting is kept for when icons come back), and
-                            // turning it on then switches to "Left with icons" too.
-                            PillToggle(
-                                label = stringResource(R.string.colored_icons),
-                                checked = coloredIcons && appListStyle.showsIcons,
-                                onCheckedChange = { on ->
-                                    if (on && !appListStyle.showsIcons) onAppListStyleChange(AppListStyle.LeftWithIcons)
-                                    onColoredIconsChange(on)
-                                },
-                            )
-                            // Opens a popover: a pill like the settings, but never "on".
-                            Box(Modifier.opens(PreferencesPopover.Wallpaper)) {
-                                PillButton(stringResource(R.string.change_wallpaper), onClick = { open(PreferencesPopover.Wallpaper) })
-                            }
-                        }
-                        // The ones with icons, on a line of their own. Locking asks first; unlocking doesn't.
-                        Row(
-                            Modifier.fillMaxWidth().padding(top = OptionGap),
-                            horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
-                        ) {
-                            SymbolPill(
-                                label = stringResource(if (locked) R.string.unlock else R.string.lock),
-                                onClick = { if (locked) onLockedChange(false) else open(PreferencesPanel.Lock) },
-                                on = locked,
-                            ) { color ->
-                                // Open when unlocked, and it springs open when unlocking.
-                                val open by animateFloatAsState(
-                                    if (locked) 0f else 1f,
-                                    spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow),
-                                    label = "padlock",
-                                )
-                                Padlock(open, color, size = 22.dp)
-                            }
-                            SymbolPill(stringResource(R.string.about), onClick = { open(PreferencesPanel.About) }) { color ->
-                                PillIcon(R.drawable.ic_info, color)
-                            }
-                            MorePill(
-                                label = stringResource(R.string.more_settings),
-                                onClick = { open(PreferencesPopover.More) },
-                                modifier = Modifier.opens(PreferencesPopover.More),
-                            )
                         }
                     }
-                    if (optionsShown < 1f) {
-                        // Above the options, so they can't be touched while unseen.
-                        Box(Modifier.matchParentSize().pointerInput(Unit) {})
-                        ExpandPill(
-                            onClick = ::expand,
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .padding(top = OptionGap)
-                                // The sheet first opens to just below this.
-                                .peekUpTo(space = SheetBottomGap)
-                                .graphicsLayer { alpha = 1f - optionsShown },
-                        )
-                    }
+                    PageDots(pages, Modifier.align(Alignment.BottomCenter).padding(bottom = PageDotsGap))
                 }
             }
             if (openPopover != null || popover > 0f) {
@@ -852,7 +904,6 @@ fun LauncherPreferencesSheet(
                     PillPopover(
                         name = stringResource(
                             when (shown) {
-                                PreferencesPopover.Wallpaper -> R.string.change_wallpaper
                                 PreferencesPopover.More -> R.string.more_settings
                             }
                         ),
@@ -864,15 +915,6 @@ fun LauncherPreferencesSheet(
                         modifier = Modifier.matchParentSize(),
                     ) {
                         when (shown) {
-                            // Stays open, so several can be tried on the home screen above it.
-                            PreferencesPopover.Wallpaper -> {
-                                WallpaperColors(currentWallpaper, onPick = onPickWallpaper)
-                                WallpaperPictures(currentWallpaper, onPick = onPickWallpaper)
-                                MenuButton(stringResource(R.string.more_wallpapers), centered = true) {
-                                    openPopover = null
-                                    onMoreWallpapers()
-                                }
-                            }
                             PreferencesPopover.More -> {
                                 MenuToggle(
                                     label = stringResource(R.string.high_contrast_text),
@@ -888,6 +930,12 @@ fun LauncherPreferencesSheet(
                                     label = stringResource(R.string.swipe_down),
                                     checked = swipeDown,
                                     onCheckedChange = onSwipeDownChange,
+                                )
+                                // On (the default) shows the status bar; saved the other way round, as "hide".
+                                MenuToggle(
+                                    label = stringResource(R.string.status_bar),
+                                    checked = !hideStatusBar,
+                                    onCheckedChange = { onHideStatusBarChange(!it) },
                                 )
                                 // Below the settings, what opens elsewhere.
                                 Spacer(Modifier.height(MenuGroupGap))
@@ -931,10 +979,65 @@ fun LauncherPreferencesSheet(
 }
 
 /** What can open over the launcher preferences, from a pill. */
-private enum class PreferencesPopover { Wallpaper, More }
+private enum class PreferencesPopover { More }
 
 /** What can take the place of the launcher preferences in their sheet. */
 private enum class PreferencesPanel { About, Lock }
+
+/** The sheet's pages, from left to right. */
+private const val WidgetsPage = 0
+private const val OptionsPage = 1
+private const val PageCount = 2
+
+/** How tall the sheet's pages are: half the screen, so there's room for both the list above it and them. */
+@Composable
+private fun sheetPageHeight(): Dp = LocalWindowInfo.current.containerDpSize.height * SheetPageShare
+
+private const val SheetPageShare = 0.5f
+
+/** How much bigger the options are on their own page than they'd be in less room. */
+private const val OptionsScale = 1.15f
+
+/** Room at the bottom of each page for [PageDots]. */
+private val PageDotsRoom = 40.dp
+private val PageDotsGap = 12.dp
+
+/**
+ * A dot for each of the [pages], the one shown in the accent color. Not for screen readers, which
+ * read out where they are as they swipe.
+ */
+@Composable
+private fun PageDots(pages: PagerState, modifier: Modifier = Modifier) {
+    val on = MaterialTheme.colorScheme.primary
+    val off = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+    Row(modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(PageDotSize)) {
+        repeat(pages.pageCount) { page ->
+            Box(
+                Modifier
+                    .size(PageDotSize)
+                    .drawBehind {
+                        // Between the two colors as the pages slide.
+                        val shown = (1f - abs(pages.currentPage + pages.currentPageOffsetFraction - page)).coerceIn(0f, 1f)
+                        drawCircle(lerp(off, on, shown))
+                    },
+            )
+        }
+    }
+}
+
+private val PageDotSize = 8.dp
+
+/** Fades out what's in the bottom [height] of this, where it scrolls out of sight behind [PageDots]. */
+private fun Modifier.fadingBottom(height: Dp): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val fade = height.toPx()
+        drawRect(
+            Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - fade, endY = size.height),
+            blendMode = BlendMode.DstIn,
+        )
+    }
 
 private const val PanelFadeMillis = 300
 private const val PopoverFadeMillis = 150
@@ -944,18 +1047,47 @@ private const val BackFade = 0.4f
 /** How much of the preferences fades away behind a popover. */
 private const val PopoverDimming = 0.6f
 private val SheetMargin = 24.dp
-private val SheetBottomGap = 24.dp
 internal val SheetCornerRadius = 44.dp
-// Between the widgets and the preferences.
-private val WidgetsGap = 24.dp
 /** Space between the sheet's option buttons and pills, side by side and from row to row. */
 private val OptionGap = 8.dp
 /** Space between pills side by side: a little tighter, as they're smaller. */
 private val PillGap = 6.dp
+/**
+ * The wallpapers and then the preferences (its two children), with as much room above, between and
+ * below them (up to the page dots) as there is: at least [EvenGapMin] each, scrolling if need be,
+ * in a page [pageHeight] tall. The rings and rows have some room of their own, taken off each.
+ */
+@Composable
+private fun EvenlySpaced(pageHeight: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier.fillMaxWidth()) { measurables, constraints ->
+        val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        val (wallpapers, options) = measurables.map { it.measure(loose) }
+        // Room already inside: above the colors (for the ring), and under the pictures and above
+        // the round buttons (which are scaled up, and a little smaller than their room). And at the
+        // bottom, the dots and the room under them.
+        val top = 4.dp.roundToPx()
+        val between = (8.dp + (OptionGap + 2.dp) * OptionsScale).roundToPx()
+        val dots = (PageDotsGap + PageDotSize).roundToPx()
+        val gap = maxOf(EvenGapMin.roundToPx(), (pageHeight - wallpapers.height - options.height + top + between - dots) / 3)
+        val height = maxOf(pageHeight, wallpapers.height + options.height + 3 * gap - top - between + dots)
+        layout(constraints.maxWidth, height) {
+            wallpapers.place(0, gap - top)
+            options.place((constraints.maxWidth - options.width) / 2, gap - top + wallpapers.height + gap - between)
+        }
+    }
+}
+
+private val EvenGapMin = 12.dp
+private val PillHeight = 36.dp
+
+/** How much bigger Set wallpaper and Cancel get when the sheet can't close, and how quickly. */
+private const val ChoicesPulse = 1.12f
+private const val ChoicesPulseMillis = 110
 
 private val AppListStyle.icon: Int
     get() = when (this) {
         AppListStyle.LeftWithIcons -> R.drawable.ic_list_left_with_icons
+        AppListStyle.LeftWithColoredIcons -> R.drawable.ic_list_left_with_colored_icons
         AppListStyle.Left -> R.drawable.ic_list_left
         AppListStyle.Centered -> R.drawable.ic_list_centered
     }
@@ -978,11 +1110,40 @@ private fun StyleButton(icon: Int, label: String, selected: Boolean, onClick: ()
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = content)
+        val pop = rememberPop(selected, StyleIconPop)
+        Icon(
+            painterResource(icon),
+            contentDescription = null,
+            tint = content,
+            modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
+        )
     }
 }
 
+/**
+ * How big something is, normally 1: [pop] times as big for a moment once it's [chosen]. Not when it's
+ * already chosen as it first shows, as when the sheet opens.
+ */
+@Composable
+private fun rememberPop(chosen: Boolean, pop: Float): State<Float> {
+    val scale = remember { Animatable(1f) }
+    var wasChosen by remember { mutableStateOf(chosen) }
+    LaunchedEffect(chosen) {
+        if (chosen && !wasChosen) {
+            scale.animateTo(pop, tween(PopMillis, easing = FastOutSlowInEasing))
+            scale.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium))
+        }
+        wasChosen = chosen
+    }
+    return scale.asState()
+}
+
 private val StyleButtonSize = 52.dp
+
+/** How much bigger the chosen shape in [IconShapeButton], or a [StyleButton]'s icon, gets for a moment, and how quickly. */
+private const val ShapePop = 1.45f
+private const val StyleIconPop = 1.25f
+private const val PopMillis = 110
 
 /**
  * The shape of colored icons and the round buttons: all of them, small, in a square, with the
@@ -1011,7 +1172,13 @@ private fun IconShapeButton(current: IconShape, onClick: () -> Unit) {
                         if (shape == current) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.4f),
                         label = "shapeSample",
                     )
-                    Box(Modifier.size(ShapeSampleSize).background(color, shape.toShape()))
+                    val pop = rememberPop(shape == current, ShapePop)
+                    Box(
+                        Modifier
+                            .size(ShapeSampleSize)
+                            .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+                            .background(color, shape.toShape()),
+                    )
                 }
             }
         }
@@ -1032,22 +1199,12 @@ private val IconShape.label: Int
 private val AppListStyle.label: Int
     get() = when (this) {
         AppListStyle.LeftWithIcons -> R.string.app_list_style_left_with_icons
+        AppListStyle.LeftWithColoredIcons -> R.string.colored_icons
         AppListStyle.Left -> R.string.app_list_style_left
         AppListStyle.Centered -> R.string.app_list_style_centered
     }
 
-/**
- * An on/off setting as a pill with its [label]: in the accent color when on and
- * plain when off, like the [StyleButton]s. Tapping anywhere on it flips it.
- */
-@Composable
-private fun PillToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) = Pill(
-    label = label,
-    on = checked,
-    modifier = Modifier.toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch),
-)
-
-/** Opens something: a plain pill, or in the accent color if it's [accented], for what matters most. */
+/** Does something: a plain pill, or in the accent color if it's [accented], for what matters most. */
 @Composable
 private fun PillButton(label: String, accented: Boolean = false, onClick: () -> Unit) = Pill(
     label = label,
@@ -1061,8 +1218,14 @@ private fun PillButton(label: String, accented: Boolean = false, onClick: () -> 
  */
 @Composable
 private fun Pill(label: String, on: Boolean, modifier: Modifier) = Pill(on = on, modifier = modifier) { color ->
-    Text(label, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
+    Text(label, style = (LocalPillText.current ?: MaterialTheme.typography.labelLarge).copy(fontWeight = ButtonWeight), color = color, maxLines = 1)
 }
+
+/** Buttons' text: a little heavier than other text, but not bold. */
+internal val ButtonWeight = FontWeight.Medium
+
+/** The text of [Pill]s, if not the usual. */
+private val LocalPillText = compositionLocalOf<TextStyle?> { null }
 
 /**
  * A pill with any [content], given the color to draw it in. [modifier] goes inside the pill's
@@ -1079,7 +1242,7 @@ private fun Pill(
     val contentColor by animateColorAsState(if (on) colors.onPrimary else colors.onSurfaceVariant, label = "pillLabel")
     Box(
         modifier = Modifier
-            .heightIn(min = 36.dp)
+            .heightIn(min = PillHeight)
             .clip(CircleShape)
             .background(container)
             .then(modifier)
@@ -1153,15 +1316,16 @@ private const val PopoverStartScale = 0.3f
 private val MenuGroupGap = 14.dp
 
 /**
- * Sonet's own pictures, in a row as wide as [WallpaperColors] above it, which scrolls sideways. The
- * [current] wallpaper has a ring around it, and the row starts scrolled to it.
+ * Sonet's own pictures, in a row across the sheet, which scrolls sideways, and at its end a button
+ * with a plus for Android's own wallpapers ([onMore]). The [current] wallpaper has a ring around it,
+ * and the row starts scrolled to it.
  */
 @Composable
-private fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) -> Unit) {
+private fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) -> Unit, onMore: () -> Unit) {
     val index = WallpaperPicture.entries.indexOf(current as? WallpaperPicture)
     Row(
         Modifier
-            .width(WallpaperRowWidth)
+            .fillMaxWidth()
             .horizontalScroll(rememberScrollState(centeredScroll(index, WallpaperSize.width)))
             .selectableGroup()
             // Room above for the ring, which the scrolling would cut off.
@@ -1169,11 +1333,12 @@ private fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) ->
         horizontalArrangement = Arrangement.spacedBy(WallpaperGap),
     ) {
         WallpaperPicture.entries.forEach { WallpaperButton(it, selected = it == current, onClick = { onPick(it) }) }
+        MoreWallpapersButton(onMore)
     }
 }
 
 /**
- * Plain colors, as circles in a row as wide as [WallpaperPictures] below it, which scrolls sideways.
+ * Plain colors, as circles in a row across the sheet, which scrolls sideways.
  * If one is the [current] wallpaper, it has a ring around it, and the row starts scrolled to it.
  */
 @Composable
@@ -1181,28 +1346,59 @@ private fun WallpaperColors(current: Wallpaper?, onPick: (WallpaperColor) -> Uni
     val index = WallpaperColor.entries.indexOf(current as? WallpaperColor)
     Row(
         Modifier
-            .width(WallpaperRowWidth)
+            .fillMaxWidth()
             .horizontalScroll(rememberScrollState(centeredScroll(index, WallpaperColorSize)))
             .selectableGroup()
             .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(WallpaperGap),
     ) {
+        // Each outline is its own color, lighter on a dark sheet and darker on a light one, so it
+        // stands out from the sheet without a color of its own.
+        val towards = if (isSystemInDarkTheme()) Color.White else Color.Black
         WallpaperColor.entries.forEach { wallpaper ->
             val label = stringResource(wallpaper.label)
+            val fill = Color(wallpaper.color)
             Box(
                 Modifier
                     .size(WallpaperColorSize)
                     .currentRing(wallpaper == current, cornerRadius = WallpaperColorSize / 2)
                     .clip(CircleShape)
-                    .background(Color(wallpaper.color))
-                    // Some are close to the popover's own color.
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                    .background(fill)
+                    // Some are close to the sheet's own color.
+                    .border(1.dp, lerp(fill, towards, ColorOutlineShift), CircleShape)
                     .selectable(selected = wallpaper == current, role = Role.RadioButton) { onPick(wallpaper) }
                     .semantics { contentDescription = label },
             )
         }
     }
 }
+
+/** For Android's own wallpapers: as big as a picture, with a plus in the middle. */
+@Composable
+private fun MoreWallpapersButton(onClick: () -> Unit) {
+    val label = stringResource(R.string.more_wallpapers)
+    val plus = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        Modifier
+            .size(WallpaperSize)
+            .clip(RoundedCornerShape(WallpaperCornerRadius))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }
+            .drawBehind {
+                val arm = PlusSize.toPx() / 2
+                val stroke = PlusStroke.toPx()
+                drawLine(plus, center.copy(x = center.x - arm), center.copy(x = center.x + arm), stroke, StrokeCap.Round)
+                drawLine(plus, center.copy(y = center.y - arm), center.copy(y = center.y + arm), stroke, StrokeCap.Round)
+            },
+    )
+}
+
+private val PlusSize = 22.dp
+
+/** How far each color's outline is from it, towards white or black. */
+private const val ColorOutlineShift = 0.25f
+private val PlusStroke = 2.dp
 
 @Composable
 private fun WallpaperButton(wallpaper: WallpaperPicture, selected: Boolean, onClick: () -> Unit) {
@@ -1262,10 +1458,8 @@ private val WallpaperCornerRadius = 10.dp
 /** As tall for its width as the pictures are. */
 private val WallpaperSize = DpSize(72.dp, 90.dp)
 private val WallpaperGap = 8.dp
-private val WallpaperMargin = 16.dp
+private val WallpaperMargin = 28.dp
 private val WallpaperColorSize = 32.dp
-/** Both rows of wallpapers, and so the popover: room for three and a half pictures. */
-private val WallpaperRowWidth = 296.dp
 
 /**
  * Where a row of wallpapers [width] wide each starts scrolled to, so that the one at [index] is in
@@ -1275,7 +1469,8 @@ private val WallpaperRowWidth = 296.dp
 private fun centeredScroll(index: Int, width: Dp): Int = with(LocalDensity.current) {
     if (index < 0) return 0
     val center = WallpaperMargin + (width + WallpaperGap) * index + width / 2
-    (center - WallpaperRowWidth / 2).roundToPx().coerceAtLeast(0)
+    // The rows are as wide as the sheet, and so the screen.
+    (center.toPx() - LocalWindowInfo.current.containerSize.width / 2f).roundToInt().coerceAtLeast(0)
 }
 
 private val WallpaperPicture.label: Int
@@ -1362,12 +1557,8 @@ private fun MorePill(label: String, onClick: () -> Unit, modifier: Modifier = Mo
 private fun PillIcon(icon: Int, color: Color) =
     Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
 
-/** A pill with a chevron pointing up, which opens the sheet fully. */
-@Composable
-private fun ExpandPill(onClick: () -> Unit, modifier: Modifier = Modifier) =
-    SymbolPill(stringResource(R.string.more_options), onClick, modifier) { color ->
-        Icon(painterResource(R.drawable.ic_chevron_up), contentDescription = null, tint = color)
-    }
+/** How long the stroke across the bell takes to be drawn, or to go. */
+private const val BellStrokeMillis = 200
 
 /** A pill with a symbol instead of text, in the accent color when [on]; [label] is for screen readers. */
 @Composable
@@ -1376,13 +1567,18 @@ private fun SymbolPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     on: Boolean = false,
+    // An on/off setting, read out as a switch, rather than a button.
+    toggle: Boolean = false,
     symbol: @Composable (Color) -> Unit,
 ) {
     Box(modifier) {
         Pill(
             on = on,
             modifier = Modifier
-                .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+                .then(
+                    if (toggle) Modifier.toggleable(value = on, role = Role.Switch, onValueChange = { onClick() })
+                    else Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+                )
                 .semantics { contentDescription = label },
         ) { color ->
             Box(Modifier.width(PillSymbolWidth), contentAlignment = Alignment.Center) { symbol(color) }

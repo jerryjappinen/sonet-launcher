@@ -36,8 +36,9 @@
     <string name="notification_access_reason">Jotta näet pistemerkit, anna Sonet Launcherille ilmoitusten käyttöoikeus. Ilmoitusten sisältö ei koskaan poistu laitteeltasi.</string>
     <string name="notification_access_continue">Jatka</string>
     <string name="notification_access_not_now">Ei nyt</string>
-    <string name="change_wallpaper">Taustakuva</string>
     <string name="more_wallpapers">Lisää taustakuvia</string>
+    <string name="set_wallpaper">Aseta taustakuva</string>
+    <string name="cancel">Peruuta</string>
     <string name="could_not_set_wallpaper">Taustakuvan asettaminen epäonnistui</string>
     <string name="wallpaper_blue">Sininen</string>
     <string name="wallpaper_teal">Sinivihreä</string>
@@ -69,7 +70,6 @@
     <string name="privacy_policy">Tietosuojakäytäntö</string>
     <string name="licenses">Avoimen lähdekoodin lisenssit</string>
     <string name="licenses_intro">Sonet Launcher käyttää näitä kirjastoja alla olevan Apache License 2.0 -lisenssin mukaisesti:</string>
-    <string name="more_options">Lisää vaihtoehtoja</string>
     <string name="more_settings">Lisää asetuksia</string>
     <string name="set_as_default">Aseta aloitusnäytöksi</string>
     <string name="lock">Lukitse</string>
