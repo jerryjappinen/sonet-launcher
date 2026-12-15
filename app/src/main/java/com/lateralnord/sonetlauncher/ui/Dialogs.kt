@@ -1,5 +1,6 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.StrokeCap
@@ -445,13 +446,17 @@ private const val LockNudgeMillis = 80
 /** From when it's shut until the sheet starts to close: long enough to see it pressed down. */
 private const val LockedPauseMillis = 260L
 
-/** The one choice that matters most: a big button, with text as large as the choices in dialogs. */
+/**
+ * A big button, with text as large as the choices in dialogs: in the accent color for the one
+ * choice that matters most, or plain, as the pills, if not [accented].
+ */
 @Composable
-private fun BigButton(label: String, onClick: () -> Unit) {
+private fun BigButton(label: String, modifier: Modifier = Modifier, accented: Boolean = true, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Box(
-        Modifier
+        modifier
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary)
+            .background(if (accented) colors.primary else colors.surfaceContainerHighest)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 52.dp)
             .padding(horizontal = 32.dp),
@@ -460,7 +465,8 @@ private fun BigButton(label: String, onClick: () -> Unit) {
         Text(
             label,
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = DialogOptionSize, lineHeight = 26.sp, fontWeight = ButtonWeight),
-            color = MaterialTheme.colorScheme.onPrimary,
+            color = if (accented) colors.onPrimary else colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -689,8 +695,19 @@ fun LauncherPreferencesSheet(
     var openPopover by rememberSaveable { mutableStateOf<PreferencesPopover?>(null) }
     val popover by animateFloatAsState(if (openPopover != null) 1f else 0f, tween(PopoverFadeMillis), label = "popover")
     val popoverGrowth = animateFloatAsState(if (openPopover != null) 1f else 0f, if (openPopover != null) Motion.Grow else Motion.Small, label = "popoverGrowth")
+    // While a wallpaper is tried out, the sheet stays open: trying to close it shows the two
+    // choices for it instead, a little bigger for a moment.
+    val wallpaperChoices = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
     PeekingSheet(
         onDismiss = onDismiss,
+        held = previewWallpaper != null,
+        onHeld = {
+            scope.launch {
+                wallpaperChoices.animateTo(ChoicesPulse, tween(ChoicesPulseMillis, easing = FastOutSlowInEasing))
+                wallpaperChoices.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium))
+            }
+        },
         // Never part way: the pages are as tall as each other.
         startExpanded = true,
         away = away,
@@ -850,18 +867,22 @@ fun LauncherPreferencesSheet(
                                                 }
                                             }
                                         }
-                                        // "Set wallpaper" as big as "Lock down", and "Cancel" as the pills it stands in for.
+                                        // As big as "Lock down", and as wide as each other: as the longer one needs.
                                         if (previewWallpaper != null || setButtons > 0f) {
                                             Column(
-                                                Modifier.graphicsLayer { alpha = setButtons },
+                                                Modifier.width(IntrinsicSize.Max).graphicsLayer {
+                                                    alpha = setButtons
+                                                    scaleX = wallpaperChoices.value
+                                                    scaleY = scaleX
+                                                },
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                                 verticalArrangement = Arrangement.spacedBy(OptionGap * OptionsScale),
                                             ) {
-                                                BigButton(stringResource(R.string.set_wallpaper)) { previewWallpaper?.let(onSetWallpaper) }
-                                                CompositionLocalProvider(
-                                                    LocalDensity provides Density(density.density * OptionsScale, density.fontScale),
-                                                ) {
-                                                    PillButton(stringResource(R.string.cancel)) { onPreviewWallpaper(null) }
+                                                BigButton(stringResource(R.string.set_wallpaper), Modifier.fillMaxWidth()) {
+                                                    previewWallpaper?.let(onSetWallpaper)
+                                                }
+                                                BigButton(stringResource(R.string.cancel), Modifier.fillMaxWidth(), accented = false) {
+                                                    onPreviewWallpaper(null)
                                                 }
                                             }
                                         }
@@ -1030,6 +1051,10 @@ private val OptionGap = 8.dp
 private val PillGap = 6.dp
 /** Between the wallpapers and the preferences under them. */
 private val WallpapersGap = 16.dp
+
+/** How much bigger Set wallpaper and Cancel get when the sheet can't close, and how quickly. */
+private const val ChoicesPulse = 1.12f
+private const val ChoicesPulseMillis = 110
 
 private val AppListStyle.icon: Int
     get() = when (this) {
