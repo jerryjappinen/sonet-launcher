@@ -78,7 +78,6 @@ import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -825,26 +824,27 @@ fun LauncherPreferencesSheet(
                                                     }
                                                     IconShapeButton(iconShape, onClick = { onIconShapeChange(iconShape.next) })
                                                 }
-                                                // On/off settings and shortcuts side by side and centered, wrapping onto more lines
-                                                // if they don't fit.
-                                                FlowRow(
+                                                // The rest as symbols, side by side. Locking asks first; unlocking doesn't.
+                                                Row(
                                                     Modifier.fillMaxWidth(),
                                                     horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
-                                                    verticalArrangement = Arrangement.spacedBy(OptionGap),
                                                 ) {
                                                     // If Sonet has no access to notifications, turning it on explains why it's
                                                     // needed, then opens Android's settings; it shows as on once it has access.
-                                                    PillToggle(
+                                                    SymbolPill(
                                                         label = stringResource(R.string.notification_dots),
-                                                        checked = notificationDots,
-                                                        onCheckedChange = onNotificationDotsChange,
-                                                    )
-                                                }
-                                                // The ones with icons, on a line of their own. Locking asks first; unlocking doesn't.
-                                                Row(
-                                                    Modifier.fillMaxWidth().padding(top = OptionGap),
-                                                    horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
-                                                ) {
+                                                        onClick = { onNotificationDotsChange(!notificationDots) },
+                                                        on = notificationDots,
+                                                        toggle = true,
+                                                    ) { color ->
+                                                        // Struck through when off, the stroke drawn across as it turns off.
+                                                        val off by animateFloatAsState(
+                                                            if (notificationDots) 0f else 1f,
+                                                            tween(BellStrokeMillis, easing = FastOutSlowInEasing),
+                                                            label = "bell",
+                                                        )
+                                                        Bell(off, color, size = 22.dp)
+                                                    }
                                                     SymbolPill(
                                                         label = stringResource(if (locked) R.string.unlock else R.string.lock),
                                                         onClick = { if (locked) onLockedChange(false) else open(PreferencesPanel.Lock) },
@@ -1167,17 +1167,6 @@ private val AppListStyle.label: Int
         AppListStyle.Left -> R.string.app_list_style_left
         AppListStyle.Centered -> R.string.app_list_style_centered
     }
-
-/**
- * An on/off setting as a pill with its [label]: in the accent color when on and
- * plain when off, like the [StyleButton]s. Tapping anywhere on it flips it.
- */
-@Composable
-private fun PillToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) = Pill(
-    label = label,
-    on = checked,
-    modifier = Modifier.toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch),
-)
 
 /** Does something: a plain pill, or in the accent color if it's [accented], for what matters most. */
 @Composable
@@ -1532,6 +1521,9 @@ private fun MorePill(label: String, onClick: () -> Unit, modifier: Modifier = Mo
 private fun PillIcon(icon: Int, color: Color) =
     Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
 
+/** How long the stroke across the bell takes to be drawn, or to go. */
+private const val BellStrokeMillis = 200
+
 /** A pill with a symbol instead of text, in the accent color when [on]; [label] is for screen readers. */
 @Composable
 private fun SymbolPill(
@@ -1539,13 +1531,18 @@ private fun SymbolPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     on: Boolean = false,
+    // An on/off setting, read out as a switch, rather than a button.
+    toggle: Boolean = false,
     symbol: @Composable (Color) -> Unit,
 ) {
     Box(modifier) {
         Pill(
             on = on,
             modifier = Modifier
-                .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+                .then(
+                    if (toggle) Modifier.toggleable(value = on, role = Role.Switch, onValueChange = { onClick() })
+                    else Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+                )
                 .semantics { contentDescription = label },
         ) { color ->
             Box(Modifier.width(PillSymbolWidth), contentAlignment = Alignment.Center) { symbol(color) }
