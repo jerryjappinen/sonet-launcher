@@ -411,12 +411,15 @@ fun LauncherScreen(
     }
     val wallpaperPreview = rememberWallpaperPreview(previewWallpaper ?: settingWallpaper)
     val contrast = rememberWallpaperContrast(previewDarkText = wallpaperPreview?.darkText)
+    // The accent colors stay the old wallpaper's until a new one is set, so while one is only shown,
+    // the home screen is as with "High contrast" (the setting itself stays as it is).
+    val highContrast = highContrastText || wallpaperPreview != null
     // With "Shadow" on, a soft shadow (no offset, just blur) behind the list's titles.
     val wallpaperStyle = contrast.rowStyle(
-        highContrast = highContrastText,
+        highContrast = highContrast,
         textShadow = if (strongOverlay) Shadow(contrast.textShadow, blurRadius = with(density) { TextShadowBlur.toPx() }) else null,
     )
-    val buttonColors = roundButtonColors(contrast, highContrast = highContrastText)
+    val buttonColors = roundButtonColors(contrast, highContrast = highContrast)
     val drag = remember { DragState(moveThresholdPx = with(density) { 16.dp.toPx() }) }
     val currentSections by rememberUpdatedState(sections)
     val currentOnAddWidget by rememberUpdatedState(onAddWidget)

@@ -1,5 +1,8 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.ui.layout.Layout
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.compositionLocalOf
@@ -763,13 +766,11 @@ fun LauncherPreferencesSheet(
                                 showWidgets = settled,
                                 modifier = Modifier.fillMaxSize().fadingBottom(PageDotsRoom),
                             )
-                            else -> Box(
-                                Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-                                contentAlignment = Alignment.Center,
-                            ) {
+                            else -> BoxWithConstraints(Modifier.fillMaxSize()) {
                                 // Everything a little bigger than it would be in less room.
                                 val density = LocalDensity.current
-                                Column(Modifier.fillMaxWidth().padding(top = OptionGap, bottom = PageDotsRoom)) {
+                                EvenlySpaced(constraints.maxHeight, Modifier.verticalScroll(rememberScrollState())) {
+                                  Column {
                                     // Wallpapers first, in rows that scroll sideways to the sheet's edges. Each
                                     // is only shown until "Set wallpaper": the one before can't always be put
                                     // back, as an app can't read a photo of the user's own.
@@ -784,9 +785,10 @@ fun LauncherPreferencesSheet(
                                             onMoreWallpapers()
                                         },
                                     )
+                                  }
                                     // While a wallpaper is tried out, the choices for it take the preferences' place.
                                     val setButtons by animateFloatAsState(if (previewWallpaper != null) 1f else 0f, label = "setWallpaper")
-                                    Box(Modifier.padding(top = WallpapersGap), contentAlignment = Alignment.Center) {
+                                    Box(contentAlignment = Alignment.Center) {
                                         // The pills' text as large as the panels' (About, Lock), which aren't scaled.
                                         val panelText = MaterialTheme.typography.bodyLarge
                                         CompositionLocalProvider(
@@ -1049,8 +1051,33 @@ internal val SheetCornerRadius = 44.dp
 private val OptionGap = 8.dp
 /** Space between pills side by side: a little tighter, as they're smaller. */
 private val PillGap = 6.dp
-/** Between the wallpapers and the preferences under them. */
-private val WallpapersGap = 16.dp
+/**
+ * The wallpapers and then the preferences (its two children), with as much room above, between and
+ * below them (up to the page dots) as there is: at least [EvenGapMin] each, scrolling if need be,
+ * in a page [pageHeight] tall. The rings and rows have some room of their own, taken off each.
+ */
+@Composable
+private fun EvenlySpaced(pageHeight: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier.fillMaxWidth()) { measurables, constraints ->
+        val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        val (wallpapers, options) = measurables.map { it.measure(loose) }
+        // Room already inside: above the colors (for the ring), and under the pictures and above
+        // the round buttons (which are scaled up, and a little smaller than their room). And at the
+        // bottom, the dots and the room under them.
+        val top = 4.dp.roundToPx()
+        val between = (8.dp + (OptionGap + 2.dp) * OptionsScale).roundToPx()
+        val dots = (PageDotsGap + PageDotSize).roundToPx()
+        val gap = maxOf(EvenGapMin.roundToPx(), (pageHeight - wallpapers.height - options.height + top + between - dots) / 3)
+        val height = maxOf(pageHeight, wallpapers.height + options.height + 3 * gap - top - between + dots)
+        layout(constraints.maxWidth, height) {
+            wallpapers.place(0, gap - top)
+            options.place((constraints.maxWidth - options.width) / 2, gap - top + wallpapers.height + gap - between)
+        }
+    }
+}
+
+private val EvenGapMin = 12.dp
+private val PillHeight = 36.dp
 
 /** How much bigger Set wallpaper and Cancel get when the sheet can't close, and how quickly. */
 private const val ChoicesPulse = 1.12f
@@ -1190,7 +1217,7 @@ private fun Pill(
     val contentColor by animateColorAsState(if (on) colors.onPrimary else colors.onSurfaceVariant, label = "pillLabel")
     Box(
         modifier = Modifier
-            .heightIn(min = 36.dp)
+            .heightIn(min = PillHeight)
             .clip(CircleShape)
             .background(container)
             .then(modifier)
@@ -1300,16 +1327,20 @@ private fun WallpaperColors(current: Wallpaper?, onPick: (WallpaperColor) -> Uni
             .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(WallpaperGap),
     ) {
+        // Each outline is its own color, lighter on a dark sheet and darker on a light one, so it
+        // stands out from the sheet without a color of its own.
+        val towards = if (isSystemInDarkTheme()) Color.White else Color.Black
         WallpaperColor.entries.forEach { wallpaper ->
             val label = stringResource(wallpaper.label)
+            val fill = Color(wallpaper.color)
             Box(
                 Modifier
                     .size(WallpaperColorSize)
                     .currentRing(wallpaper == current, cornerRadius = WallpaperColorSize / 2)
                     .clip(CircleShape)
-                    .background(Color(wallpaper.color))
-                    // Some are close to the popover's own color.
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                    .background(fill)
+                    // Some are close to the sheet's own color.
+                    .border(1.dp, lerp(fill, towards, ColorOutlineShift), CircleShape)
                     .selectable(selected = wallpaper == current, role = Role.RadioButton) { onPick(wallpaper) }
                     .semantics { contentDescription = label },
             )
@@ -1339,6 +1370,9 @@ private fun MoreWallpapersButton(onClick: () -> Unit) {
 }
 
 private val PlusSize = 22.dp
+
+/** How far each color's outline is from it, towards white or black. */
+private const val ColorOutlineShift = 0.25f
 private val PlusStroke = 2.dp
 
 @Composable
