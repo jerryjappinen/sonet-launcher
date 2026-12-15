@@ -76,8 +76,8 @@
     <string name="unlock">Buka kunci</string>
     <string name="locked">Layar utama dikunci</string>
     <string name="unlocked">Kunci layar utama dibuka</string>
-    <string name="lock_title">Cegah salah sentuh</string>
-    <string name="lock_text">Aplikasi dan widget tidak dapat dipindahkan atau diubah ukurannya. Untuk membuka kunci, sentuh lama wallpaper selama 5 detik.</string>
+    <string name="lock_title">Cegah salah sentuh?</string>
+    <string name="lock_text">Perubahan pada layar utama akan dinonaktifkan. Untuk membuka kunci, sentuh lama wallpaper selama 5 detik.</string>
     <string name="lock_down">Kunci</string>
     <string name="remove_widget">Hapus widget</string>
     <string name="a11y_open">Buka</string>

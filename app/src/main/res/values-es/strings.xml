@@ -76,8 +76,8 @@
     <string name="unlock">Desbloquear</string>
     <string name="locked">Pantalla de inicio bloqueada</string>
     <string name="unlocked">Pantalla de inicio desbloqueada</string>
-    <string name="lock_title">Evitar el uso accidental</string>
-    <string name="lock_text">Las aplicaciones y los widgets no se pueden mover ni cambiar de tamaño. Para desbloquear, mantén pulsado el fondo de pantalla durante 5 segundos.</string>
+    <string name="lock_title">¿Evitar el uso accidental?</string>
+    <string name="lock_text">Se desactivarán los cambios en la pantalla de inicio. Para desbloquear, mantén pulsado el fondo de pantalla durante 5 segundos.</string>
     <string name="lock_down">Bloquear</string>
     <string name="remove_widget">Quitar widget</string>
     <string name="a11y_open">Abrir</string>

@@ -76,8 +76,8 @@
     <string name="unlock">अनलॉक करें</string>
     <string name="locked">होम स्क्रीन लॉक की गई</string>
     <string name="unlocked">होम स्क्रीन अनलॉक की गई</string>
-    <string name="lock_title">अनजाने में होने वाले बदलाव रोकें</string>
-    <string name="lock_text">ऐप्लिकेशन और विजेट की जगह या साइज़ नहीं बदला जा सकता. अनलॉक करने के लिए, वॉलपेपर को 5 सेकंड तक दबाकर रखें.</string>
+    <string name="lock_title">अनजाने में होने वाले बदलाव रोकें?</string>
+    <string name="lock_text">होम स्क्रीन में बदलाव करने की सुविधा बंद हो जाएगी. अनलॉक करने के लिए, वॉलपेपर को 5 सेकंड तक दबाकर रखें.</string>
     <string name="lock_down">लॉक करें</string>
     <string name="remove_widget">विजेट हटाएं</string>
     <string name="a11y_open">खोलें</string>

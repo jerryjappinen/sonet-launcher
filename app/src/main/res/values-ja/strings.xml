@@ -76,8 +76,8 @@
     <string name="unlock">ロック解除</string>
     <string name="locked">ホーム画面をロックしました</string>
     <string name="unlocked">ホーム画面のロックを解除しました</string>
-    <string name="lock_title">誤操作を防止</string>
-    <string name="lock_text">アプリとウィジェットの移動やサイズ変更ができなくなります。ロックを解除するには、壁紙を 5 秒間長押ししてください。</string>
+    <string name="lock_title">誤操作を防止しますか？</string>
+    <string name="lock_text">ホーム画面を変更できなくなります。ロックを解除するには、壁紙を 5 秒間長押ししてください。</string>
     <string name="lock_down">ロック</string>
     <string name="remove_widget">ウィジェットを削除</string>
     <string name="a11y_open">開く</string>

@@ -76,8 +76,8 @@
     <string name="unlock">Díghlasáil</string>
     <string name="locked">Scáileán baile glasáilte</string>
     <string name="unlocked">Scáileán baile díghlasáilte</string>
-    <string name="lock_title">Cosc ar athruithe de thaisme</string>
-    <string name="lock_text">Ní féidir aipeanna ná giuirléidí a bhogadh ná a méid a athrú. Chun díghlasáil, brúigh an cúlbhrat agus coinnigh síos é ar feadh 5 shoicind.</string>
+    <string name="lock_title">Athruithe de thaisme a chosc?</string>
+    <string name="lock_text">Ní bheifear in ann an scáileán baile a athrú. Chun díghlasáil, brúigh an cúlbhrat agus coinnigh síos é ar feadh 5 shoicind.</string>
     <string name="lock_down">Glasáil</string>
     <string name="remove_widget">Bain an ghiuirléid</string>
     <string name="a11y_open">Oscail</string>

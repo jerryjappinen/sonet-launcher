@@ -76,8 +76,8 @@
     <string name="unlock">Розблокувати</string>
     <string name="locked">Головний екран заблоковано</string>
     <string name="unlocked">Головний екран розблоковано</string>
-    <string name="lock_title">Захист від випадкових дій</string>
-    <string name="lock_text">Додатки й віджети не можна переміщувати, а розмір віджетів не можна змінювати. Щоб розблокувати, натисніть фоновий малюнок і втримуйте 5 секунд.</string>
+    <string name="lock_title">Захистити від випадкових дій?</string>
+    <string name="lock_text">Змінювати головний екран буде неможливо. Щоб розблокувати, натисніть фоновий малюнок і втримуйте 5 секунд.</string>
     <string name="lock_down">Заблокувати</string>
     <string name="remove_widget">Видалити віджет</string>
     <string name="a11y_open">Відкрити</string>

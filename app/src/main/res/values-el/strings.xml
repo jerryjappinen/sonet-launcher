@@ -76,8 +76,8 @@
     <string name="unlock">Ξεκλείδωμα</string>
     <string name="locked">Η αρχική οθόνη κλειδώθηκε</string>
     <string name="unlocked">Η αρχική οθόνη ξεκλειδώθηκε</string>
-    <string name="lock_title">Αποφυγή τυχαίων αλλαγών</string>
-    <string name="lock_text">Δεν είναι δυνατή η μετακίνηση εφαρμογών και γραφικών στοιχείων ούτε η αλλαγή μεγέθους των γραφικών στοιχείων. Για ξεκλείδωμα, πατήστε παρατεταμένα την ταπετσαρία για 5 δευτερόλεπτα.</string>
+    <string name="lock_title">Αποφυγή τυχαίων αλλαγών;</string>
+    <string name="lock_text">Οι αλλαγές στην αρχική οθόνη θα απενεργοποιηθούν. Για ξεκλείδωμα, πατήστε παρατεταμένα την ταπετσαρία για 5 δευτερόλεπτα.</string>
     <string name="lock_down">Κλείδωμα</string>
     <string name="remove_widget">Κατάργηση γραφικού στοιχείου</string>
     <string name="a11y_open">Άνοιγμα</string>

@@ -76,8 +76,8 @@
     <string name="unlock">Lås op</string>
     <string name="locked">Startskærmen er låst</string>
     <string name="unlocked">Startskærmen er låst op</string>
-    <string name="lock_title">Undgå utilsigtede ændringer</string>
-    <string name="lock_text">Apps og widgets kan ikke flyttes, og deres størrelse kan ikke ændres. Hold fingeren på baggrunden i 5 sekunder for at låse op.</string>
+    <string name="lock_title">Undgå utilsigtede ændringer?</string>
+    <string name="lock_text">Det bliver ikke muligt at ændre startskærmen. Hold fingeren på baggrunden i 5 sekunder for at låse op.</string>
     <string name="lock_down">Lås</string>
     <string name="remove_widget">Fjern widget</string>
     <string name="a11y_open">Åbn</string>

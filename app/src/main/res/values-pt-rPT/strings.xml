@@ -76,8 +76,8 @@
     <string name="unlock">Desbloquear</string>
     <string name="locked">Ecrã principal bloqueado</string>
     <string name="unlocked">Ecrã principal desbloqueado</string>
-    <string name="lock_title">Evitar a utilização acidental</string>
-    <string name="lock_text">Não é possível mover nem redimensionar apps e widgets. Para desbloquear, toque sem soltar na imagem de fundo durante 5 segundos.</string>
+    <string name="lock_title">Evitar a utilização acidental?</string>
+    <string name="lock_text">As alterações ao ecrã principal serão desativadas. Para desbloquear, toque sem soltar na imagem de fundo durante 5 segundos.</string>
     <string name="lock_down">Bloquear</string>
     <string name="remove_widget">Remover widget</string>
     <string name="a11y_open">Abrir</string>
