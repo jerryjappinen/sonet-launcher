@@ -485,6 +485,7 @@ fun LauncherScreen(
     }
     // How long a press that opens the sheet takes, if longer than usual.
     val sheetPressMillis = sheetPressMillis(locked)
+    val pressRipples = rememberPressRipples()
     // A message at the top of the screen (a string resource), while there is one.
     var toast by remember { mutableStateOf<Int?>(null) }
     // Whether the sheet opens on the preferences, rather than the widgets.
@@ -1017,6 +1018,7 @@ fun LauncherScreen(
         LocalLanding provides landing,
         LocalLocked provides locked,
         LocalDottedApps provides if (notificationDots) dottedApps else emptySet(),
+        LocalPressRipples provides pressRipples,
     ) {
         Box(
             Modifier
@@ -1592,6 +1594,8 @@ fun LauncherScreen(
                 DragGhost(dragged, pointer = { drag.pointer }, style = wallpaperStyle, iconSize = DragIconSize)
             }
             LandingGhost(landing, wallpaperStyle, DragIconSize)
+            // While a locked long press goes on, so it's clear it does something.
+            PressRippleLayer(pressRipples, wallpaperStyle.text, Modifier.matchParentSize())
 
             // Nothing can be touched until the entrance is over.
             if (!entrance.finished) Box(Modifier.matchParentSize().pointerInput(Unit) {})
