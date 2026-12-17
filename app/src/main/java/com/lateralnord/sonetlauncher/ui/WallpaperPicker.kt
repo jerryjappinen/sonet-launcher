@@ -161,7 +161,7 @@ private fun MoreWallpapersButton(onClick: () -> Unit) {
 private val PlusSize = 22.dp
 
 /** How far each color's outline is from it, towards white or black. */
-private const val ColorOutlineShift = 0.25f
+private const val ColorOutlineShift = 0.15f
 private val PlusStroke = 2.dp
 
 @Composable
@@ -184,12 +184,16 @@ private fun WallpaperButton(wallpaper: WallpaperPicture, selected: Boolean, onCl
             }.getOrNull()
         }
     }
+    // As around the colors: the picture's own edge, a little lighter on a dark sheet and darker on
+    // a light one. Drawn over it, so it's that much of white or black on whatever is there.
+    val outline = (if (isSystemInDarkTheme()) Color.White else Color.Black).copy(alpha = ColorOutlineShift)
     Box(
         Modifier
             .size(WallpaperSize)
             .currentRing(selected, WallpaperCornerRadius)
             .clip(RoundedCornerShape(WallpaperCornerRadius))
             .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, outline, RoundedCornerShape(WallpaperCornerRadius))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = label },
     ) {
