@@ -33,7 +33,7 @@
     <string name="notification_dots">Benachrichtigungen</string>
     <string name="swipe_down">Schnelleinstellungen per Wischen</string>
     <string name="notification_access_title">Benachrichtigungen</string>
-    <string name="notification_access_reason">Damit du Benachrichtigungspunkte siehst, erlaube Sonet Launcher den Zugriff auf deine Benachrichtigungen. Ihr Inhalt verlässt niemals dein Gerät.</string>
+    <string name="notification_access_reason">Sonet braucht Zugriff auf Benachrichtigungen, um Punkte anzuzeigen. Der Inhalt deiner Benachrichtigungen verlässt dein Gerät nicht.</string>
     <string name="notification_access_continue">Weiter</string>
     <string name="notification_access_not_now">Jetzt nicht</string>
     <string name="more_wallpapers">Weitere Hintergründe</string>

@@ -33,7 +33,7 @@
     <string name="notification_dots">Notifikasi</string>
     <string name="swipe_down">Geser untuk Setelan Cepat</string>
     <string name="notification_access_title">Titik notifikasi</string>
-    <string name="notification_access_reason">Untuk melihat titik notifikasi, izinkan Sonet Launcher mengakses notifikasi Anda. Isi notifikasi tidak akan pernah keluar dari perangkat Anda.</string>
+    <string name="notification_access_reason">Sonet memerlukan akses notifikasi untuk menampilkan titik. Isi notifikasi tidak akan keluar dari perangkat Anda.</string>
     <string name="notification_access_continue">Lanjutkan</string>
     <string name="notification_access_not_now">Lain kali</string>
     <string name="more_wallpapers">Wallpaper lainnya</string>

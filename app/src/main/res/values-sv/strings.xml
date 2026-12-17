@@ -33,7 +33,7 @@
     <string name="notification_dots">Aviseringar</string>
     <string name="swipe_down">Snabbinställningar med svep</string>
     <string name="notification_access_title">Aviseringsprickar</string>
-    <string name="notification_access_reason">Ge Sonet Launcher åtkomst till dina aviseringar om du vill se aviseringsprickar. Innehållet i aviseringarna lämnar aldrig din enhet.</string>
+    <string name="notification_access_reason">Sonet behöver åtkomst till aviseringar för att visa prickar. Innehållet i aviseringarna lämnar inte din enhet.</string>
     <string name="notification_access_continue">Fortsätt</string>
     <string name="notification_access_not_now">Inte nu</string>
     <string name="more_wallpapers">Fler bakgrunder</string>

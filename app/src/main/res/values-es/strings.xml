@@ -33,7 +33,7 @@
     <string name="notification_dots">Notificaciones</string>
     <string name="swipe_down">Ajustes rápidos al deslizar</string>
     <string name="notification_access_title">Puntos de notificación</string>
-    <string name="notification_access_reason">Para ver los puntos de notificación, permite que Sonet Launcher acceda a tus notificaciones. Su contenido nunca saldrá de tu dispositivo.</string>
+    <string name="notification_access_reason">Sonet necesita acceso a las notificaciones para mostrar puntos. El contenido de las notificaciones no saldrá de tu dispositivo.</string>
     <string name="notification_access_continue">Continuar</string>
     <string name="notification_access_not_now">Ahora no</string>
     <string name="more_wallpapers">Más fondos de pantalla</string>

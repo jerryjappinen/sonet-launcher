@@ -33,7 +33,7 @@
     <string name="notification_dots">Ilmoitukset</string>
     <string name="swipe_down">Pika-asetukset pyyhkäisyllä</string>
     <string name="notification_access_title">Ilmoitusten pistemerkit</string>
-    <string name="notification_access_reason">Jotta näet pistemerkit, anna Sonet Launcherille ilmoitusten käyttöoikeus. Ilmoitusten sisältö ei koskaan poistu laitteeltasi.</string>
+    <string name="notification_access_reason">Sonet tarvitsee ilmoitusten käyttöoikeuden näyttääkseen pistemerkit. Ilmoitusten sisältö ei poistu laitteeltasi.</string>
     <string name="notification_access_continue">Jatka</string>
     <string name="notification_access_not_now">Ei nyt</string>
     <string name="more_wallpapers">Lisää taustakuvia</string>

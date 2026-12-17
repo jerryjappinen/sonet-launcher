@@ -33,7 +33,7 @@
     <string name="notification_dots">Fógraí</string>
     <string name="swipe_down">Socruithe tapa le svaidhpeáil</string>
     <string name="notification_access_title">Poncanna fógra</string>
-    <string name="notification_access_reason">Chun poncanna fógra a fheiceáil, tabhair rochtain ar do chuid fógraí do Sonet Launcher. Ní fhágfaidh a n-ábhar do ghléas choíche.</string>
+    <string name="notification_access_reason">Teastaíonn rochtain ar fhógraí ó Sonet chun poncanna a thaispeáint. Ní fhágfaidh ábhar na bhfógraí do ghléas.</string>
     <string name="notification_access_continue">Lean ar aghaidh</string>
     <string name="notification_access_not_now">Ní anois</string>
     <string name="more_wallpapers">Tuilleadh cúlbhrat</string>

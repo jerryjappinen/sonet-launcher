@@ -33,7 +33,7 @@
     <string name="notification_dots">Meldingen</string>
     <string name="swipe_down">Snelle instellingen via swipe</string>
     <string name="notification_access_title">Meldingsstipjes</string>
-    <string name="notification_access_reason">Geef Sonet Launcher toegang tot je meldingen om meldingsstipjes te zien. De inhoud van je meldingen verlaat nooit je apparaat.</string>
+    <string name="notification_access_reason">Sonet heeft toegang tot meldingen nodig om stipjes te tonen. De inhoud van meldingen verlaat je apparaat niet.</string>
     <string name="notification_access_continue">Doorgaan</string>
     <string name="notification_access_not_now">Niet nu</string>
     <string name="more_wallpapers">Meer achtergronden</string>

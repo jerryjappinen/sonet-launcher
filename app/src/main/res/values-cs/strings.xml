@@ -33,7 +33,7 @@
     <string name="notification_dots">Oznámení</string>
     <string name="swipe_down">Rychlé nastavení přejetím</string>
     <string name="notification_access_title">Puntíky s oznámením</string>
-    <string name="notification_access_reason">Pokud chcete vidět puntíky s\u00A0oznámením, povolte aplikaci Sonet Launcher přístup k\u00A0oznámením. Jejich obsah nikdy neopustí vaše zařízení.</string>
+    <string name="notification_access_reason">Sonet potřebuje přístup k\u00A0oznámením, aby mohl zobrazovat puntíky. Obsah oznámení neopustí vaše zařízení.</string>
     <string name="notification_access_continue">Pokračovat</string>
     <string name="notification_access_not_now">Teď ne</string>
     <string name="more_wallpapers">Další tapety</string>

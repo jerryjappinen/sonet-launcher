@@ -33,7 +33,7 @@
     <string name="notification_dots">Powiadomienia</string>
     <string name="swipe_down">Szybkie ustawienia przesunięciem</string>
     <string name="notification_access_title">Kropki powiadomień</string>
-    <string name="notification_access_reason">Aby widzieć kropki powiadomień, zezwól aplikacji Sonet Launcher na dostęp do powiadomień. Ich treść nigdy nie opuści Twojego urządzenia.</string>
+    <string name="notification_access_reason">Sonet potrzebuje dostępu do powiadomień, aby wyświetlać kropki. Treść powiadomień nie opuści Twojego urządzenia.</string>
     <string name="notification_access_continue">Dalej</string>
     <string name="notification_access_not_now">Nie teraz</string>
     <string name="more_wallpapers">Więcej tapet</string>
