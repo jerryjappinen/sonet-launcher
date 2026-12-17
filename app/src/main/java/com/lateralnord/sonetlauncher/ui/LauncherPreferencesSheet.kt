@@ -134,6 +134,8 @@ fun LauncherPreferencesSheet(
     // See [PeekingSheet].
     onOpenness: (Float) -> Unit = {},
     onHeight: (Float) -> Unit = {},
+    onOpenHeight: (Float) -> Unit = {},
+    onSettling: (Boolean) -> Unit = {},
 ) {
     var openPanel by rememberSaveable { mutableStateOf<PreferencesPanel?>(null) }
     // The preferences fade out, then the panel in.
@@ -165,6 +167,8 @@ fun LauncherPreferencesSheet(
         },
         onOpenness = onOpenness,
         onHeight = onHeight,
+        onOpenHeight = onOpenHeight,
+        onSettling = onSettling,
         shape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius),
     ) {
         val panelBack = rememberBackGesture(enabled = openPanel != null) { openPanel = null }
