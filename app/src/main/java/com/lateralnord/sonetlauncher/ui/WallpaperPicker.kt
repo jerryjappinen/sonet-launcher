@@ -147,13 +147,18 @@ private val PlusStroke = 2.dp
 private fun WallpaperButton(wallpaper: WallpaperPicture, selected: Boolean, onClick: () -> Unit) {
     val label = stringResource(wallpaper.label)
     val resources = LocalResources.current
-    val width = with(LocalDensity.current) { WallpaperSize.width.roundToPx() }
-    // Read at about the size it's shown: in full, all of them would take a lot of memory.
-    val picture by produceState<ImageBitmap?>(null, wallpaper, width) {
+    val (width, height) = with(LocalDensity.current) { WallpaperSize.width.roundToPx() to WallpaperSize.height.roundToPx() }
+    // Read at about the size it's shown: in full, all of them would take a lot of memory. Big
+    // enough to cover the tile, which then crops it.
+    val picture by produceState<ImageBitmap?>(null, wallpaper, width, height) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 ImageDecoder.decodeBitmap(ImageDecoder.createSource(resources, wallpaper.image)) { decoder, info, _ ->
-                    decoder.setTargetSize(width, width * info.size.height / info.size.width)
+                    val scale = maxOf(width.toFloat() / info.size.width, height.toFloat() / info.size.height)
+                    decoder.setTargetSize(
+                        (info.size.width * scale).roundToInt(),
+                        (info.size.height * scale).roundToInt(),
+                    )
                 }.asImageBitmap()
             }.getOrNull()
         }
@@ -198,8 +203,8 @@ private val RingGap = 1.5.dp
 private val RingWidth = 2.dp
 
 private val WallpaperCornerRadius = 10.dp
-/** As tall for its width as the pictures are. */
-private val WallpaperSize = DpSize(72.dp, 90.dp)
+/** Narrower for its height than the pictures, more like a phone's screen: they're cropped at the sides. */
+private val WallpaperSize = DpSize(66.dp, 100.dp)
 private val WallpaperGap = 8.dp
 private val WallpaperMargin = 28.dp
 private val WallpaperColorSize = 32.dp
