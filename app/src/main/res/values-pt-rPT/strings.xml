@@ -31,7 +31,7 @@
     <string name="status_bar">Barra de estado</string>
     <string name="colored_icons">Ícones a cores</string>
     <string name="notification_dots">Notificações</string>
-    <string name="swipe_down">Deslizar em qualquer lugar</string>
+    <string name="swipe_down">Definições rápidas ao deslizar</string>
     <string name="notification_access_title">Pontos de notificação</string>
     <string name="notification_access_reason">Para ver os pontos de notificação, permita que o Sonet Launcher aceda às suas notificações. O conteúdo das notificações nunca sai do seu dispositivo.</string>
     <string name="notification_access_continue">Continuar</string>

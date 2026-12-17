@@ -31,7 +31,7 @@
     <string name="status_bar">Barre d\'état</string>
     <string name="colored_icons">Icônes en couleur</string>
     <string name="notification_dots">Notifications</string>
-    <string name="swipe_down">Balayer vers le bas n\'importe où</string>
+    <string name="swipe_down">Réglages rapides par balayage</string>
     <string name="notification_access_title">Pastilles de notification</string>
     <string name="notification_access_reason">Pour voir les pastilles de notification, autorisez Sonet Launcher à accéder à vos notifications. Leur contenu ne quittera jamais votre appareil.</string>
     <string name="notification_access_continue">Continuer</string>

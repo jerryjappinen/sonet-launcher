@@ -31,7 +31,7 @@
     <string name="status_bar">Statusbalk</string>
     <string name="colored_icons">Gekleurde iconen</string>
     <string name="notification_dots">Meldingen</string>
-    <string name="swipe_down">Overal omlaag swipen</string>
+    <string name="swipe_down">Snelle instellingen via swipe</string>
     <string name="notification_access_title">Meldingsstipjes</string>
     <string name="notification_access_reason">Geef Sonet Launcher toegang tot je meldingen om meldingsstipjes te zien. De inhoud van je meldingen verlaat nooit je apparaat.</string>
     <string name="notification_access_continue">Doorgaan</string>

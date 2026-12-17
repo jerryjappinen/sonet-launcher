@@ -31,7 +31,7 @@
     <string name="status_bar">状态栏</string>
     <string name="colored_icons">彩色图标</string>
     <string name="notification_dots">通知</string>
-    <string name="swipe_down">在任意位置下滑</string>
+    <string name="swipe_down">滑动打开快捷设置</string>
     <string name="notification_access_title">通知圆点</string>
     <string name="notification_access_reason">若要显示通知圆点，请允许 Sonet Launcher 访问您的通知。通知内容绝不会离开您的设备。</string>
     <string name="notification_access_continue">继续</string>

@@ -31,7 +31,7 @@
     <string name="status_bar">Statusfält</string>
     <string name="colored_icons">Färgikoner</string>
     <string name="notification_dots">Aviseringar</string>
-    <string name="swipe_down">Svep nedåt var som helst</string>
+    <string name="swipe_down">Snabbinställningar med svep</string>
     <string name="notification_access_title">Aviseringsprickar</string>
     <string name="notification_access_reason">Ge Sonet Launcher åtkomst till dina aviseringar om du vill se aviseringsprickar. Innehållet i aviseringarna lämnar aldrig din enhet.</string>
     <string name="notification_access_continue">Fortsätt</string>

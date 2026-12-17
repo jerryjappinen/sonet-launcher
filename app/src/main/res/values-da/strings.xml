@@ -31,7 +31,7 @@
     <string name="status_bar">Statusbjælke</string>
     <string name="colored_icons">Farvede ikoner</string>
     <string name="notification_dots">Notifikationer</string>
-    <string name="swipe_down">Stryg nedad overalt</string>
+    <string name="swipe_down">Hurtige indstillinger med et stryg</string>
     <string name="notification_access_title">Notifikationsprikker</string>
     <string name="notification_access_reason">Giv Sonet Launcher adgang til dine notifikationer for at se notifikationsprikker. Indholdet af dine notifikationer forlader aldrig din enhed.</string>
     <string name="notification_access_continue">Fortsæt</string>

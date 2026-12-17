@@ -31,7 +31,7 @@
     <string name="status_bar">Barra stádais</string>
     <string name="colored_icons">Deilbhíní daite</string>
     <string name="notification_dots">Fógraí</string>
-    <string name="swipe_down">Svaidhpeáil síos aon áit</string>
+    <string name="swipe_down">Socruithe tapa le svaidhpeáil</string>
     <string name="notification_access_title">Poncanna fógra</string>
     <string name="notification_access_reason">Chun poncanna fógra a fheiceáil, tabhair rochtain ar do chuid fógraí do Sonet Launcher. Ní fhágfaidh a n-ábhar do ghléas choíche.</string>
     <string name="notification_access_continue">Lean ar aghaidh</string>

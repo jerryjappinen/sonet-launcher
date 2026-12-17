@@ -31,7 +31,7 @@
     <string name="status_bar">Status bar</string>
     <string name="colored_icons">Ikon berwarna</string>
     <string name="notification_dots">Notifikasi</string>
-    <string name="swipe_down">Geser ke bawah di mana saja</string>
+    <string name="swipe_down">Geser untuk Setelan Cepat</string>
     <string name="notification_access_title">Titik notifikasi</string>
     <string name="notification_access_reason">Untuk melihat titik notifikasi, izinkan Sonet Launcher mengakses notifikasi Anda. Isi notifikasi tidak akan pernah keluar dari perangkat Anda.</string>
     <string name="notification_access_continue">Lanjutkan</string>

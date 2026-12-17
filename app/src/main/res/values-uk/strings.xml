@@ -31,7 +31,7 @@
     <string name="status_bar">Рядок стану</string>
     <string name="colored_icons">Кольорові значки</string>
     <string name="notification_dots">Сповіщення</string>
-    <string name="swipe_down">Свайп униз будь-де</string>
+    <string name="swipe_down">Швидкі налаштування свайпом</string>
     <string name="notification_access_title">Значки сповіщень</string>
     <string name="notification_access_reason">Щоб бачити значки сповіщень, надайте Sonet Launcher доступ до сповіщень. Їхній вміст ніколи не залишить ваш пристрій.</string>
     <string name="notification_access_continue">Продовжити</string>

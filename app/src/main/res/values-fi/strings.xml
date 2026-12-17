@@ -31,7 +31,7 @@
     <string name="status_bar">Tilapalkki</string>
     <string name="colored_icons">Värikuvakkeet</string>
     <string name="notification_dots">Ilmoitukset</string>
-    <string name="swipe_down">Pyyhkäisy mistä vain</string>
+    <string name="swipe_down">Pika-asetukset pyyhkäisyllä</string>
     <string name="notification_access_title">Ilmoitusten pistemerkit</string>
     <string name="notification_access_reason">Jotta näet pistemerkit, anna Sonet Launcherille ilmoitusten käyttöoikeus. Ilmoitusten sisältö ei koskaan poistu laitteeltasi.</string>
     <string name="notification_access_continue">Jatka</string>

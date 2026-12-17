@@ -31,7 +31,7 @@
     <string name="status_bar">Γραμμή κατάστασης</string>
     <string name="colored_icons">Έγχρωμα εικονίδια</string>
     <string name="notification_dots">Ειδοποιήσεις</string>
-    <string name="swipe_down">Σύρετε κάτω παντού</string>
+    <string name="swipe_down">Γρήγορες ρυθμίσεις με σύρσιμο</string>
     <string name="notification_access_title">Ειδοποιήσεις</string>
     <string name="notification_access_reason">Για να βλέπετε κουκκίδες ειδοποίησης, επιτρέψτε στο Sonet Launcher την πρόσβαση στις ειδοποιήσεις σας. Το περιεχόμενό τους δεν θα φύγει ποτέ από τη συσκευή σας.</string>
     <string name="notification_access_continue">Συνέχεια</string>
