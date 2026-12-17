@@ -32,6 +32,7 @@
     <string name="colored_icons">Färgikoner</string>
     <string name="notification_dots">Aviseringar</string>
     <string name="swipe_down">Snabbinställningar med svep</string>
+    <string name="last_folder_swipe">Sista mappen med svep</string>
     <string name="notification_access_title">Aviseringsprickar</string>
     <string name="notification_access_reason">Sonet behöver åtkomst till aviseringar för att visa prickar. Innehållet i aviseringarna lämnar inte din enhet.</string>
     <string name="notification_access_continue">Fortsätt</string>

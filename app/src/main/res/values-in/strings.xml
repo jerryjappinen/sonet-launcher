@@ -32,6 +32,7 @@
     <string name="colored_icons">Ikon berwarna</string>
     <string name="notification_dots">Notifikasi</string>
     <string name="swipe_down">Geser untuk Setelan Cepat</string>
+    <string name="last_folder_swipe">Geser untuk folder terakhir</string>
     <string name="notification_access_title">Titik notifikasi</string>
     <string name="notification_access_reason">Sonet memerlukan akses notifikasi untuk menampilkan titik. Isi notifikasi tidak akan keluar dari perangkat Anda.</string>
     <string name="notification_access_continue">Lanjutkan</string>

@@ -32,6 +32,7 @@
     <string name="colored_icons">Värikuvakkeet</string>
     <string name="notification_dots">Ilmoitukset</string>
     <string name="swipe_down">Pika-asetukset pyyhkäisyllä</string>
+    <string name="last_folder_swipe">Viimeinen kansio pyyhkäisyllä</string>
     <string name="notification_access_title">Ilmoitusten pistemerkit</string>
     <string name="notification_access_reason">Sonet tarvitsee ilmoitusten käyttöoikeuden näyttääkseen pistemerkit. Ilmoitusten sisältö ei poistu laitteeltasi.</string>
     <string name="notification_access_continue">Jatka</string>

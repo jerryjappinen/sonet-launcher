@@ -522,7 +522,7 @@ fun FolderPopup(
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val density = LocalDensity.current
     val closeOnSwipe = remember(listState) {
-        SwipeDownAtTop(
+        SwipePastEnd(
             listState = listState,
             thresholdPx = with(density) { 48.dp.toPx() },
             onThresholdReached = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },

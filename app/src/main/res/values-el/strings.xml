@@ -32,6 +32,7 @@
     <string name="colored_icons">Έγχρωμα εικονίδια</string>
     <string name="notification_dots">Ειδοποιήσεις</string>
     <string name="swipe_down">Γρήγορες ρυθμίσεις με σύρσιμο</string>
+    <string name="last_folder_swipe">Τελευταίος φάκελος με σύρσιμο</string>
     <string name="notification_access_title">Ειδοποιήσεις</string>
     <string name="notification_access_reason">Το Sonet χρειάζεται πρόσβαση στις ειδοποιήσεις για να εμφανίζει κουκκίδες. Το περιεχόμενο των ειδοποιήσεων δεν θα φύγει από τη συσκευή σας.</string>
     <string name="notification_access_continue">Συνέχεια</string>
