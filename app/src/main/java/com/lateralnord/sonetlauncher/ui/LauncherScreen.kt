@@ -5,38 +5,19 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.slideInVertically
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.layout.onGloballyPositioned
-import com.lateralnord.sonetlauncher.data.cleanFolderName
-import com.lateralnord.sonetlauncher.data.AppRepository
 import com.lateralnord.sonetlauncher.data.BUTTON_SLOTS
 import com.lateralnord.sonetlauncher.data.IconShape
 import com.lateralnord.sonetlauncher.data.Wallpaper
 import androidx.compose.runtime.key
-import androidx.compose.ui.text.TextRange
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.foundation.text.input.TextFieldState
-import android.util.Log
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.foundation.border
 import androidx.compose.ui.layout.boundsInRoot
 import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
@@ -55,8 +36,6 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -75,9 +54,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -85,16 +61,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -106,8 +77,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -116,7 +85,6 @@ import androidx.compose.ui.zIndex
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.geometry.Rect
@@ -128,16 +96,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.AppEntry
-import com.lateralnord.sonetlauncher.data.AppGroup
 import com.lateralnord.sonetlauncher.data.AppListStyle
 import com.lateralnord.sonetlauncher.data.AppSections
 import com.lateralnord.sonetlauncher.data.MainSection
@@ -171,7 +134,6 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collectLatest
-import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import kotlinx.coroutines.FlowPreview
@@ -180,26 +142,27 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.scale
 
 // Space below the list when it ends with a widget, or with the welcome, which is drawn in it.
 // Otherwise there's less: see listBottom.
 private val TallListBottom = 104.dp
 private const val ListBottomMillis = 500
-private val DragIconSize = 48.dp
-private val AutoScrollEdge = 96.dp
+internal val DragIconSize = 48.dp
+internal val AutoScrollEdge = 96.dp
 /** How far to scroll in each frame at most, in pixels. */
-private const val AutoScrollStep = 24f
+internal const val AutoScrollStep = 24f
 
 /** How fast to scroll while something is dragged at [y]: from -1 (up, at the top edge) to 1 (down). */
-private fun edgeScrollSpeed(y: Float, edge: Float, screenHeight: Int): Float = when {
+internal fun edgeScrollSpeed(y: Float, edge: Float, screenHeight: Int): Float = when {
     y < edge -> -(edge - y) / edge
     y > screenHeight - edge -> (y - (screenHeight - edge)) / edge
     else -> 0f
 }
 
 /** These sections after [app] is dropped on [target], a section or the space for a new one. */
-private fun List<MainSection>.afterDrop(app: AppEntry, target: DropTarget): List<MainSection> = when (target) {
+internal fun List<MainSection>.afterDrop(app: AppEntry, target: DropTarget): List<MainSection> = when (target) {
     is DropTarget.Section -> withAppIn(app, target.dividerId)
     is DropTarget.NewSection -> withNewSection(app, target.beforeDividerId, UUID.randomUUID().toString())
     is DropTarget.NewFirstSection -> withNewFirstSection(app, UUID.randomUUID().toString())
@@ -211,27 +174,16 @@ private fun List<MainSection>.afterDrop(app: AppEntry, target: DropTarget): List
 private val SlotRevealDistance = 200.dp
 // How far below the status bar the trash is.
 private val TrashTopGap = 16.dp
-// How long a folder shows its new name while that's being saved.
-private val SavedNameTime = 2.seconds
-// Side margin of what's in an open folder, within its column.
-private val FolderRowPadding = 16.dp
 // How long an app is held over a folder before it opens.
 private val FolderOpenDelay = 800.milliseconds
-// How far past a folder popup's edge an app must be dragged to leave the folder.
-private val DragOutMargin = 24.dp
-private val FoldersGap = 26.dp
+internal val FoldersGap = 26.dp
 // Between the last folder and a widget below it, besides the space around every widget.
 private val FoldersWidgetGap = 12.dp
 // How far above the first app, or below the last one when there are no folders, a drop still
 // starts a new section.
-private val EndDropZone = 80.dp
+internal val EndDropZone = 80.dp
 // How far over a widget, from its top or bottom, an app still goes in the gap next to it.
 private val WidgetEdgeDropZone = 20.dp
-/**
- * How far below an open folder's last app another can be dropped to start a new last section.
- * Further down, it leaves the folder.
- */
-private val FolderEndDropZone = 72.dp
 // The least space kept above the first app (below the status bar). Small, so a list that
 // fits on the screen doesn't become scrollable just because of padding; a short list sits at
 // the bottom anyway, so this only shows when the list fills the screen.
@@ -241,23 +193,18 @@ private val MaxListWidth = 600.dp
 // How soft the shadow behind the list's titles is, with "Shadow" on.
 private val TextShadowBlur = 6.dp
 // Between the round buttons and the edges of the screen: the same at the side and the bottom.
-private val ButtonsMargin = 24.dp
+internal val ButtonsMargin = 24.dp
 // And above the system's navigation buttons, on phones that use them instead of gestures.
 private val NavButtonsGap = 16.dp
 
 // Opening or closing a folder, what's on screen fades out first ([FolderFadeOutMillis]), and
 // what replaces it starts fading in partway through ([FolderFadeInDelayMillis]), overlapping
 // only the end of the fade-out, so the two barely show on top of each other.
-private const val FolderFadeOutMillis = 140
-private const val FolderFadeInDelayMillis = 80
-private const val FolderFadeInMillis = 200
+internal const val FolderFadeOutMillis = 140
+internal const val FolderFadeInDelayMillis = 80
+internal const val FolderFadeInMillis = 200
 /** How much of the way from a folder to the home screen a swipe back goes, before it's closed. */
-private const val FolderBackShare = 0.4f
-private const val FolderBackShrink = 0.04f
-/** How big a folder is when it starts to grow out of its row, and when it's gone again. */
-private const val FolderStartScale = 0.8f
-private const val FolderEndScale = 0.88f
-
+internal const val FolderBackShare = 0.4f
 /**
  * A part of the home screen (its list, or one round button) while a folder is open over it
  * ([folderShown]): scaled down towards its own center by up to [shrink], as far as [shrunk] (0 to 1),
@@ -307,7 +254,7 @@ private val EntranceRowPrefixes = listOf("app:", "group:", "widget:")
 private val EntranceSettleTime = 300.milliseconds
 
 /** `openFolder` value for the list of hidden apps; group ids are UUIDs, so it can't clash. */
-private const val HIDDEN_APPS = "hidden-apps"
+internal const val HIDDEN_APPS = "hidden-apps"
 
 /** Everything the home screen can change. Implemented by the ViewModel. */
 interface LauncherActions {
@@ -1691,49 +1638,9 @@ fun LauncherScreen(
     }
 }
 
-/**
- * A short [message] (a string resource; null for none) at the top of the screen, which goes away
- * by itself: [onTimeout] is when to stop showing it. Android's own toasts are always at the bottom, where the sheet is. Touches go through
- * it, and screen readers read it out.
- */
-@Composable
-private fun TopToast(message: Int?, onTimeout: () -> Unit) {
-    // Still the last one while it goes away.
-    var shown by remember { mutableStateOf(message) }
-    if (message != null) shown = message
-    val currentOnTimeout by rememberUpdatedState(onTimeout)
-    LaunchedEffect(message) {
-        if (message == null) return@LaunchedEffect
-        delay(ToastTime)
-        currentOnTimeout()
-    }
-    // In the same place whether or not the status bar shows, and always below a camera at the top.
-    val top = WindowInsets.statusBarsIgnoringVisibility.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
-    Box(Modifier.fillMaxSize().windowInsetsPadding(top).padding(top = ToastTopGap), contentAlignment = Alignment.TopCenter) {
-        AnimatedVisibility(
-            visible = message != null,
-            enter = fadeIn() + slideInVertically { -it },
-            exit = fadeOut() + slideOutVertically { -it },
-        ) {
-            Text(
-                shown?.let { stringResource(it) }.orEmpty(),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
-    }
-}
-
 /** The round buttons, as they go away while a widget is resized. */
 private const val ButtonsFadeMillis = 150
 private const val ButtonsHiddenScale = 0.8f
-
-private val ToastTopGap = 12.dp
-private const val ToastTime = 2_500L
 
 /**
  * How long a press opens the launcher preferences when they're locked.
@@ -1774,669 +1681,7 @@ private fun NewWidgetGhost(held: NewWidgetDrag) {
 private const val NewWidgetAlpha = 0.85f
 
 /** The least time for a press that opens the launcher preferences: 0 is a usual long press. */
-private fun sheetPressMillis(locked: Boolean) = if (locked) LockedPressMillis else 0L
+internal fun sheetPressMillis(locked: Boolean) = if (locked) LockedPressMillis else 0L
 
-/**
- * Shows the open group (or the hidden apps) as a popup; closes itself if the folder disappears
- * (e.g. emptied). An app dragged out of it goes to [onDropOut] with its group (null: hidden).
- * Dragged inside it, an app moves between the folder's sections, or starts a new one, as in the
- * main list; but not onto another app, as there are no folders in folders.
- */
-@Composable
-private fun FolderPopupHost(
-    sections: AppSections,
-    openFolder: String?,
-    anchorY: Float?,
-    // How far the user has swiped back to close it, from 0 to 1.
-    back: () -> Float,
-    // A new folder, to be named as soon as it opens; [onNaming] once it is.
-    nameFolder: String?,
-    onNaming: () -> Unit,
-    style: RowStyle,
-    onClose: () -> Unit,
-    onRename: (AppGroup, name: String) -> Unit,
-    onSaveSections: (AppGroup, List<MainSection>) -> Unit,
-    locked: Boolean,
-    onLongPressEmptySpace: () -> Unit,
-    onLongPressEnd: () -> Unit,
-    // The app being held in the folder, until it leaves the panel: from then on it's [drag]'s. Also
-    // one that [drag] brought in, when the folder opened under it: then [drag] has the gesture.
-    inside: DragState,
-    // The folder's sections right after such an app was dropped in it, until they're saved.
-    droppedSections: List<MainSection>?,
-    drag: DragState,
-    onDropOut: (app: AppEntry, groupId: String?, target: DropTarget?) -> Unit,
-    // Screen-reader actions for an app in the folder (see folderAppActions).
-    appActions: (AppEntry) -> List<CustomAccessibilityAction>,
-    // Whether an app is being dragged and is still inside the folder.
-    onDraggingInside: (Boolean) -> Unit,
-) {
-    val context = LocalContext.current
-    val haptics = LocalHapticFeedback.current
-    val density = LocalDensity.current
-    // The folder shown: the open one, or, while it animates away, the one just closed.
-    var shownFolder by remember { mutableStateOf(openFolder) }
-    if (openFolder != null) shownFolder = openFolder
-    val isHidden = shownFolder == HIDDEN_APPS
-    val group = shownFolder?.takeUnless { isHidden }?.let(sections::group)
-    val apps = if (isHidden) sections.hidden else group?.apps.orEmpty()
-
-    LaunchedEffect(openFolder, apps.isEmpty()) {
-        if (openFolder != null && apps.isEmpty()) onClose()
-    }
-    val folderId = shownFolder ?: return
-    val landing = LocalLanding.current
-    if (apps.isEmpty()) return
-
-    val occupied = remember(folderId) { OccupiedAreas() }
-    var panel by remember { mutableStateOf(Rect.Zero) }
-    // Where the held app was pressed, and whether it has been dragged out of the panel.
-    var pressedAt by remember { mutableStateOf(Offset.Zero) }
-    var draggedOut by remember(folderId) { mutableStateOf(false) }
-    val heldApp = inside.dragging
-    val draggingInside = heldApp != null && inside.moved
-    // Just dropped: shown until the saved sections come back, as in the main list.
-    val savedSections = if (isHidden) listOf(MainSection(null, apps)) else group!!.sections
-    var settling by remember(folderId) { mutableStateOf<List<MainSection>?>(null) }
-    LaunchedEffect(savedSections) { settling = null }
-    val insideTarget = inside.targetSection
-    val shownSections = settling ?: droppedSections
-        ?: if (heldApp != null && draggingInside && insideTarget != null) savedSections.withAppIn(heldApp, insideTarget.dividerId)
-        else savedSections
-    fun onDropInside(app: AppEntry, target: DropTarget?) {
-        val folder = group?.group ?: return
-        val next = savedSections.afterDrop(app, target ?: return)
-        if (next == savedSections) return
-        settling = next
-        onSaveSections(folder, next)
-    }
-    // A tick for each new target, and each time the apps rearrange.
-    LaunchedEffect(inside.hovered, inside.targetSection) {
-        if (inside.moved) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-    }
-    LaunchedEffect(draggingInside) { onDraggingInside(draggingInside) }
-    DisposableEffect(Unit) { onDispose { onDraggingInside(false) } }
-    val outMargin = with(density) { DragOutMargin.toPx() }
-    val endZone = with(density) { FolderEndDropZone.toPx() }
-    SideEffect {
-        inside.area = panel.inflate(outMargin).let { area -> if (group == null) area else area.copy(bottom = panel.bottom + endZone) }
-    }
-
-    // Renaming the folder, in place of its title: what's typed so far, if it's being renamed.
-    var nameInput by remember(folderId) {
-        // All selected, so typing replaces the temporary name.
-        val temporary = group?.group?.name?.takeIf { folderId == nameFolder }
-        mutableStateOf(temporary?.let { TextFieldState(it, TextRange(0, it.length)) })
-    }
-    LaunchedEffect(folderId, nameFolder) { if (folderId == nameFolder) onNaming() }
-    var titleArea by remember { mutableStateOf(Rect.Zero) }
-    // The new name, until the folder has it, so the old one doesn't flash by. If it never gets
-    // it, the old one comes back.
-    var savedName by remember(folderId, group?.group?.name) { mutableStateOf<String?>(null) }
-    LaunchedEffect(savedName) {
-        if (savedName == null) return@LaunchedEffect
-        delay(SavedNameTime)
-        savedName = null
-    }
-    val keyboard = LocalSoftwareKeyboardController.current
-    /** Saves the name and puts the title back. Not with an empty name: then false. */
-    fun saveName(): Boolean {
-        val name = nameInput?.text?.toString()?.let(::cleanFolderName) ?: return true
-        if (name.isEmpty()) return false
-        nameInput = null
-        val renamed = group?.group ?: return true
-        if (name != renamed.name) {
-            runCatching { onRename(renamed, name) }
-                .onSuccess { savedName = name }
-                .onFailure { Log.w("FolderPopup", "Could not rename a folder", it) }
-        }
-        return true
-    }
-    // An empty name has to be filled in first.
-    fun finishRenaming() { if (!saveName()) keyboard?.show() }
-    // A lambda, as for currentUpdateWidgetDrop: otherwise it stays with the folder opened first.
-    val currentFinishRenaming by rememberUpdatedState { finishRenaming() }
-    val renaming = nameInput != null
-    BackHandler(enabled = renaming) { finishRenaming() }
-    // Putting the keyboard away ends it too.
-    val keyboardShown = WindowInsets.isImeVisible
-    var keyboardWasShown by remember(renaming) { mutableStateOf(false) }
-    LaunchedEffect(renaming, keyboardShown) {
-        if (renaming && keyboardWasShown && !keyboardShown) finishRenaming()
-        keyboardWasShown = keyboardShown
-    }
-    // The folder was closed by going home: keeps the new name, if there is one.
-    LaunchedEffect(openFolder) { if (openFolder == null && !saveName()) nameInput = null }
-    val title = if (isHidden) stringResource(R.string.hidden_apps) else savedName ?: group!!.group.name
-    // The folder's name moves from its row to the top of the folder, and back. Not while it's a text
-    // field, or if the folder is already out of view because an app was dragged out of it.
-    val flight = remember(landing) { landing?.let(::TitleFlight) }
-    LaunchedEffect(flight, folderId, openFolder != null) {
-        if (renaming || draggedOut) flight?.stop() else flight?.fly(folderId, open = openFolder != null)
-    }
-    DisposableEffect(flight) { onDispose { flight?.stop() } }
-    // Grows out of the folder's row as the home screen shrinks away behind it, and the reverse on
-    // closing.
-    val screenHeight = LocalWindowInfo.current.containerSize.height.toFloat()
-    val screenWidth = LocalWindowInfo.current.containerSize.width.toFloat()
-    val originX = remember(landing, folderId, anchorY) {
-        landing?.boundsOf(LandingPlace.Folder(folderId))?.takeIf { screenWidth > 0f }?.let { (it.center.x / screenWidth).coerceIn(0f, 1f) } ?: 0.5f
-    }
-    val origin = TransformOrigin(originX, if (anchorY != null && screenHeight > 0f) (anchorY / screenHeight).coerceIn(0f, 1f) else 0.5f)
-    // Not there at first, so that the first folder is animated too: this is only composed once one opens.
-    val visibility = remember { MutableTransitionState(false) }
-    visibility.targetState = openFolder != null
-    AnimatedVisibility(
-        visibleState = visibility,
-        // Starts on its way out with a swipe back.
-        modifier = Modifier.graphicsLayer {
-            val progress = back()
-            scaleX = 1f - FolderBackShrink * progress
-            scaleY = scaleX
-            alpha = 1f - FolderBackShare * progress
-            transformOrigin = origin
-        },
-        // In only once the home screen has (almost) gone; away at once on closing.
-        enter = fadeIn(tween(FolderFadeInMillis, delayMillis = FolderFadeInDelayMillis)) +
-            scaleIn(Motion.Large, initialScale = FolderStartScale, transformOrigin = origin),
-        exit = fadeOut(tween(FolderFadeOutMillis)) +
-            scaleOut(Motion.Exit, targetScale = FolderEndScale, transformOrigin = origin),
-    ) {
-    DisposableEffect(Unit) { onDispose { draggedOut = false } }
-    val listState = rememberLazyListState()
-    // As in the main list: near the top or bottom of the screen, a folder that's too long scrolls.
-    LaunchedEffect(draggingInside) {
-        val edge = with(density) { AutoScrollEdge.toPx() }
-        while (isActive && inside.moved) {
-            val speed = edgeScrollSpeed(inside.pointer.y, edge, screenHeight.roundToInt())
-            if (speed != 0f && listState.scrollBy(speed * AutoScrollStep) != 0f) inside.updateHover()
-            withFrameNanos { }
-        }
-    }
-    val contents = remember(folderId) { ListContents() }
-    CompositionLocalProvider(LocalListContents provides contents) {
-    FolderPopup(
-        title = title,
-        anchorY = anchorY,
-        sections = shownSections,
-        listState = listState,
-        onDismiss = onClose,
-        hidden = draggedOut,
-        atTop = renaming,
-        onBounds = { panel = it },
-        modifier = if (openFolder == null) {
-            // On its way out: a quick tap isn't meant for what was here.
-            Modifier.pointerInput(Unit) {
-                awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
-            }
-        } else if (renaming) {
-            // Touching anything but the title only ends renaming.
-            Modifier.pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    if (titleArea.contains(down.position)) return@awaitEachGesture
-                    down.consume()
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        event.changes.forEach { it.consume() }
-                    } while (event.changes.any { it.pressed })
-                    currentFinishRenaming()
-                }
-            }
-        } else {
-            Modifier.longPressOnEmptySpace(
-                occupied,
-                minMillis = sheetPressMillis(locked),
-                onLongPress = { onLongPressEmptySpace() },
-                onEnd = onLongPressEnd,
-            )
-        },
-        header = {
-            FolderTitle(
-                title = title,
-                style = style,
-                horizontalPadding = FolderRowPadding,
-                // With the cursor at the end. Not while the launcher is locked.
-                onClick = group?.takeUnless { locked }?.let { { nameInput = TextFieldState(savedName ?: it.group.name) } },
-                input = nameInput,
-                onDone = { currentFinishRenaming() },
-                place = LandingPlace.FolderTitle(folderId),
-                modifier = Modifier.occupies(occupied, "title").onGloballyPositioned { titleArea = it.boundsInRoot() },
-            )
-        },
-        startGap = {
-            if (group != null) StartGapRow(
-                active = inside.hovered == DropTarget.NewFirstSection(),
-                // Right above the first app: the title is there too.
-                lineOffset = 2.dp,
-                linePadding = FolderRowPadding,
-                modifier = Modifier.dropTarget(
-                    inside,
-                    DropTarget.NewFirstSection(),
-                    extendAbovePx = with(density) { EndDropZone.toPx() },
-                ),
-            )
-        },
-        divider = { section, index ->
-            val target = DropTarget.NewSection(section.dividerId)
-            val label = stringResource(R.string.a11y_section, index + 1)
-            DividerRow(
-                active = inside.hovered == target,
-                linePadding = FolderRowPadding,
-                modifier = Modifier
-                    .semantics { heading(); contentDescription = label }
-                    .animateItem()
-                    .dropTarget(inside, target),
-            )
-        },
-        endGap = {
-            if (group != null) EndGapRow(
-                active = inside.hovered == DropTarget.NewSection(null),
-                lineOffset = FoldersGap / 2,
-                linePadding = FolderRowPadding,
-                modifier = Modifier.dropTarget(
-                    inside,
-                    DropTarget.NewSection(null),
-                    extendBelowPx = with(density) { FolderEndDropZone.toPx() },
-                ),
-            )
-        },
-    ) { app, section ->
-        val isHeld = heldApp?.key == app.key
-        val sectionTarget = DropTarget.Section(section.dividerId)
-        // As in the main list: the held row stays composed even if it scrolls off the screen.
-        val pinnable = LocalPinnableContainer.current
-        DisposableEffect(isHeld || draggedOut) {
-            val handle = if (isHeld || draggedOut) pinnable?.pin() else null
-            onDispose { handle?.release() }
-        }
-        CompositionLocalProvider(
-            // Hidden apps stay out of the way: no dots.
-            LocalDottedApps provides if (isHidden) emptySet() else LocalDottedApps.current,
-        ) {
-            ListRow(
-                title = app.name,
-                stateDescription = appState(app),
-                dot = hasDot(app),
-                trailing = { AppMark(app, style) },
-                style = style,
-                onClick = { onClose(); launchApp(context, app) },
-                // Hold, then drag to another section, or clearly out of the panel (or onto the trash, which may be over
-                // it) to take the app out of the folder. The panel then fades away and the drag carries on in the main list,
-                // dropping just as a main-list app would. A hidden app is unhidden by the drop.
-                gestures = if (renaming) Modifier else {
-                    Modifier.longPressDrag(
-                        key = app.key,
-                        enabled = !locked,
-                        onLongPress = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            pressedAt = it
-                            landing?.cancel()
-                            inside.start(app, it, sectionTarget.takeIf { group != null })
-                        },
-                        onDrag = {
-                            if (!draggedOut) {
-                                inside.move(it)
-                                val overTrash = inside.moved && drag.boundsOf(DropTarget.Trash)?.contains(it) == true
-                                if (overTrash || !inside.area.contains(it)) {
-                                    inside.cancel()
-                                    draggedOut = true
-                                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                    drag.start(app, pressedAt, section = null)
-                                }
-                            }
-                            if (draggedOut) drag.move(it)
-                        },
-                        onRelease = {
-                            if (!draggedOut) {
-                                inside.finish()?.let { (dropped, target) ->
-                                    landing?.landOn(dropped, inside.pointer, LandingPlace.InFolder(folderId, dropped.key))
-                                    onDropInside(dropped, target)
-                                }
-                            } else {
-                                // Stays [draggedOut], so unseen, until it has closed.
-                                val dropped = drag.finish()
-                                onClose()
-                                dropped?.let { (dropped, target) -> onDropOut(dropped, group?.group?.id, target) }
-                            }
-                        },
-                        onCancel = {
-                            if (draggingInside && !draggedOut) landing?.landOn(app, inside.pointer, LandingPlace.InFolder(folderId, app.key))
-                            inside.cancel()
-                            if (draggedOut) drag.cancel()
-                            draggedOut = false
-                        },
-                    )
-                },
-                leading = { AppIcon(app) },
-                landingPlace = LandingPlace.InFolder(folderId, app.key),
-                onClickLabel = stringResource(R.string.a11y_open),
-                accessibilityActions = appActions(app),
-                // Like the main list: shrinks and fades a little while held, fades more once dragged.
-                pressed = isHeld && !inside.moved,
-                dimmed = isHeld && inside.moved,
-                horizontalPadding = FolderRowPadding,
-                modifier = if (group == null) Modifier else {
-                    Modifier.dropTarget(inside, DropTarget.App(app.key), edge = sectionTarget)
-                },
-                contentModifier = Modifier.occupies(occupied, app.key),
-            )
-        }
-    }
-    }
-
-    }
-
-    if (flight != null) FlyingTitle(flight, title, style.forFolder(LocalAppListStyle.current))
-
-    // The held app follows the finger inside the folder too. Once it's dragged out, the main
-    // list's drag takes over drawing it.
-    if (heldApp != null && draggingInside && drag.dragging == null) {
-        DragGhost(heldApp, pointer = { inside.pointer }, style = style, iconSize = DragIconSize)
-    }
-}
-
-/**
- * An app's round button over the wallpaper: the chosen icon shape, filled in [buttonColors] (Quick
- * Settings' colors, flipped on light wallpapers) around the app's icon (in its own colors, with "Color
- * icons"). With "Shadow" on, a soft [glow] of the overlay's tint sits behind it (clear when the
- * setting is off). [gestures] (a long press to drag it) go after the tap, so a drag doesn't
- * also open the app. [highlighted] while another app is held over it; [dimmed] while it's the
- * one being dragged.
- */
-@Composable
-private fun AppButton(
-    app: AppEntry,
-    buttonColors: RoundButtonColors,
-    dotColor: Color,
-    glow: Color,
-    highlighted: Boolean,
-    dimmed: Boolean,
-    modifier: Modifier = Modifier,
-    gestures: Modifier,
-    // For screen readers, standing in for dragging the button (see roundButtonActions).
-    accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
-    onClick: () -> Unit,
-) {
-    val scale by animateFloatAsState(if (highlighted) SlotHoverScale else 1f, label = "buttonScale")
-    val alpha by animateFloatAsState(if (dimmed) 0.4f else 1f, label = "buttonAlpha")
-    val (fill, content) = buttonColors
-    val shape = LocalIconShape.current
-    // With "Color icons" the app's whole icon, background and all, is the button: smaller,
-    // centered in the button's place so the slots still line up. Otherwise, its glyph sits on
-    // a filled button. Both are in the chosen shape.
-    val colored = app.coloredIcon?.takeIf { LocalColoredIcons.current }
-    // Not marked as a work or paused app to see, but screen readers say so.
-    val state = appState(app)
-    Box(
-        // [modifier] first, so a scale in it (see homeContent) shrinks the button and its glow
-        // together, towards the button's own center.
-        modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
-            .size(RoundButtonSize),
-        contentAlignment = Alignment.Center,
-    ) {
-        val size = if (colored != null) ColoredButtonSize else RoundButtonSize
-        Box(
-            Modifier
-                .wallpaperGlow(glow, size * 0.85f)
-                .size(size)
-                .clip(shape.toShape())
-                .then(if (colored != null) Modifier else Modifier.background(fill))
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.a11y_open), onClick = onClick)
-                .semantics {
-                    if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
-                    state?.let { stateDescription = it }
-                }
-                .then(gestures),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                bitmap = colored ?: app.icon,
-                contentDescription = app.name,
-                modifier = Modifier.landingPlace(LandingPlace.OnButton(app.key)).size(if (colored != null) ColoredButtonSize else RoundButtonIconSize),
-                colorFilter = if (colored != null) null else ColorFilter.tint(content),
-            )
-        }
-        // A notification dot on the button's edge, at the top end, with a rim
-        // in the icon's color so it stands out from the button and the wallpaper alike.
-        val dotGrowth by dotGrowth(hasDot(app))
-        Canvas(Modifier.size(size)) {
-            // A spring can go a little past nothing.
-            if (dotGrowth <= 0f) return@Canvas
-            val out = this.size.width / 2 * shape.diagonalEdge
-            val at = center + Offset(if (layoutDirection == LayoutDirection.Ltr) out else -out, -out)
-            drawCircle(content, (ButtonDotRadius + ButtonDotRim).toPx() * dotGrowth, at)
-            drawCircle(dotColor, ButtonDotRadius.toPx() * dotGrowth, at)
-        }
-    }
-}
-
-/** A round button's fill, and the color of what's on it. */
-private data class RoundButtonColors(val fill: Color, val content: Color)
-
-/**
- * The round buttons' colors, going with the list's text: light or dark like it, and with
- * [highContrast] (the "High contrast" preference) filled in the very same color.
- */
-@Composable
-private fun roundButtonColors(contrast: WallpaperContrast, highContrast: Boolean): RoundButtonColors {
-    val dark = colorResource(android.R.color.system_accent1_900)
-    val light = colorResource(android.R.color.system_accent1_100)
-    val (fill, content) = if (contrast.darkText) dark to light else light to dark
-    return RoundButtonColors(if (highContrast) contrast.strongestText else fill, content)
-}
-
-/**
- * The top of the screen while the status bar is hidden: tapping it opens the notification shade, as
- * does swiping down from there (which the list under it would otherwise see to).
- *
- * With [showBar], there's a small rounded bar where the status bar has its clock and notification
- * icons, in the color of the app list and centered over its icons ([iconCenter] from the screen's
- * edge, whether or not the list style shows them). With [showLowBattery], it says so on a pill
- * in the round buttons' colors, where the status bar has its battery icon, a little lower than
- * the bar. Both go away while something is over the home screen: see [uncovered], for
- * [covered] and [ownPopupOpen] too.
- */
-@Composable
-private fun TopTapArea(
-    showBar: Boolean,
-    showLowBattery: Boolean,
-    covered: Boolean,
-    ownPopupOpen: Boolean,
-    style: RowStyle,
-    buttonColors: RoundButtonColors,
-    statusBarHeight: Dp,
-    iconCenter: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val barAlpha by animateFloatAsState(if (showBar) 1f else 0f, tween(200), label = "notificationBar")
-    val lowBatteryAlpha by animateFloatAsState(if (showLowBattery) 1f else 0f, tween(200), label = "lowBattery")
-    val uncovered = uncovered(covered, ownPopupOpen)
-    fun GraphicsLayerScope.show(shown: Float) {
-        alpha = shown * uncovered.value
-        scaleX = CoveredScale + (1f - CoveredScale) * uncovered.value
-        scaleY = scaleX
-    }
-    val label = stringResource(R.string.notification_dots)
-    val hasNotifications = stringResource(R.string.a11y_has_notifications)
-    val lowBattery = stringResource(R.string.low_battery)
-    val aligned = iconCenter - NotificationBarWidth / 2
-    // A camera in that corner: start after it, as the clock does.
-    val cutout = LocalView.current.rootWindowInsets?.displayCutout?.boundingRectTop
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val screen = LocalWindowInfo.current.containerSize.width
-    val from = cutout?.let { if (rtl) screen - it.right else it.left } ?: 0
-    val to = cutout?.let { if (rtl) screen - it.left else it.right } ?: 0
-    val start = with(LocalDensity.current) {
-        val overlaps = to > from && from.toDp() < aligned + NotificationBarWidth && to.toDp() > aligned
-        if (overlaps) to.toDp() + 8.dp else aligned
-    }
-    // Likewise in the other corner, where the text ends in line with the round buttons, which are
-    // smaller with "Color icons".
-    val buttonInset = if (LocalColoredIcons.current) (RoundButtonSize - ColoredButtonSize) / 2 else 0.dp
-    val end = with(LocalDensity.current) {
-        val inCorner = to > from && from > screen * 3 / 4
-        if (inCorner) (screen - from).toDp() + 8.dp else ButtonsMargin + buttonInset
-    }
-    val context = LocalContext.current
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(maxOf(statusBarHeight, MinTouchHeight))
-            .clickable(
-                interactionSource = null,
-                indication = null,
-                onClickLabel = stringResource(R.string.a11y_open),
-                role = Role.Button,
-            ) { expandNotificationShade(context) }
-            .pointerInput(Unit) {
-                var opened = false
-                detectVerticalDragGestures(onDragStart = { opened = false }) { _, down ->
-                    if (down > 0 && !opened) {
-                        opened = true
-                        expandNotificationShade(context)
-                    }
-                }
-            }
-            .semantics {
-                contentDescription = label
-                val states = listOfNotNull(hasNotifications.takeIf { showBar }, lowBattery.takeIf { showLowBattery })
-                if (states.isNotEmpty()) stateDescription = states.joinToString()
-            },
-    ) {
-        Box(
-            Modifier
-                .padding(start = start, top = ((statusBarHeight - NotificationBarHeight) / 2).coerceAtLeast(0.dp))
-                .size(NotificationBarWidth, NotificationBarHeight)
-                .graphicsLayer { show(barAlpha) }
-                .background(style.text, CircleShape),
-        )
-        if (lowBatteryAlpha > 0f) {
-            val (fill, content) = buttonColors
-            Text(
-                lowBattery,
-                color = content,
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(end = end, top = LowBatteryDrop)
-                    .height(statusBarHeight)
-                    .wrapContentHeight(unbounded = true)
-                    .graphicsLayer { show(lowBatteryAlpha) }
-                    .background(fill, CircleShape)
-                    .padding(horizontal = 12.dp, vertical = 2.dp)
-                    // Said by the area as a whole.
-                    .clearAndSetSemantics { },
-            )
-        }
-    }
-}
-
-/**
- * From 1 to 0 as something covers the home screen, and back a little after it's gone: an open
- * folder or a dragged app or widget ([covered]), or anything that isn't part of the home screen. Android
- * doesn't tell apps that the notification shade is open, but the shade does take the focus from
- * the home screen, as do other apps and the power menu. Sonet's own menus and dialogs
- * ([ownPopupOpen]) do so too, but don't count.
- */
-@Composable
-private fun uncovered(covered: Boolean, ownPopupOpen: Boolean): State<Float> {
-    val focused = LocalWindowInfo.current.isWindowFocused
-    var focusTaken by remember { mutableStateOf(!focused) }
-    // Decided when the focus goes, not while it's away: a menu has closed slightly before the
-    // focus is back.
-    LaunchedEffect(focused) { focusTaken = !focused && !ownPopupOpen }
-    val away = covered || focusTaken
-    return animateFloatAsState(
-        targetValue = if (away) 0f else 1f,
-        animationSpec = if (away) tween(CoverMillis) else tween(UncoverMillis, delayMillis = UncoverDelayMillis),
-        label = "uncovered",
-    )
-}
-
-private const val CoverMillis = 120
-private const val UncoverMillis = 350
-private const val UncoverDelayMillis = 450
-/** How small the bar and the pill get as they go away. */
-private const val CoveredScale = 0.9f
-
-/** How far below the status bar's middle the text sits, to clear the display's round corner. */
-private val LowBatteryDrop = 10.dp
-private val NotificationBarWidth = 40.dp
-private val NotificationBarHeight = 6.dp
-// The least height for comfortable tapping (it stays within the empty space above the list).
-private val MinTouchHeight = 48.dp
-
-/**
- * A place to drop an app, in the round buttons' shape, shown while one is dragged ([visible]): a
- * free slot for such a button, or the trash. An outline in the list's text color, filled in faintly while the app is
- * over it ([highlighted]), with [content] inside.
- */
-@Composable
-private fun EmptySlot(
-    visible: Boolean,
-    highlighted: Boolean,
-    color: Color,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit = {},
-) {
-    val alpha by animateFloatAsState(if (visible) 1f else 0f, label = "slotAlpha")
-    val scale by animateFloatAsState(if (highlighted) SlotHoverScale else 1f, label = "slotScale")
-    val shape = LocalIconShape.current.toShape()
-    Box(
-        modifier
-            .graphicsLayer { this.alpha = alpha; scaleX = scale; scaleY = scale }
-            .size(RoundButtonSize)
-            .clip(shape)
-            .background(if (highlighted) color.copy(alpha = 0.25f) else Color.Transparent)
-            .border(1.5.dp, color.copy(alpha = 0.7f), shape),
-        contentAlignment = Alignment.Center,
-    ) { content() }
-}
-
-/** A trash can, whose lid lifts on the left while it's [open]. */
-@Composable
-private fun TrashIcon(open: Boolean, color: Color) {
-    val lid by animateFloatAsState(if (open) 1f else 0f, if (open) Motion.Release else Motion.Small, label = "trashLid")
-    val tint = ColorFilter.tint(color)
-    Box {
-        Image(painterResource(R.drawable.ic_trash_can), contentDescription = null, Modifier.size(RoundButtonIconSize), colorFilter = tint)
-        Image(
-            painterResource(R.drawable.ic_trash_lid),
-            contentDescription = null,
-            Modifier.size(RoundButtonIconSize).graphicsLayer {
-                rotationZ = TrashLidAngle * lid
-                transformOrigin = TrashLidHinge
-            },
-            colorFilter = tint,
-        )
-    }
-}
-
-private const val TrashLidAngle = 18f
-/** The right end of the lid in ic_trash_lid. */
-private val TrashLidHinge = TransformOrigin(20f / 24f, 6f / 24f)
-
-// How much a slot grows while a dragged app is over it.
-private const val SlotHoverScale = 1.12f
-private val RoundButtonIconSize = 30.dp
-// A colored icon on its own, as a button (still a comfortable touch target).
-private val ColoredButtonSize = AppRepository.COLORED_ICON_SIZE_DP.dp
-
-private val ButtonDotRadius = 5.5.dp
-private val ButtonDotRim = 1.5.dp
-/** How far along each axis the shape's edge is at 45 degrees, as a share of half its size. */
-private val IconShape.diagonalEdge: Float
-    get() = when (this) {
-        IconShape.Circle -> 0.707f
-        IconShape.Square -> 0.824f
-        IconShape.FourSided -> 0.85f
-        IconShape.SevenSided -> 0.7f
-    }
-
-// A little larger than a standard 56dp floating button.
-private val RoundButtonSize = 60.dp
 private val RoundButtonGap = 16.dp
 private val ColoredButtonGap = 8.dp
