@@ -25,3 +25,8 @@ keystore.properties
 play-service-account*.json
 # Notes for the next release; see RELEASING.md
 /release-notes.md
+
+# The site's copies of the README and privacy policy, made as it's built.
+/docs/index.md
+/docs/PRIVACY.md
+/docs/_site/

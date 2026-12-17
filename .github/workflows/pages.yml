@@ -1,0 +1,62 @@
+# Publishes docs/ on GitHub Pages, with the README as its index and the privacy policy. Both are
+# copied in here, so they're written once, at the top of the repository.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - README.md
+      - PRIVACY.md
+      - docs/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The README's pictures are in docs/ itself, and its license isn't part of the site.
+      - name: Add the README and the privacy policy
+        run: |
+          sed -e 's#src="docs/#src="#g' \
+              -e 's#](LICENSE)#](https://github.com/jerryjappinen/sonet-launcher/blob/main/LICENSE)#g' \
+              README.md > docs/index.md
+          cp PRIVACY.md docs/PRIVACY.md
+
+      # Where the site will be, for its links.
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1.0.13
+        with:
+          source: docs
+          destination: _site
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+
+  deploy:
+    name: Publish the site
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
