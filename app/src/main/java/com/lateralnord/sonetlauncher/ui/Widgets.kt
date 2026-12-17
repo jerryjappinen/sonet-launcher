@@ -664,8 +664,7 @@ interface ShelfDrag {
  * one to add: two columns that scroll up and down, filling a page of the preferences sheet.
  * [contentPadding] lets them scroll to the page's edges while starting in line with the rest.
  * Until [showWidgets], only their backgrounds are there, which appear in a ripple from the top
- * left. On the rare phone without any widgets,
- * Sonet's icon takes their place, in half the height: see [WidgetHost.hasWidgets].
+ * left. On the rare phone without any widgets, it isn't shown at all: see [WidgetHost.hasWidgets].
  */
 @Composable
 fun WidgetShelf(
@@ -680,10 +679,6 @@ fun WidgetShelf(
     // Null until loaded, in the background: empty cells stand in meanwhile.
     val loaded by produceState<List<WidgetChoice>?>(null) {
         value = withContext(Dispatchers.IO) { loadWidgetChoices(context, host) }
-    }
-    if (!host.hasWidgets) {
-        Box(modifier, contentAlignment = Alignment.Center) { AppIcon() }
-        return
     }
     // Only as the sheet opens: not on the way back from what opens over the preferences, or after
     // Android starts the home screen over.

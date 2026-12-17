@@ -84,6 +84,7 @@ import kotlinx.coroutines.launch
 /**
  * The home screen's sheet, from a long press on empty space, in two pages side by side: widgets to
  * add, then the launcher preferences. A bottom sheet half the screen tall, the same for both pages.
+ * On a phone without any widgets to add, only the preferences, without page dots.
  * No dimming behind it, so each
  * choice shows on the home screen right away. Choices apply (and are saved) as soon as they're
  * picked. Picking a widget, or Hidden apps, slides the sheet away first. Swiping the sheet
@@ -211,7 +212,11 @@ fun LauncherPreferencesSheet(
             ) {
                 // Two pages, side by side: the widgets, then the preferences. As tall as each other, so
                 // the sheet doesn't change height between them.
-                val pages = rememberPagerState(initialPage = if (startWithOptions) OptionsPage else WidgetsPage) { PageCount }
+                // Only the preferences on a phone without any widgets to add.
+                val withWidgets = widgetHost.hasWidgets
+                val pages = rememberPagerState(initialPage = if (startWithOptions && withWidgets) OptionsPage else WidgetsPage) {
+                    if (withWidgets) PageCount else 1
+                }
                 Box(
                     Modifier
                         .height(sheetPageHeight() + navigationBar)
@@ -232,7 +237,7 @@ fun LauncherPreferencesSheet(
                         },
                 ) {
                     HorizontalPager(pages, Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) { page ->
-                        when (page) {
+                        when (if (withWidgets) page else OptionsPage) {
                             WidgetsPage -> WidgetShelf(
                                 host = widgetHost,
                                 onPick = { info -> closeThen { onPickWidget(info) } },
@@ -250,7 +255,7 @@ fun LauncherPreferencesSheet(
                             else -> BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = navigationBar)) {
                                 // Everything a little bigger than it would be in less room.
                                 val density = LocalDensity.current
-                                EvenlySpaced(constraints.maxHeight, Modifier.verticalScroll(rememberScrollState())) {
+                                EvenlySpaced(constraints.maxHeight, dots = withWidgets, Modifier.verticalScroll(rememberScrollState())) {
                                   Column {
                                     // Wallpapers first, in rows that scroll sideways to the sheet's edges. Each
                                     // is only shown until "Set wallpaper": the one before can't always be put
@@ -377,7 +382,7 @@ fun LauncherPreferencesSheet(
                             }
                         }
                     }
-                    PageDots(pages, Modifier.align(Alignment.BottomCenter).padding(bottom = PageDotsGap + navigationBar))
+                    if (withWidgets) PageDots(pages, Modifier.align(Alignment.BottomCenter).padding(bottom = PageDotsGap + navigationBar))
                 }
             }
             if (openPopover != null || popover > 0f) {
@@ -558,11 +563,12 @@ internal val OptionGap = 8.dp
 private val PillGap = 6.dp
 /**
  * The wallpapers and then the preferences (its two children), with as much room above, between and
- * below them (up to the page dots) as there is: at least [EvenGapMin] each, scrolling if need be,
- * in a page [pageHeight] tall. The rings and rows have some room of their own, taken off each.
+ * below them (up to the page [dots], if there are any) as there is: at least [EvenGapMin] each,
+ * scrolling if need be, in a page [pageHeight] tall. The rings and rows have some room of their own,
+ * taken off each.
  */
 @Composable
-private fun EvenlySpaced(pageHeight: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun EvenlySpaced(pageHeight: Int, dots: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Layout(content, modifier.fillMaxWidth()) { measurables, constraints ->
         val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
         val (wallpapers, options) = measurables.map { it.measure(loose) }
@@ -571,7 +577,7 @@ private fun EvenlySpaced(pageHeight: Int, modifier: Modifier = Modifier, content
         // bottom, the dots and the room under them.
         val top = 4.dp.roundToPx()
         val between = (8.dp + (OptionGap + 2.dp) * OptionsScale).roundToPx()
-        val dots = (PageDotsGap + PageDotSize + PageDotsPadding * 2).roundToPx()
+        val dots = if (dots) (PageDotsGap + PageDotSize + PageDotsPadding * 2).roundToPx() else 0
         val gap = maxOf(EvenGapMin.roundToPx(), (pageHeight - wallpapers.height - options.height + top + between - dots) / 3)
         val height = maxOf(pageHeight, wallpapers.height + options.height + 3 * gap - top - between + dots)
         layout(constraints.maxWidth, height) {

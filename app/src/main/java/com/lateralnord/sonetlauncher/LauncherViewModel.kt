@@ -143,6 +143,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     init {
         // Once the apps are there, so they show first.
         viewModelScope.launch { apps.filterNotNull().collect { repository.saveIcons() } }
+        // Whether there are widgets to add, known before the sheet opens: without any, it has only
+        // the preferences. Apps bring and take their widgets with them.
+        viewModelScope.launch(Dispatchers.IO) { apps.filterNotNull().collect { widgetHost.availableWidgets() } }
 
         // Forget widgets whose app is gone, and release ids left over from an interrupted add.
         // (Not while a profile is locked or switched off: its widgets can't be found then, but
