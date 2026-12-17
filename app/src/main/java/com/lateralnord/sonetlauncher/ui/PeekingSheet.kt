@@ -122,6 +122,10 @@ interface PeekingSheetScope {
  * slides to a stop by itself, the first two are already where it's going, and [onSettling] is
  * true: what follows it can spring there in its own way.
  *
+ * The content stops above the navigation bar, and the sheet's color carries on behind it. With
+ * [behindNavigationBar], the content goes on behind it too, and keeps what must stay clear of it
+ * out of the way itself.
+ *
  * [away] slides it out of view but keeps it there, for a drag that started in it and goes on behind
  * it: without the sheet, the drag would end.
  */
@@ -137,6 +141,7 @@ fun PeekingSheet(
     onHeight: (Float) -> Unit = {},
     onOpenHeight: (Float) -> Unit = {},
     onSettling: (Boolean) -> Unit = {},
+    behindNavigationBar: Boolean = false,
     // While [held], the sheet won't close: a swipe down, back or a tap above it only nudges it, and
     // calls [onHeld]. Home still closes it.
     held: Boolean = false,
@@ -397,7 +402,7 @@ fun PeekingSheet(
             Column(Modifier.verticalScroll(scrollState)) {
                 sheetScope.content()
                 // Behind the navigation bar, the sheet's color carries on.
-                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+                if (!behindNavigationBar) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
         }
     }

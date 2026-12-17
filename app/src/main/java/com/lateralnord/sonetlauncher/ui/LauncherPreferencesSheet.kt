@@ -1,5 +1,11 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
@@ -175,9 +181,13 @@ fun LauncherPreferencesSheet(
         onHeight = onHeight,
         onOpenHeight = onOpenHeight,
         onSettling = onSettling,
+        // The widgets scroll and fade out all the way down to the bottom of the screen.
+        behindNavigationBar = true,
         shape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius),
     ) {
         val panelBack = rememberBackGesture(enabled = openPanel != null) { openPanel = null }
+        // What has to stay clear of the navigation bar, which the sheet goes on behind.
+        val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         // Still the one that was open while it fades out.
         var shownPanel by remember { mutableStateOf(openPanel) }
         fun open(panel: PreferencesPanel) { shownPanel = panel; openPanel = panel }
@@ -202,7 +212,25 @@ fun LauncherPreferencesSheet(
                 // Two pages, side by side: the widgets, then the preferences. As tall as each other, so
                 // the sheet doesn't change height between them.
                 val pages = rememberPagerState(initialPage = if (startWithOptions) OptionsPage else WidgetsPage) { PageCount }
-                Box(Modifier.height(sheetPageHeight())) {
+                Box(
+                    Modifier
+                        .height(sheetPageHeight() + navigationBar)
+                        // Behind the navigation bar, the widgets can be seen but not touched: a touch
+                        // there is most likely meant for the bar. Caught before anything in the pages
+                        // sees it.
+                        .pointerInput(navigationBar) {
+                            val bar = navigationBar.toPx()
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                if (down.position.y < size.height - bar) return@awaitEachGesture
+                                down.consume()
+                                do {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.forEach { it.consume() }
+                                } while (event.changes.any { it.pressed })
+                            }
+                        },
+                ) {
                     HorizontalPager(pages, Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) { page ->
                         when (page) {
                             WidgetsPage -> WidgetShelf(
@@ -213,13 +241,13 @@ fun LauncherPreferencesSheet(
                                     start = WidgetShelfGap,
                                     end = WidgetShelfGap,
                                     top = WidgetShelfGap,
-                                    bottom = PageDotsRoom,
+                                    bottom = PageDotsRoom + navigationBar,
                                 ),
                                 // Building previews takes long enough to make the sheet stutter as it slides up.
                                 showWidgets = settled,
-                                modifier = Modifier.fillMaxSize().fadingBottom(PageDotsRoom),
+                                modifier = Modifier.fillMaxSize().fadingBottom(PageDotsRoom + navigationBar),
                             )
-                            else -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                            else -> BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = navigationBar)) {
                                 // Everything a little bigger than it would be in less room.
                                 val density = LocalDensity.current
                                 EvenlySpaced(constraints.maxHeight, Modifier.verticalScroll(rememberScrollState())) {
@@ -348,7 +376,7 @@ fun LauncherPreferencesSheet(
                             }
                         }
                     }
-                    PageDots(pages, Modifier.align(Alignment.BottomCenter).padding(bottom = PageDotsGap))
+                    PageDots(pages, Modifier.align(Alignment.BottomCenter).padding(bottom = PageDotsGap + navigationBar))
                 }
             }
             if (openPopover != null || popover > 0f) {
@@ -403,7 +431,7 @@ fun LauncherPreferencesSheet(
                 }
             }
             if (openPanel != null || panel > 0f) {
-                val panelModifier = Modifier.matchParentSize().graphicsLayer {
+                val panelModifier = Modifier.matchParentSize().padding(bottom = navigationBar).graphicsLayer {
                     alpha = (2f * panel - 1f).coerceAtLeast(0f) * (1f - BackFade * panelBack.progress)
                     scaleX = 1f - BackShrink * panelBack.progress
                     scaleY = scaleX
