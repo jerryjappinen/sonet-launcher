@@ -1,5 +1,8 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import android.graphics.ImageDecoder
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
@@ -81,40 +84,58 @@ internal fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) -
 }
 
 /**
- * Plain colors, as circles in a row across the sheet, which scrolls sideways.
- * If one is the [current] wallpaper, it has a ring around it, and the row starts scrolled to it.
+ * Plain colors, as circles on two lines: the lighter half above, the darker half below, which has
+ * one more. Each line is in the middle, so the circles of one sit between those of the other. If
+ * one is the [current] wallpaper, it has a ring around it.
  */
 @Composable
 internal fun WallpaperColors(current: Wallpaper?, onPick: (WallpaperColor) -> Unit) {
-    val index = WallpaperColor.entries.indexOf(current as? WallpaperColor)
-    Row(
+    val colors = WallpaperColor.entries
+    val lines = listOf(colors.take(colors.size / 2), colors.drop(colors.size / 2))
+    // Each outline is its own color, lighter on a dark sheet and darker on a light one, so it
+    // stands out from the sheet without a color of its own.
+    val towards = if (isSystemInDarkTheme()) Color.White else Color.Black
+    BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState(centeredScroll(index, WallpaperColorSize)))
-            .selectableGroup()
+            // Room above for the ring.
             .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(WallpaperGap),
     ) {
-        // Each outline is its own color, lighter on a dark sheet and darker on a light one, so it
-        // stands out from the sheet without a color of its own.
-        val towards = if (isSystemInDarkTheme()) Color.White else Color.Black
-        WallpaperColor.entries.forEach { wallpaper ->
-            val label = stringResource(wallpaper.label)
-            val fill = Color(wallpaper.color)
-            Box(
-                Modifier
-                    .size(WallpaperColorSize)
-                    .currentRing(wallpaper == current, cornerRadius = WallpaperColorSize / 2)
-                    .clip(CircleShape)
-                    .background(fill)
-                    // Some are close to the sheet's own color.
-                    .border(1.dp, lerp(fill, towards, ColorOutlineShift), CircleShape)
-                    .selectable(selected = wallpaper == current, role = Role.RadioButton) { onPick(wallpaper) }
-                    .semantics { contentDescription = label },
-            )
+        // Smaller only if the longer line wouldn't fit.
+        val most = lines.maxOf { it.size }
+        val size = minOf(WallpaperColorSize, (maxWidth - WallpaperGap * (most - 1)) / most)
+        // As close to the circles on the other line, diagonally, as to those beside them: like a honeycomb.
+        val lineGap = (size + WallpaperGap) * HoneycombRise - size
+        Column(
+            Modifier.fillMaxWidth().selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(lineGap),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            lines.forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(WallpaperGap)) {
+                    line.forEach { wallpaper ->
+                        val label = stringResource(wallpaper.label)
+                        val fill = Color(wallpaper.color)
+                        Box(
+                            Modifier
+                                .size(size)
+                                .currentRing(wallpaper == current, cornerRadius = size / 2)
+                                .clip(CircleShape)
+                                .background(fill)
+                                // Some are close to the sheet's own color.
+                                .border(1.dp, lerp(fill, towards, ColorOutlineShift), CircleShape)
+                                .selectable(selected = wallpaper == current, role = Role.RadioButton) { onPick(wallpaper) }
+                                .semantics { contentDescription = label },
+                        )
+                    }
+                }
+            }
         }
     }
 }
+
+/** How far apart two lines of circles are, for a honeycomb, for each of their width: √3 / 2. */
+private const val HoneycombRise = 0.866f
 
 /** For Android's own wallpapers: as big as a picture, with a plus in the middle. */
 @Composable
@@ -140,30 +161,39 @@ private fun MoreWallpapersButton(onClick: () -> Unit) {
 private val PlusSize = 22.dp
 
 /** How far each color's outline is from it, towards white or black. */
-private const val ColorOutlineShift = 0.25f
+private const val ColorOutlineShift = 0.15f
 private val PlusStroke = 2.dp
 
 @Composable
 private fun WallpaperButton(wallpaper: WallpaperPicture, selected: Boolean, onClick: () -> Unit) {
     val label = stringResource(wallpaper.label)
     val resources = LocalResources.current
-    val width = with(LocalDensity.current) { WallpaperSize.width.roundToPx() }
-    // Read at about the size it's shown: in full, all of them would take a lot of memory.
-    val picture by produceState<ImageBitmap?>(null, wallpaper, width) {
+    val (width, height) = with(LocalDensity.current) { WallpaperSize.width.roundToPx() to WallpaperSize.height.roundToPx() }
+    // Read at about the size it's shown: in full, all of them would take a lot of memory. Big
+    // enough to cover the tile, which then crops it.
+    val picture by produceState<ImageBitmap?>(null, wallpaper, width, height) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 ImageDecoder.decodeBitmap(ImageDecoder.createSource(resources, wallpaper.image)) { decoder, info, _ ->
-                    decoder.setTargetSize(width, width * info.size.height / info.size.width)
+                    val scale = maxOf(width.toFloat() / info.size.width, height.toFloat() / info.size.height)
+                    decoder.setTargetSize(
+                        (info.size.width * scale).roundToInt(),
+                        (info.size.height * scale).roundToInt(),
+                    )
                 }.asImageBitmap()
             }.getOrNull()
         }
     }
+    // As around the colors: the picture's own edge, a little lighter on a dark sheet and darker on
+    // a light one. Drawn over it, so it's that much of white or black on whatever is there.
+    val outline = (if (isSystemInDarkTheme()) Color.White else Color.Black).copy(alpha = ColorOutlineShift)
     Box(
         Modifier
             .size(WallpaperSize)
             .currentRing(selected, WallpaperCornerRadius)
             .clip(RoundedCornerShape(WallpaperCornerRadius))
             .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, outline, RoundedCornerShape(WallpaperCornerRadius))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = label },
     ) {
@@ -198,11 +228,11 @@ private val RingGap = 1.5.dp
 private val RingWidth = 2.dp
 
 private val WallpaperCornerRadius = 10.dp
-/** As tall for its width as the pictures are. */
-private val WallpaperSize = DpSize(72.dp, 90.dp)
+/** Narrower for its height than the pictures, more like a phone's screen: they're cropped at the sides. */
+private val WallpaperSize = DpSize(66.dp, 100.dp)
 private val WallpaperGap = 8.dp
 private val WallpaperMargin = 28.dp
-private val WallpaperColorSize = 32.dp
+private val WallpaperColorSize = 36.dp
 
 /**
  * Where a row of wallpapers [width] wide each starts scrolled to, so that the one at [index] is in
@@ -241,5 +271,6 @@ internal val WallpaperColor.label: Int
         WallpaperColor.Blush -> R.string.color_blush
         WallpaperColor.Sage -> R.string.color_sage
         WallpaperColor.Sky -> R.string.color_sky
+        WallpaperColor.Lavender -> R.string.color_lavender
         WallpaperColor.White -> R.string.color_white
     }

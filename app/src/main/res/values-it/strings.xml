@@ -31,9 +31,9 @@
     <string name="status_bar">Barra di stato</string>
     <string name="colored_icons">Icone a colori</string>
     <string name="notification_dots">Notifiche</string>
-    <string name="swipe_down">Scorri giù ovunque</string>
+    <string name="swipe_down">Impostazioni rapide con scorrimento</string>
     <string name="notification_access_title">Indicatori di notifica</string>
-    <string name="notification_access_reason">Per vedere gli indicatori di notifica, consenti a Sonet Launcher di accedere alle tue notifiche. Il loro contenuto non lascerà mai il tuo dispositivo.</string>
+    <string name="notification_access_reason">Sonet ha bisogno dell\'accesso alle notifiche per mostrare gli indicatori. Il contenuto delle notifiche non lascerà il tuo dispositivo.</string>
     <string name="notification_access_continue">Continua</string>
     <string name="notification_access_not_now">Non ora</string>
     <string name="more_wallpapers">Altri sfondi</string>
@@ -59,6 +59,7 @@
     <string name="color_blush">Rosa tenue</string>
     <string name="color_sage">Salvia</string>
     <string name="color_sky">Celeste</string>
+    <string name="color_lavender">Lavanda</string>
     <string name="color_white">Bianco</string>
     <string name="change_font_size">Dimensioni carattere</string>
     <string name="hide_app">Nascondi app</string>

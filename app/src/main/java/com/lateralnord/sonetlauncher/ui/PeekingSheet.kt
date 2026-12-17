@@ -118,7 +118,13 @@ interface PeekingSheetScope {
  *
  * [onOpenness] follows how far it's open: from 0 (hidden) to 1 (where it first opens to, or
  * further), also while it's dragged. [onHeight] follows how much of the screen it covers, in
- * pixels from the bottom.
+ * pixels from the bottom, and [onOpenHeight] how much it covers where it first opens to. While it
+ * slides to a stop by itself, the first two are already where it's going, and [onSettling] is
+ * true: what follows it can spring there in its own way.
+ *
+ * The content stops above the navigation bar, and the sheet's color carries on behind it. With
+ * [behindNavigationBar], the content goes on behind it too, and keeps what must stay clear of it
+ * out of the way itself.
  *
  * [away] slides it out of view but keeps it there, for a drag that started in it and goes on behind
  * it: without the sheet, the drag would end.
@@ -133,6 +139,9 @@ fun PeekingSheet(
     onTapAbove: (() -> Unit)? = null,
     onOpenness: (Float) -> Unit = {},
     onHeight: (Float) -> Unit = {},
+    onOpenHeight: (Float) -> Unit = {},
+    onSettling: (Boolean) -> Unit = {},
+    behindNavigationBar: Boolean = false,
     // While [held], the sheet won't close: a swipe down, back or a tap above it only nudges it, and
     // calls [onHeld]. Home still closes it.
     held: Boolean = false,
@@ -194,12 +203,24 @@ fun PeekingSheet(
         finish()
     }
 
+    // Where it is, or while it slides to a stop by itself, where it's going.
+    fun reportedOffset(): Float {
+        if (state.isAnimationRunning) {
+            val target = state.anchors.positionOf(state.targetValue)
+            if (!target.isNaN()) return target
+        }
+        return state.offset
+    }
+    val currentOnSettling by rememberUpdatedState(onSettling)
+    LaunchedEffect(state) {
+        snapshotFlow { state.isAnimationRunning }.collect { currentOnSettling(it) }
+    }
     val currentOnOpenness by rememberUpdatedState(onOpenness)
     LaunchedEffect(state) {
         snapshotFlow {
             val hiddenAt = state.anchors.positionOf(SheetStop.Hidden)
             val openAt = state.anchors.positionOf(if (state.anchors.hasPositionFor(SheetStop.Peek)) SheetStop.Peek else SheetStop.Expanded)
-            val openness = (hiddenAt - state.offset) / (hiddenAt - openAt)
+            val openness = (hiddenAt - reportedOffset()) / (hiddenAt - openAt)
             // Not a number before the sheet is laid out.
             if (openness.isNaN()) 0f else openness.coerceIn(0f, 1f)
         }.collect { currentOnOpenness(it) }
@@ -207,11 +228,19 @@ fun PeekingSheet(
     val currentOnHeight by rememberUpdatedState(onHeight)
     LaunchedEffect(state) {
         snapshotFlow {
-            val height = state.anchors.positionOf(SheetStop.Hidden) - state.offset
+            val height = state.anchors.positionOf(SheetStop.Hidden) - reportedOffset()
             if (height.isNaN()) 0f else height.coerceAtLeast(0f)
         }.collect { currentOnHeight(it) }
     }
-    DisposableEffect(Unit) { onDispose { currentOnOpenness(0f); currentOnHeight(0f) } }
+    val currentOnOpenHeight by rememberUpdatedState(onOpenHeight)
+    LaunchedEffect(state) {
+        snapshotFlow {
+            val openAt = state.anchors.positionOf(if (state.anchors.hasPositionFor(SheetStop.Peek)) SheetStop.Peek else SheetStop.Expanded)
+            val height = state.anchors.positionOf(SheetStop.Hidden) - openAt
+            if (height.isNaN()) 0f else height.coerceAtLeast(0f)
+        }.collect { currentOnOpenHeight(it) }
+    }
+    DisposableEffect(Unit) { onDispose { currentOnOpenness(0f); currentOnHeight(0f); currentOnSettling(false) } }
 
     // How far a held sheet is pulled down, or nudged. Never up, where the screen behind would show
     // below it, though the spring goes past 0 on its way back.
@@ -373,7 +402,7 @@ fun PeekingSheet(
             Column(Modifier.verticalScroll(scrollState)) {
                 sheetScope.content()
                 // Behind the navigation bar, the sheet's color carries on.
-                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+                if (!behindNavigationBar) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
         }
     }

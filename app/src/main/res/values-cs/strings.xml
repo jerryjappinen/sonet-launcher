@@ -31,9 +31,9 @@
     <string name="status_bar">Stavový řádek</string>
     <string name="colored_icons">Barevné ikony</string>
     <string name="notification_dots">Oznámení</string>
-    <string name="swipe_down">Přejetí dolů kdekoli</string>
+    <string name="swipe_down">Rychlé nastavení přejetím</string>
     <string name="notification_access_title">Puntíky s oznámením</string>
-    <string name="notification_access_reason">Pokud chcete vidět puntíky s\u00A0oznámením, povolte aplikaci Sonet Launcher přístup k\u00A0oznámením. Jejich obsah nikdy neopustí vaše zařízení.</string>
+    <string name="notification_access_reason">Sonet potřebuje přístup k\u00A0oznámením, aby mohl zobrazovat puntíky. Obsah oznámení neopustí vaše zařízení.</string>
     <string name="notification_access_continue">Pokračovat</string>
     <string name="notification_access_not_now">Teď ne</string>
     <string name="more_wallpapers">Další tapety</string>
@@ -59,6 +59,7 @@
     <string name="color_blush">Jemně růžová</string>
     <string name="color_sage">Šalvějová</string>
     <string name="color_sky">Nebesky modrá</string>
+    <string name="color_lavender">Levandulová</string>
     <string name="color_white">Bílá</string>
     <string name="change_font_size">Velikost písma</string>
     <string name="hide_app">Skrýt aplikaci</string>

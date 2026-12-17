@@ -31,9 +31,9 @@
     <string name="status_bar">Statusbjælke</string>
     <string name="colored_icons">Farvede ikoner</string>
     <string name="notification_dots">Notifikationer</string>
-    <string name="swipe_down">Stryg nedad overalt</string>
+    <string name="swipe_down">Hurtige indstillinger med et stryg</string>
     <string name="notification_access_title">Notifikationsprikker</string>
-    <string name="notification_access_reason">Giv Sonet Launcher adgang til dine notifikationer for at se notifikationsprikker. Indholdet af dine notifikationer forlader aldrig din enhed.</string>
+    <string name="notification_access_reason">Sonet skal have adgang til notifikationer for at vise prikker. Indholdet af notifikationerne forlader ikke din enhed.</string>
     <string name="notification_access_continue">Fortsæt</string>
     <string name="notification_access_not_now">Ikke nu</string>
     <string name="more_wallpapers">Flere baggrunde</string>
@@ -59,6 +59,7 @@
     <string name="color_blush">Sart rosa</string>
     <string name="color_sage">Salvie</string>
     <string name="color_sky">Himmelblå</string>
+    <string name="color_lavender">Lavendel</string>
     <string name="color_white">Hvid</string>
     <string name="change_font_size">Skriftstørrelse</string>
     <string name="hide_app">Skjul app</string>

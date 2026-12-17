@@ -8,9 +8,11 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.graphics.Rect
 import android.net.Uri
 import android.util.Log
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
@@ -74,6 +76,28 @@ fun expandNotificationShade(context: Context) {
 }
 
 /**
+ * The middle of [picture], as wide or as tall as the screen's shape allows: what its preview in the
+ * launcher preferences shows. Without it, Android shows another part of it.
+ */
+private fun centeredCrop(context: Context, picture: WallpaperPicture): Rect? {
+    val screen = context.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds
+    val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.resources.openRawResource(picture.image).use { BitmapFactory.decodeStream(it, null, size) }
+    val (width, height) = size.outWidth to size.outHeight
+    if (width <= 0 || height <= 0 || screen.isEmpty) return null
+    // Whichever way the picture is wider than the screen, it's cut on both sides of that.
+    return if (width.toLong() * screen.height() > height.toLong() * screen.width()) {
+        val cropWidth = (height.toLong() * screen.width() / screen.height()).toInt()
+        val left = (width - cropWidth) / 2
+        Rect(left, 0, left + cropWidth, height)
+    } else {
+        val cropHeight = (width.toLong() * screen.height() / screen.width()).toInt()
+        val top = (height - cropHeight) / 2
+        Rect(0, top, width, top + cropHeight)
+    }
+}
+
+/**
  * Makes [wallpaper] the wallpaper of both the home and the lock screen, and returns the ID
  * Android gave it (see [currentWallpaperId]), or null if that didn't work. Android then picks its theme colors from it, unless the user chose a color of their own.
  * Takes a moment: not for the main thread.
@@ -85,7 +109,7 @@ fun setWallpaper(context: Context, wallpaper: Wallpaper): Int? = runCatching {
     val screens = WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
     when (wallpaper) {
         is WallpaperPicture -> context.resources.openRawResource(wallpaper.image).use { image ->
-            manager.setStream(image, null, true, screens)
+            manager.setStream(image, centeredCrop(context, wallpaper), true, screens)
         }
         // Android stretches it to fill the screen.
         is WallpaperColor -> {

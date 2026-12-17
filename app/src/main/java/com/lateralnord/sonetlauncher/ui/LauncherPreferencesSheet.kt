@@ -1,5 +1,15 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
 import android.appwidget.AppWidgetProviderInfo
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -74,6 +84,7 @@ import kotlinx.coroutines.launch
 /**
  * The home screen's sheet, from a long press on empty space, in two pages side by side: widgets to
  * add, then the launcher preferences. A bottom sheet half the screen tall, the same for both pages.
+ * On a phone without any widgets to add, only the preferences, without page dots.
  * No dimming behind it, so each
  * choice shows on the home screen right away. Choices apply (and are saved) as soon as they're
  * picked. Picking a widget, or Hidden apps, slides the sheet away first. Swiping the sheet
@@ -103,6 +114,8 @@ fun LauncherPreferencesSheet(
     iconShape: IconShape,
     onIconShapeChange: (IconShape) -> Unit,
     notificationDots: Boolean,
+    // Without access, the bell isn't struck through: the dots aren't turned off, only not set up.
+    notificationAccess: Boolean,
     onNotificationDotsChange: (Boolean) -> Unit,
     // Which of Sonet's own wallpapers is in use, if any.
     currentWallpaper: Wallpaper?,
@@ -134,6 +147,8 @@ fun LauncherPreferencesSheet(
     // See [PeekingSheet].
     onOpenness: (Float) -> Unit = {},
     onHeight: (Float) -> Unit = {},
+    onOpenHeight: (Float) -> Unit = {},
+    onSettling: (Boolean) -> Unit = {},
 ) {
     var openPanel by rememberSaveable { mutableStateOf<PreferencesPanel?>(null) }
     // The preferences fade out, then the panel in.
@@ -165,9 +180,15 @@ fun LauncherPreferencesSheet(
         },
         onOpenness = onOpenness,
         onHeight = onHeight,
+        onOpenHeight = onOpenHeight,
+        onSettling = onSettling,
+        // The widgets scroll and fade out all the way down to the bottom of the screen.
+        behindNavigationBar = true,
         shape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius),
     ) {
         val panelBack = rememberBackGesture(enabled = openPanel != null) { openPanel = null }
+        // What has to stay clear of the navigation bar, which the sheet goes on behind.
+        val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         // Still the one that was open while it fades out.
         var shownPanel by remember { mutableStateOf(openPanel) }
         fun open(panel: PreferencesPanel) { shownPanel = panel; openPanel = panel }
@@ -191,10 +212,32 @@ fun LauncherPreferencesSheet(
             ) {
                 // Two pages, side by side: the widgets, then the preferences. As tall as each other, so
                 // the sheet doesn't change height between them.
-                val pages = rememberPagerState(initialPage = if (startWithOptions) OptionsPage else WidgetsPage) { PageCount }
-                Box(Modifier.height(sheetPageHeight())) {
+                // Only the preferences on a phone without any widgets to add.
+                val withWidgets = widgetHost.hasWidgets
+                val pages = rememberPagerState(initialPage = if (startWithOptions && withWidgets) OptionsPage else WidgetsPage) {
+                    if (withWidgets) PageCount else 1
+                }
+                Box(
+                    Modifier
+                        .height(sheetPageHeight() + navigationBar)
+                        // Behind the navigation bar, the widgets can be seen but not touched: a touch
+                        // there is most likely meant for the bar. Caught before anything in the pages
+                        // sees it.
+                        .pointerInput(navigationBar) {
+                            val bar = navigationBar.toPx()
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                if (down.position.y < size.height - bar) return@awaitEachGesture
+                                down.consume()
+                                do {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.forEach { it.consume() }
+                                } while (event.changes.any { it.pressed })
+                            }
+                        },
+                ) {
                     HorizontalPager(pages, Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) { page ->
-                        when (page) {
+                        when (if (withWidgets) page else OptionsPage) {
                             WidgetsPage -> WidgetShelf(
                                 host = widgetHost,
                                 onPick = { info -> closeThen { onPickWidget(info) } },
@@ -203,16 +246,16 @@ fun LauncherPreferencesSheet(
                                     start = WidgetShelfGap,
                                     end = WidgetShelfGap,
                                     top = WidgetShelfGap,
-                                    bottom = PageDotsRoom,
+                                    bottom = PageDotsRoom + navigationBar,
                                 ),
                                 // Building previews takes long enough to make the sheet stutter as it slides up.
                                 showWidgets = settled,
-                                modifier = Modifier.fillMaxSize().fadingBottom(PageDotsRoom),
+                                modifier = Modifier.fillMaxSize().fadingBottom(PageDotsRoom + navigationBar),
                             )
-                            else -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                            else -> BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = navigationBar)) {
                                 // Everything a little bigger than it would be in less room.
                                 val density = LocalDensity.current
-                                EvenlySpaced(constraints.maxHeight, Modifier.verticalScroll(rememberScrollState())) {
+                                EvenlySpaced(constraints.maxHeight, dots = withWidgets, Modifier.verticalScroll(rememberScrollState())) {
                                   Column {
                                     // Wallpapers first, in rows that scroll sideways to the sheet's edges. Each
                                     // is only shown until "Set wallpaper": the one before can't always be put
@@ -263,6 +306,7 @@ fun LauncherPreferencesSheet(
                                                                 label = stringResource(style.label),
                                                                 selected = style == appListStyle,
                                                                 onClick = { onAppListStyleChange(style) },
+                                                                iconShape = iconShape.takeIf { style == AppListStyle.LeftWithColoredIcons },
                                                             )
                                                         }
                                                     }
@@ -282,8 +326,9 @@ fun LauncherPreferencesSheet(
                                                         toggle = true,
                                                     ) { color ->
                                                         // Struck through when off, the stroke drawn across as it turns off.
+                                                        // Not before Sonet has access: until then, they're not set up yet.
                                                         val off by animateFloatAsState(
-                                                            if (notificationDots) 0f else 1f,
+                                                            if (notificationDots || !notificationAccess) 0f else 1f,
                                                             tween(BellStrokeMillis, easing = FastOutSlowInEasing),
                                                             label = "bell",
                                                         )
@@ -337,7 +382,7 @@ fun LauncherPreferencesSheet(
                             }
                         }
                     }
-                    PageDots(pages, Modifier.align(Alignment.BottomCenter).padding(bottom = PageDotsGap))
+                    if (withWidgets) PageDots(pages, Modifier.align(Alignment.BottomCenter).padding(bottom = PageDotsGap + navigationBar))
                 }
             }
             if (openPopover != null || popover > 0f) {
@@ -392,7 +437,7 @@ fun LauncherPreferencesSheet(
                 }
             }
             if (openPanel != null || panel > 0f) {
-                val panelModifier = Modifier.matchParentSize().graphicsLayer {
+                val panelModifier = Modifier.matchParentSize().padding(bottom = navigationBar).graphicsLayer {
                     alpha = (2f * panel - 1f).coerceAtLeast(0f) * (1f - BackFade * panelBack.progress)
                     scaleX = 1f - BackShrink * panelBack.progress
                     scaleY = scaleX
@@ -446,14 +491,33 @@ private val PageDotsRoom = 40.dp
 private val PageDotsGap = 12.dp
 
 /**
- * A dot for each of the [pages], the one shown in the accent color. Not for screen readers, which
+ * A dot for each of the [pages], the one shown in the accent color, on a pill of their own. A tap
+ * on it goes to the next page, and from the last back to the first. Not for screen readers, which
  * read out where they are as they swipe.
  */
 @Composable
 private fun PageDots(pages: PagerState, modifier: Modifier = Modifier) {
-    val on = MaterialTheme.colorScheme.primary
-    val off = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-    Row(modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(PageDotSize)) {
+    // Shades of the accent color, all solid: the pill lightest (or darkest, in dark theme), the
+    // page shown the accent itself, and the other in between.
+    val colors = MaterialTheme.colorScheme
+    val background = colors.primaryContainer
+    val on = colors.primary
+    val off = lerp(background, on, PageDotOffShade)
+    val scope = rememberCoroutineScope()
+    Row(
+        modifier
+            .clearAndSetSemantics {}
+            .clip(CircleShape)
+            .background(background)
+            .clickable {
+                // Where it's going, if it's on its way somewhere already.
+                val next = (pages.targetPage + 1) % pages.pageCount
+                scope.launch { pages.animateScrollToPage(next) }
+            }
+            // As much room around the dots on every side.
+            .padding(PageDotsPadding),
+        horizontalArrangement = Arrangement.spacedBy(PageDotSize),
+    ) {
         repeat(pages.pageCount) { page ->
             Box(
                 Modifier
@@ -469,6 +533,8 @@ private fun PageDots(pages: PagerState, modifier: Modifier = Modifier) {
 }
 
 private val PageDotSize = 8.dp
+private val PageDotsPadding = 10.dp
+private const val PageDotOffShade = 0.35f
 
 /** Fades out what's in the bottom [height] of this, where it scrolls out of sight behind [PageDots]. */
 private fun Modifier.fadingBottom(height: Dp): Modifier = this
@@ -497,11 +563,12 @@ internal val OptionGap = 8.dp
 private val PillGap = 6.dp
 /**
  * The wallpapers and then the preferences (its two children), with as much room above, between and
- * below them (up to the page dots) as there is: at least [EvenGapMin] each, scrolling if need be,
- * in a page [pageHeight] tall. The rings and rows have some room of their own, taken off each.
+ * below them (up to the page [dots], if there are any) as there is: at least [EvenGapMin] each,
+ * scrolling if need be, in a page [pageHeight] tall. The rings and rows have some room of their own,
+ * taken off each.
  */
 @Composable
-private fun EvenlySpaced(pageHeight: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun EvenlySpaced(pageHeight: Int, dots: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Layout(content, modifier.fillMaxWidth()) { measurables, constraints ->
         val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
         val (wallpapers, options) = measurables.map { it.measure(loose) }
@@ -510,7 +577,7 @@ private fun EvenlySpaced(pageHeight: Int, modifier: Modifier = Modifier, content
         // bottom, the dots and the room under them.
         val top = 4.dp.roundToPx()
         val between = (8.dp + (OptionGap + 2.dp) * OptionsScale).roundToPx()
-        val dots = (PageDotsGap + PageDotSize).roundToPx()
+        val dots = if (dots) (PageDotsGap + PageDotSize + PageDotsPadding * 2).roundToPx() else 0
         val gap = maxOf(EvenGapMin.roundToPx(), (pageHeight - wallpapers.height - options.height + top + between - dots) / 3)
         val height = maxOf(pageHeight, wallpapers.height + options.height + 3 * gap - top - between + dots)
         layout(constraints.maxWidth, height) {

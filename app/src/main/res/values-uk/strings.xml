@@ -31,9 +31,9 @@
     <string name="status_bar">Рядок стану</string>
     <string name="colored_icons">Кольорові значки</string>
     <string name="notification_dots">Сповіщення</string>
-    <string name="swipe_down">Свайп униз будь-де</string>
+    <string name="swipe_down">Швидкі налаштування свайпом</string>
     <string name="notification_access_title">Значки сповіщень</string>
-    <string name="notification_access_reason">Щоб бачити значки сповіщень, надайте Sonet Launcher доступ до сповіщень. Їхній вміст ніколи не залишить ваш пристрій.</string>
+    <string name="notification_access_reason">Sonet потрібен доступ до сповіщень, щоб показувати значки. Вміст сповіщень не залишить ваш пристрій.</string>
     <string name="notification_access_continue">Продовжити</string>
     <string name="notification_access_not_now">Не зараз</string>
     <string name="more_wallpapers">Інші фонові малюнки</string>
@@ -59,6 +59,7 @@
     <string name="color_blush">Ніжно-рожевий</string>
     <string name="color_sage">Шавлієвий</string>
     <string name="color_sky">Небесно-блакитний</string>
+    <string name="color_lavender">Лавандовий</string>
     <string name="color_white">Білий</string>
     <string name="change_font_size">Розмір шрифту</string>
     <string name="hide_app">Сховати додаток</string>

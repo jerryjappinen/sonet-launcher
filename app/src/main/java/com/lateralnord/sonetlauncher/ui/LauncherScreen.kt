@@ -232,6 +232,39 @@ private const val SheetListShrink = 0.06f
 private val SheetListGap = 16.dp
 
 /**
+ * How far up to move something out of the sheet's way, [liftAt] a height it covers. Until the
+ * sheet is where it first opens to, [openHeight], it moves evenly with [progress] (0 to 1) towards
+ * where it'll be then, so that it starts and ends with the list's shrink. Beyond that, as the sheet
+ * is pulled further up, it also moves as far as the sheet's top does.
+ */
+private inline fun sheetLift(cover: Float, openHeight: Float, progress: Float, liftAt: (Float) -> Float): Float {
+    if (openHeight <= 0f || progress <= 0f) return 0f
+    val atOpen = liftAt(openHeight)
+    // What the sheet covers beyond where [progress] has it: nothing, while it's opening, also as
+    // the list's spring goes a little past the end and back.
+    val beyond = (cover - openHeight * progress).coerceAtLeast(0f)
+    val further = if (beyond > 0f) liftAt(openHeight + beyond) - atOpen else 0f
+    return atOpen * progress + further
+}
+
+/**
+ * How the list and the round buttons follow the sheet, the same for all of them to keep them in
+ * step. While the sheet is [settling], they spring to where it's going, about as fast as it does:
+ * [opening], a little past it and back; closing, not, so the list doesn't get bigger than it
+ * usually is. While it's dragged, they follow it closely.
+ */
+private fun sheetFollowSpring(opening: Boolean, settling: Boolean) = spring(
+    dampingRatio = if (settling && opening) SheetFollowBounce else Spring.DampingRatioNoBouncy,
+    stiffness = if (settling) SheetFollowStiffness else Spring.StiffnessMedium,
+    // Fine enough for the list's lift, which follows the openness across much of the screen.
+    visibilityThreshold = 0.0005f,
+)
+
+private const val SheetFollowBounce = 0.75f
+/** As the sheet's own (see [Motion.Sheet]). */
+private const val SheetFollowStiffness = 500f
+
+/**
  * How far up to move the list, scaled by [scale] around its center, for it to end at [top]: only
  * as far as its first item can go without leaving its usual place at the top of the screen. A list
  * that fills the screen doesn't move.
@@ -319,6 +352,8 @@ fun LauncherScreen(
     iconShape: IconShape,
     // Chosen in Launcher preferences: a dot on apps with notifications, and those apps.
     notificationDots: Boolean,
+    // Whether Sonet has access to notifications, which the dots need.
+    notificationAccess: Boolean,
     dottedApps: Set<DottedApp>,
     // Whether there's anything in the notification shade.
     shadeHasNotifications: Boolean,
@@ -415,6 +450,8 @@ fun LauncherScreen(
     // How far that sheet is open (0 to 1): the list shrinks a little with it. Smoothed, for when
     // the sheet goes away at once.
     var sheetOpenness by remember { mutableFloatStateOf(0f) }
+    // Whether it's sliding to a stop by itself: then the values above are where it's going.
+    var sheetSettling by remember { mutableStateOf(false) }
     // Not animateFloatAsState: reading sheetOpenness here would recompose the whole home screen on
     // every frame of the sheet's slide.
     val sheetShrink = remember { Animatable(0f) }
@@ -422,21 +459,35 @@ fun LauncherScreen(
     // way meanwhile: for the list, it's as if it's closed.
     var newWidget by remember { mutableStateOf<NewWidgetDrag?>(null) }
     LaunchedEffect(sheetShrink) {
-        snapshotFlow { if (newWidget?.moved == true) 0f else sheetOpenness }.collect { openness ->
-            this@LaunchedEffect.launch { sheetShrink.animateTo(openness, spring(stiffness = Spring.StiffnessMedium)) }
+        snapshotFlow { (if (newWidget?.moved == true) 0f else sheetOpenness) to sheetSettling }.collect { (openness, settling) ->
+            this@LaunchedEffect.launch { sheetShrink.animateTo(openness, sheetFollowSpring(openness > sheetShrink.value, settling)) }
         }
     }
     // How much of the screen the sheet covers, in pixels: the list and the round buttons move up
     // to stay in view above it. Smoothed in the same way.
     var sheetHeight by remember { mutableFloatStateOf(0f) }
+    // How much it covers where it first opens to. Until it's there, the list and the round buttons
+    // move towards where they'll be then, in step with the list's shrink. Smoothed too, if it
+    // changes while open.
+    var sheetOpenHeight by remember { mutableFloatStateOf(0f) }
+    val sheetOpenCover = remember { Animatable(0f) }
+    LaunchedEffect(sheetOpenCover) {
+        snapshotFlow { sheetOpenHeight }.collect { height ->
+            this@LaunchedEffect.launch {
+                if (sheetOpenCover.value <= 0f || sheetShrink.value <= 0f) sheetOpenCover.snapTo(height)
+                else sheetOpenCover.animateTo(height, sheetFollowSpring(opening = false, settling = false))
+            }
+        }
+    }
     val sheetCover = remember { Animatable(0f) }
     LaunchedEffect(sheetCover) {
-        snapshotFlow { if (newWidget?.moved == true) 0f else sheetHeight }.collect { height ->
-            this@LaunchedEffect.launch { sheetCover.animateTo(height, spring(stiffness = Spring.StiffnessMedium)) }
+        snapshotFlow { (if (newWidget?.moved == true) 0f else sheetHeight) to sheetSettling }.collect { (height, settling) ->
+            this@LaunchedEffect.launch { sheetCover.animateTo(height, sheetFollowSpring(height > sheetCover.value, settling)) }
         }
     }
     // How long a press that opens the sheet takes, if longer than usual.
     val sheetPressMillis = sheetPressMillis(locked)
+    val pressRipples = rememberPressRipples()
     // A message at the top of the screen (a string resource), while there is one.
     var toast by remember { mutableStateOf<Int?>(null) }
     // Whether the sheet opens on the preferences, rather than the widgets.
@@ -969,6 +1020,7 @@ fun LauncherScreen(
         LocalLanding provides landing,
         LocalLocked provides locked,
         LocalDottedApps provides if (notificationDots) dottedApps else emptySet(),
+        LocalPressRipples provides pressRipples,
     ) {
         Box(
             Modifier
@@ -1001,10 +1053,10 @@ fun LauncherScreen(
                         val scale = 1f - SheetListShrink * sheetShrink.value
                         scaleX = scale
                         scaleY = scale
-                        if (sheetCover.value > 0f) {
-                            translationY = -listState.layoutInfo.liftAbove(
-                                top = size.height - sheetCover.value - SheetListGap.toPx(),
-                                scale = scale,
+                        translationY = -sheetLift(sheetCover.value, sheetOpenCover.value, sheetShrink.value) { cover ->
+                            listState.layoutInfo.liftAbove(
+                                top = size.height - cover - SheetListGap.toPx(),
+                                scale = 1f - SheetListShrink,
                             )
                         }
                     }
@@ -1379,10 +1431,10 @@ fun LauncherScreen(
                     // Above the sheet while it's open, like the list: changes to them show there
                     // too. The top one stays on the screen, even if there's no room for them all.
                     .graphicsLayer {
-                        if (sheetCover.value > 0f) {
-                            val bottom = buttonsBottom.toPx()
-                            val room = screenHeight - bottom - size.height - statusBarPadding.calculateTopPadding().toPx() - SheetListGap.toPx()
-                            translationY = -(sheetCover.value + SheetListGap.toPx() - bottom).coerceAtMost(room).coerceAtLeast(0f)
+                        val bottom = buttonsBottom.toPx()
+                        val room = screenHeight - bottom - size.height - statusBarPadding.calculateTopPadding().toPx() - SheetListGap.toPx()
+                        translationY = -sheetLift(sheetCover.value, sheetOpenCover.value, sheetShrink.value) { cover ->
+                            (cover + SheetListGap.toPx() - bottom).coerceAtMost(room).coerceAtLeast(0f)
                         }
                     }
                     .onGloballyPositioned { buttonsArea = it.boundsInRoot() },
@@ -1544,6 +1596,8 @@ fun LauncherScreen(
                 DragGhost(dragged, pointer = { drag.pointer }, style = wallpaperStyle, iconSize = DragIconSize)
             }
             LandingGhost(landing, wallpaperStyle, DragIconSize)
+            // While a locked long press goes on, so it's clear it does something.
+            PressRippleLayer(pressRipples, wallpaperStyle.text, Modifier.matchParentSize())
 
             // Nothing can be touched until the entrance is over.
             if (!entrance.finished) Box(Modifier.matchParentSize().pointerInput(Unit) {})
@@ -1557,6 +1611,8 @@ fun LauncherScreen(
             startWithOptions = sheetStartsWithOptions || locked,
             onOpenness = { sheetOpenness = it },
             onHeight = { sheetHeight = it },
+            onOpenHeight = { sheetOpenHeight = it },
+            onSettling = { sheetSettling = it },
             appListStyle = appListStyle,
             onAppListStyleChange = actions::setAppListStyle,
             strongOverlay = strongOverlay,
@@ -1576,6 +1632,7 @@ fun LauncherScreen(
             iconShape = iconShape,
             onIconShapeChange = actions::setIconShape,
             notificationDots = notificationDots,
+            notificationAccess = notificationAccess,
             onNotificationDotsChange = { on ->
                 if (on && !NotificationDots.hasAccess(context)) askingNotificationAccess = true
                 else actions.setNotificationDots(on)

@@ -282,6 +282,25 @@ private suspend fun AwaitPointerEventScope.awaitLongPress(id: PointerId, minMill
 }
 
 /**
+ * As [awaitLongPress], from [down]. A press long enough for it shows [ripples] meanwhile, where
+ * the finger is.
+ */
+private suspend fun AwaitPointerEventScope.awaitLongPressWithRipples(
+    down: PointerInputChange,
+    minMillis: Long,
+    ripples: PressRipples?,
+    holder: CoordinatesHolder,
+): PointerInputChange? {
+    if (ripples == null || minMillis <= PressRippleStartMillis) return awaitLongPress(down.id, minMillis)
+    ripples.start(holder.toRoot(down.position))
+    try {
+        return awaitLongPress(down.id, minMillis)
+    } finally {
+        ripples.stop()
+    }
+}
+
+/**
  * Long press then (optionally) drag. [onLongPress] fires when the press is recognized and
  * [onDrag] for each move, both with root coordinates; [onRelease] or [onCancel] ends it.
  * All events after the long press are consumed, so a plain tap handler on the same row
@@ -305,13 +324,14 @@ fun Modifier.longPressDrag(
     val currentOnRelease by rememberUpdatedState(onRelease)
     val currentOnCancel by rememberUpdatedState(onCancel)
     val holder = remember { CoordinatesHolder() }
+    val ripples by rememberUpdatedState(LocalPressRipples.current)
 
     if (!enabled) return this
     return onGloballyPositioned { holder.coordinates = it }
         .pointerInput(key) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
-                val longPress = awaitLongPress(down.id, currentMinMillis) ?: return@awaitEachGesture
+                val longPress = awaitLongPressWithRipples(down, currentMinMillis, ripples, holder) ?: return@awaitEachGesture
                 longPress.consume()
                 currentOnLongPress(holder.toRoot(longPress.position))
                 var released = false
@@ -367,13 +387,14 @@ fun Modifier.longPressOnEmptySpace(
     val currentOnLongPress by rememberUpdatedState(onLongPress)
     val currentOnEnd by rememberUpdatedState(onEnd)
     val holder = remember { CoordinatesHolder() }
+    val ripples by rememberUpdatedState(LocalPressRipples.current)
     return onGloballyPositioned { holder.coordinates = it }
         .pointerInput(areas) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 val position = holder.toRoot(down.position)
                 if (position in areas) return@awaitEachGesture
-                val longPress = awaitLongPress(down.id, currentMinMillis) ?: return@awaitEachGesture
+                val longPress = awaitLongPressWithRipples(down, currentMinMillis, ripples, holder) ?: return@awaitEachGesture
                 currentOnLongPress(position)
                 try {
                     while (true) {

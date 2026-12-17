@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -86,8 +87,8 @@ fun NotificationAccessDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
         text = stringResource(R.string.notification_access_reason),
         onDismiss = onDismiss,
     ) {
-        DialogOption(R.string.notification_access_continue, onContinue)
-        DialogOption(R.string.notification_access_not_now, onDismiss)
+        BigButton(stringResource(R.string.notification_access_continue), Modifier.fillMaxWidth(), onClick = onContinue)
+        BigButton(stringResource(R.string.notification_access_not_now), Modifier.fillMaxWidth(), accented = false, onClick = onDismiss)
     }
 }
 
@@ -132,18 +133,19 @@ internal fun reflow(text: String): List<String> =
     text.trim().split(Regex("\\n\\s*\\n")).map { paragraph -> paragraph.lines().joinToString(" ") { it.trim() } }
 
 /**
- * A dialog with a [title] and some [text], and [options] (each a [DialogOption]) below them.
+ * A dialog with a [title] and some [text], and [options] below them: [BigButton]s, as wide as the
+ * dialog, the main one first, as for a wallpaper in the launcher preferences.
  */
 @Composable
 private fun InfoDialog(
     title: String,
     text: String,
     onDismiss: () -> Unit,
-    options: @Composable () -> Unit,
+    options: @Composable ColumnScope.() -> Unit,
 ) {
     BasicAlertDialog(onDismissRequest = onDismiss) {
         Surface(shape = AlertDialogDefaults.shape, color = MaterialTheme.colorScheme.popupContainer) {
-            Column(Modifier.padding(top = 24.dp, bottom = 12.dp)) {
+            Column(Modifier.padding(vertical = 24.dp)) {
                 // Scrolls if it's too tall, with very large text, so the options stay in reach.
                 Column(
                     Modifier
@@ -161,13 +163,18 @@ private fun InfoDialog(
                     )
                     Text(text, style = MaterialTheme.typography.bodyLarge, color = AlertDialogDefaults.textContentColor)
                 }
-                options()
+                Column(
+                    Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(DialogButtonGap),
+                    content = options,
+                )
             }
         }
     }
 }
 
 internal val DialogOptionSize = 20.sp
+private val DialogButtonGap = 8.dp
 
 /** One of the choices in a dialog, across its whole width. */
 @Composable

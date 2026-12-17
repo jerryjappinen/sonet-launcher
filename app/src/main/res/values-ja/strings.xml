@@ -31,9 +31,9 @@
     <string name="status_bar">ステータスバー</string>
     <string name="colored_icons">カラーアイコン</string>
     <string name="notification_dots">通知</string>
-    <string name="swipe_down">どこでも下にスワイプ</string>
+    <string name="swipe_down">スワイプでクイック設定</string>
     <string name="notification_access_title">通知ドット</string>
-    <string name="notification_access_reason">通知ドットを表示するには、Sonet Launcher に通知へのアクセスを許可してください。通知の内容がデバイスの外に出ることはありません。</string>
+    <string name="notification_access_reason">Sonet でドットを表示するには、通知へのアクセスが必要です。通知の内容がデバイスの外に出ることはありません。</string>
     <string name="notification_access_continue">続行</string>
     <string name="notification_access_not_now">後で</string>
     <string name="more_wallpapers">その他の壁紙</string>
@@ -59,6 +59,7 @@
     <string name="color_blush">淡いピンク</string>
     <string name="color_sage">セージ</string>
     <string name="color_sky">スカイブルー</string>
+    <string name="color_lavender">ラベンダー</string>
     <string name="color_white">ホワイト</string>
     <string name="change_font_size">フォントサイズ</string>
     <string name="hide_app">アプリを非表示</string>

@@ -31,9 +31,9 @@
     <string name="status_bar">Barra stádais</string>
     <string name="colored_icons">Deilbhíní daite</string>
     <string name="notification_dots">Fógraí</string>
-    <string name="swipe_down">Svaidhpeáil síos aon áit</string>
+    <string name="swipe_down">Socruithe tapa le svaidhpeáil</string>
     <string name="notification_access_title">Poncanna fógra</string>
-    <string name="notification_access_reason">Chun poncanna fógra a fheiceáil, tabhair rochtain ar do chuid fógraí do Sonet Launcher. Ní fhágfaidh a n-ábhar do ghléas choíche.</string>
+    <string name="notification_access_reason">Teastaíonn rochtain ar fhógraí ó Sonet chun poncanna a thaispeáint. Ní fhágfaidh ábhar na bhfógraí do ghléas.</string>
     <string name="notification_access_continue">Lean ar aghaidh</string>
     <string name="notification_access_not_now">Ní anois</string>
     <string name="more_wallpapers">Tuilleadh cúlbhrat</string>
@@ -59,6 +59,7 @@
     <string name="color_blush">Bándearg éadrom</string>
     <string name="color_sage">Sáiste</string>
     <string name="color_sky">Spéirghorm</string>
+    <string name="color_lavender">Labhandar</string>
     <string name="color_white">Bán</string>
     <string name="change_font_size">Clómhéid</string>
     <string name="hide_app">Folaigh an aip</string>

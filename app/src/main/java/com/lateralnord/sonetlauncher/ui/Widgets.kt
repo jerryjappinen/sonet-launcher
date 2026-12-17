@@ -664,8 +664,7 @@ interface ShelfDrag {
  * one to add: two columns that scroll up and down, filling a page of the preferences sheet.
  * [contentPadding] lets them scroll to the page's edges while starting in line with the rest.
  * Until [showWidgets], only their backgrounds are there, which appear in a ripple from the top
- * left. On the rare phone without any widgets,
- * Sonet's icon takes their place, in half the height: see [WidgetHost.hasWidgets].
+ * left. On the rare phone without any widgets, it isn't shown at all: see [WidgetHost.hasWidgets].
  */
 @Composable
 fun WidgetShelf(
@@ -680,10 +679,6 @@ fun WidgetShelf(
     // Null until loaded, in the background: empty cells stand in meanwhile.
     val loaded by produceState<List<WidgetChoice>?>(null) {
         value = withContext(Dispatchers.IO) { loadWidgetChoices(context, host) }
-    }
-    if (!host.hasWidgets) {
-        Box(modifier, contentAlignment = Alignment.Center) { AppIcon() }
-        return
     }
     // Only as the sheet opens: not on the way back from what opens over the preferences, or after
     // Android starts the home screen over.
@@ -714,13 +709,25 @@ fun WidgetShelf(
                     .fillMaxWidth()
                     .height(ShelfCellHeight)
                     .onSizeChanged { cellWidth = it.width.toFloat() }
-                    .clip(RoundedCornerShape(ShelfCellCornerRadius))
+                    .clip(shelfCellShape(index))
                     .drawBehind { drawCell(index, cellWidth, cellColor, reach, rippleProgress()) }
             ) {
                 if (choice != null) key(choice) { WidgetPreviewItem(choice, host, drag, cellAlpha = { cellAlpha(index, cellWidth, reach, rippleProgress()) }) { onPick(choice.info) } }
             }
         }
     }
+}
+
+/** The cell at [index]'s shape: the first row's outer corners follow the sheet's. */
+private fun shelfCellShape(index: Int): RoundedCornerShape {
+    val firstRow = index < ShelfColumns
+    val outer = { yes: Boolean -> if (firstRow && yes) ShelfOuterCornerRadius else ShelfCellCornerRadius }
+    return RoundedCornerShape(
+        topStart = outer(index % ShelfColumns == 0),
+        topEnd = outer(index % ShelfColumns == ShelfColumns - 1),
+        bottomEnd = ShelfCellCornerRadius,
+        bottomStart = ShelfCellCornerRadius,
+    )
 }
 
 /** Where the cell at [index], [width] pixels wide, is in the grid, in pixels. It's filled row by row. */
@@ -869,8 +876,10 @@ private const val CellsAppearMillis = 700
 private val ShelfCellHeight = 140.dp
 /** Between the widgets in the shelf, and between them and the sheet's top and sides. */
 internal val WidgetShelfGap = 12.dp
-/** Follows the curve of the sheet's corners, that much further in. */
-private val ShelfCellCornerRadius = SheetCornerRadius - WidgetShelfGap
+/** Each cell's corners, but those in the sheet's top corners. */
+private val ShelfCellCornerRadius = 16.dp
+/** In the sheet's top corners: following their curve, that much further in. */
+private val ShelfOuterCornerRadius = SheetCornerRadius - WidgetShelfGap
 private val ShelfCellPadding = 10.dp
 /** More than fit on a screen at once, for while the widgets are loading. */
 private const val PlaceholderCells = 24

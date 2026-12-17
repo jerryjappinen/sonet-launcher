@@ -31,9 +31,9 @@
     <string name="status_bar">Statusleiste</string>
     <string name="colored_icons">Farbige Symbole</string>
     <string name="notification_dots">Benachrichtigungen</string>
-    <string name="swipe_down">Überall nach unten wischen</string>
+    <string name="swipe_down">Schnelleinstellungen per Wischen</string>
     <string name="notification_access_title">Benachrichtigungen</string>
-    <string name="notification_access_reason">Damit du Benachrichtigungspunkte siehst, erlaube Sonet Launcher den Zugriff auf deine Benachrichtigungen. Ihr Inhalt verlässt niemals dein Gerät.</string>
+    <string name="notification_access_reason">Sonet braucht Zugriff auf Benachrichtigungen, um Punkte anzuzeigen. Der Inhalt deiner Benachrichtigungen verlässt dein Gerät nicht.</string>
     <string name="notification_access_continue">Weiter</string>
     <string name="notification_access_not_now">Jetzt nicht</string>
     <string name="more_wallpapers">Weitere Hintergründe</string>
@@ -59,6 +59,7 @@
     <string name="color_blush">Zartrosa</string>
     <string name="color_sage">Salbei</string>
     <string name="color_sky">Himmelblau</string>
+    <string name="color_lavender">Lavendel</string>
     <string name="color_white">Weiß</string>
     <string name="change_font_size">Schriftgröße</string>
     <string name="hide_app">App ausblenden</string>
