@@ -1,5 +1,7 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -51,10 +53,18 @@ internal val AppListStyle.icon: Int
 
 /**
  * One choice of several, as a round button with an icon (and [label] for screen readers): filled in
- * the accent color when [selected] (like a [PillToggle] that's on), plain otherwise.
+ * the accent color when [selected] (like a [PillToggle] that's on), plain otherwise. With
+ * [iconShape], the icon is drawn instead: two app icons of that shape in color, each with a line.
  */
 @Composable
-internal fun StyleButton(icon: Int, label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun StyleButton(
+    icon: Int,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconShape: IconShape? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(if (selected) colors.primary else colors.surfaceContainerHighest, label = "styleButton")
     val content by animateColorAsState(if (selected) colors.onPrimary else colors.onSurfaceVariant, label = "styleButtonIcon")
@@ -68,14 +78,45 @@ internal fun StyleButton(icon: Int, label: String, selected: Boolean, onClick: (
         contentAlignment = Alignment.Center,
     ) {
         val pop = rememberPop(selected, StyleIconPop)
-        Icon(
-            painterResource(icon),
-            contentDescription = null,
-            tint = content,
-            modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
-        )
+        val popping = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+        if (iconShape != null) {
+            // In the accent color, unless the button is: then in the button's own icon color.
+            val shapes by animateColorAsState(if (selected) colors.onPrimary else colors.primary, label = "styleButtonShapes")
+            ColoredIconsIcon(iconShape, shapes = shapes, lines = content, modifier = popping)
+        } else {
+            Icon(painterResource(icon), contentDescription = null, tint = content, modifier = popping)
+        }
     }
 }
+
+/**
+ * As [R.drawable.ic_list_left_with_colored_icons], with the icons in [shape] and a little bigger,
+ * so the shape shows.
+ */
+@Composable
+private fun ColoredIconsIcon(shape: IconShape, shapes: Color, lines: Color, modifier: Modifier = Modifier) {
+    val outline = shape.toShape()
+    Box(modifier.size(24.dp)) {
+        // Each row's middle, as in the drawable.
+        listOf(6.5.dp, 17.5.dp).forEach { middle ->
+            Box(
+                Modifier
+                    .offset(x = 5.dp - ColoredIconSize / 2, y = middle - ColoredIconSize / 2)
+                    .size(ColoredIconSize)
+                    .background(shapes, outline),
+            )
+            Box(
+                Modifier
+                    .offset(x = 11.5.dp, y = middle - 1.5.dp)
+                    .size(width = 12.dp, height = 3.dp)
+                    .background(lines, CircleShape),
+            )
+        }
+    }
+}
+
+/** A little more than the drawable's 8, as the shapes other than a circle look smaller. */
+private val ColoredIconSize = 9.dp
 
 /**
  * How big something is, normally 1: [pop] times as big for a moment once it's [chosen]. Not when it's

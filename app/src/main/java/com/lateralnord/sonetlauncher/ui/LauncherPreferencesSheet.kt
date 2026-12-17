@@ -301,6 +301,7 @@ fun LauncherPreferencesSheet(
                                                                 label = stringResource(style.label),
                                                                 selected = style == appListStyle,
                                                                 onClick = { onAppListStyleChange(style) },
+                                                                iconShape = iconShape.takeIf { style == AppListStyle.LeftWithColoredIcons },
                                                             )
                                                         }
                                                     }
