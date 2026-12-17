@@ -36,6 +36,8 @@ import com.lateralnord.sonetlauncher.system.isDefaultHome
 import com.lateralnord.sonetlauncher.system.setWallpaper
 import com.lateralnord.sonetlauncher.system.WidgetHost
 import com.lateralnord.sonetlauncher.data.ProfileAppsStore
+import com.lateralnord.sonetlauncher.data.withNewApps
+import com.lateralnord.sonetlauncher.data.KnownAppsStore
 import com.lateralnord.sonetlauncher.data.ProfileKind
 import com.lateralnord.sonetlauncher.data.defaultFolderOf
 import com.lateralnord.sonetlauncher.data.packageOf
@@ -72,6 +74,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val welcomeStore = WelcomeStore(application, newUser = !groupStore.defaultsSeeded)
     private val repository = AppRepository(application, ::onUninstalled)
     private val profileApps = ProfileAppsStore(application)
+    private val knownApps = KnownAppsStore(application)
     private val workName = application.getString(R.string.work)
     private val dividerStore = DividerStore(application)
     private val hiddenStore = HiddenAppsStore(application)
@@ -200,6 +203,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
             apps.filterNotNull().collect {
                 placeProfileApps(it)
+                placeNewApps(it)
                 _setUp.value = true
             }
         }
@@ -211,6 +215,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val hadWorkGroup = groupStore.groups.value.any { it.id == workGroup }
         groupStore.removeMembersWhere(::isGone)
         profileApps.forgetWhere(::isGone)
+        knownApps.forgetWhere(::isGone)
         // Too few work apps left for a folder, which isn't the user's doing: with more of them,
         // there will be a Work folder again.
         if (profileSerial != null && hadWorkGroup && groupStore.groups.value.none { it.id == workGroup }) {
@@ -265,6 +270,31 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
 
         profileApps.addPlaced((work + clones).map { it.key }.filter { it !in placed })
+    }
+
+    /**
+     * Puts newly installed apps in a section of their own at the bottom of the main list, or in
+     * the one the last new apps went to, while it's still there. Not those that already have a
+     * place: in a folder (such as work apps), next to their original (clones), on a round button,
+     * or hidden. Apps there before Sonet first looked, at its first run or since an update, aren't new.
+     */
+    private fun placeNewApps(installed: InstalledApps) {
+        val keys = installed.apps.map { it.key }
+        val known = knownApps.known
+        knownApps.add(keys)
+        if (known == null) return
+        val grouped = groupStore.groups.value.flatMapTo(HashSet()) { it.members }
+        val hidden = hiddenStore.hidden.value
+        val onButtons = slotsStore.slots.value.orEmpty().toHashSet()
+        val new = installed.apps
+            .filter { it.key !in known && it.profile.kind != ProfileKind.Clone }
+            .map { it.key }
+            .filter { it !in grouped && it !in hidden && it !in onButtons }
+        if (new.isEmpty()) return
+        val layout = dividerStore.layout.value
+        val shown = sections.value.main.mapNotNullTo(HashSet()) { it.dividerId }
+        val next = layout.withNewApps(new, shown, UUID.randomUUID().toString())
+        if (next != layout) dividerStore.save(next)
     }
 
     override fun createGroup(name: String, apps: List<AppEntry>): String {
@@ -435,6 +465,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 dividers = sections.drop(1)
                     .map { Divider(it.id ?: UUID.randomUUID().toString(), it.keys + hiddenIn[it.id].orEmpty()) },
                 defaultDividerId = layout.defaultDividerId,
+                newAppsDividerId = layout.newAppsDividerId,
             )
         )
     }

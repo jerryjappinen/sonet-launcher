@@ -21,12 +21,15 @@ data class Divider(
  * How the main list is split into sections, top to bottom: the first section, holding [top],
  * then a section below each of [dividers]. Apps that no section claims (newly installed apps,
  * apps taken out of a folder) join the section below [defaultDividerId], or the first section
- * if that's null or no longer there.
+ * if that's null or no longer there. Newly installed apps are given a section of their own at the
+ * bottom, below [newAppsDividerId], which later ones join for as long as it's there (see
+ * [withNewApps]).
  */
 data class SectionLayout(
     val top: List<String> = emptyList(),
     val dividers: List<Divider> = emptyList(),
     val defaultDividerId: String? = null,
+    val newAppsDividerId: String? = null,
 )
 
 /** Persists the main list's sections. */
@@ -37,14 +40,18 @@ class DividerStore(context: Context) {
     val layout: StateFlow<SectionLayout> = _layout.asStateFlow()
 
     fun save(layout: SectionLayout) {
-        // A default section whose divider is gone falls back to the first section.
+        // A default section whose divider is gone falls back to the first section, and new apps
+        // get a new section.
+        fun there(id: String?) = id?.takeIf { layout.dividers.any { it.id == id } }
         val saved = layout.copy(
-            defaultDividerId = layout.defaultDividerId?.takeIf { id -> layout.dividers.any { it.id == id } },
+            defaultDividerId = there(layout.defaultDividerId),
+            newAppsDividerId = there(layout.newAppsDividerId),
         )
         prefs.edit {
             putString(KEY, dividersToJson(saved.dividers).toString())
             putString(KEY_TOP, JSONArray(saved.top).toString())
             if (saved.defaultDividerId != null) putString(KEY_DEFAULT, saved.defaultDividerId) else remove(KEY_DEFAULT)
+            if (saved.newAppsDividerId != null) putString(KEY_NEW_APPS, saved.newAppsDividerId) else remove(KEY_NEW_APPS)
         }
         _layout.value = saved
     }
@@ -58,6 +65,7 @@ class DividerStore(context: Context) {
         }.getOrDefault(emptyList()),
         dividers = readDividers(),
         defaultDividerId = prefs.getString(KEY_DEFAULT, null),
+        newAppsDividerId = prefs.getString(KEY_NEW_APPS, null),
     )
 
     private fun readDividers(): List<Divider> =
@@ -67,6 +75,7 @@ class DividerStore(context: Context) {
         const val KEY = "dividers"
         const val KEY_TOP = "top"
         const val KEY_DEFAULT = "default_section"
+        const val KEY_NEW_APPS = "new_apps_section"
     }
 }
 

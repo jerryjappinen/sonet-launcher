@@ -42,6 +42,23 @@ fun List<MainSection>.withNewFirstSection(app: AppEntry, newId: String): List<Ma
 }
 
 /**
+ * The layout with newly installed apps ([keys]) in the section for new apps: the one the last new
+ * apps went to, if it's still shown ([shown]: the dividers of the sections that are), or else a
+ * new one, [newId], at the bottom. Apps a section already claims stay where they are.
+ */
+fun SectionLayout.withNewApps(keys: List<String>, shown: Set<String>, newId: String): SectionLayout {
+    val claimed = top.toHashSet().apply { dividers.forEach { addAll(it.members) } }
+    val new = keys.filter { it !in claimed }.distinct()
+    if (new.isEmpty()) return this
+    val last = newAppsDividerId?.takeIf { it in shown && dividers.any { d -> d.id == it } }
+    return if (last != null) {
+        copy(dividers = dividers.map { if (it.id == last) it.copy(members = it.members + new) else it })
+    } else {
+        copy(dividers = dividers + Divider(newId, new), newAppsDividerId = newId)
+    }
+}
+
+/**
  * The layout with [key] in the same section as [other]. If no section claims [other], it's in
  * the default section, and so is [key] already.
  */
