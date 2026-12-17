@@ -1,5 +1,9 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
 import android.appwidget.AppWidgetProviderInfo
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -453,14 +457,33 @@ private val PageDotsRoom = 40.dp
 private val PageDotsGap = 12.dp
 
 /**
- * A dot for each of the [pages], the one shown in the accent color. Not for screen readers, which
+ * A dot for each of the [pages], the one shown in the accent color, on a pill of their own. A tap
+ * on it goes to the next page, and from the last back to the first. Not for screen readers, which
  * read out where they are as they swipe.
  */
 @Composable
 private fun PageDots(pages: PagerState, modifier: Modifier = Modifier) {
-    val on = MaterialTheme.colorScheme.primary
-    val off = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-    Row(modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(PageDotSize)) {
+    // Shades of the accent color, all solid: the pill lightest (or darkest, in dark theme), the
+    // page shown the accent itself, and the other in between.
+    val colors = MaterialTheme.colorScheme
+    val background = colors.primaryContainer
+    val on = colors.primary
+    val off = lerp(background, on, PageDotOffShade)
+    val scope = rememberCoroutineScope()
+    Row(
+        modifier
+            .clearAndSetSemantics {}
+            .clip(CircleShape)
+            .background(background)
+            .clickable {
+                // Where it's going, if it's on its way somewhere already.
+                val next = (pages.targetPage + 1) % pages.pageCount
+                scope.launch { pages.animateScrollToPage(next) }
+            }
+            // As much room around the dots on every side.
+            .padding(PageDotsPadding),
+        horizontalArrangement = Arrangement.spacedBy(PageDotSize),
+    ) {
         repeat(pages.pageCount) { page ->
             Box(
                 Modifier
@@ -476,6 +499,8 @@ private fun PageDots(pages: PagerState, modifier: Modifier = Modifier) {
 }
 
 private val PageDotSize = 8.dp
+private val PageDotsPadding = 10.dp
+private const val PageDotOffShade = 0.35f
 
 /** Fades out what's in the bottom [height] of this, where it scrolls out of sight behind [PageDots]. */
 private fun Modifier.fadingBottom(height: Dp): Modifier = this
@@ -517,7 +542,7 @@ private fun EvenlySpaced(pageHeight: Int, modifier: Modifier = Modifier, content
         // bottom, the dots and the room under them.
         val top = 4.dp.roundToPx()
         val between = (8.dp + (OptionGap + 2.dp) * OptionsScale).roundToPx()
-        val dots = (PageDotsGap + PageDotSize).roundToPx()
+        val dots = (PageDotsGap + PageDotSize + PageDotsPadding * 2).roundToPx()
         val gap = maxOf(EvenGapMin.roundToPx(), (pageHeight - wallpapers.height - options.height + top + between - dots) / 3)
         val height = maxOf(pageHeight, wallpapers.height + options.height + 3 * gap - top - between + dots)
         layout(constraints.maxWidth, height) {
