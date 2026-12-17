@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Dp
 
 /**
- * A padlock in lines, shut when [open] is 0. Towards 1 its shackle rises, and its left end
+ * A padlock in lines, shut when [open] is 0. Towards 1 its shackle rises, and its right end
  * shortens and comes out of the body. [nudge] moves it all down a little, as when it's
  * pressed shut. Both may go a little past their ends, for a spring.
  */
@@ -30,15 +30,15 @@ fun Padlock(open: Float, color: Color, size: Dp, modifier: Modifier = Modifier, 
             translate(top = nudge * NudgeDepth) {
                 val stroke = Stroke(width = 2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
                 val lift = open * ShackleLift
-                // The left end is shorter when open, with a clear gap above the body; it grows
+                // The right end is shorter when open, with a clear gap above the body; it grows
                 // back as the padlock shuts.
-                val leftEnd = (ShutLeftEnd - open * (ShutLeftEnd - OpenLeftEnd)).coerceAtLeast(0f)
+                val freeEnd = (ShutFreeEnd - open * (ShutFreeEnd - OpenFreeEnd)).coerceAtLeast(0f)
                 val shackle = Path().apply {
-                    moveTo(7.5f, 8f - lift + leftEnd)
-                    lineTo(7.5f, 8f - lift)
-                    arcTo(Rect(Offset(12f, 8f - lift), 4.5f), 180f, 180f, false)
-                    // The right end stays in the body.
-                    lineTo(16.5f, 10.5f)
+                    moveTo(16.5f, 8f - lift + freeEnd)
+                    lineTo(16.5f, 8f - lift)
+                    arcTo(Rect(Offset(12f, 8f - lift), 4.5f), 0f, -180f, false)
+                    // The left end stays in the body.
+                    lineTo(7.5f, 10.5f)
                 }
                 drawPath(shackle, color, style = stroke)
                 drawRoundRect(color, Offset(5f, 10.5f), Size(14f, 10f), CornerRadius(2f), style = stroke)
@@ -56,6 +56,6 @@ private const val ShackleLift = 2.2f
 /** How far [Padlock]'s nudge moves it down, in the same units. */
 private const val NudgeDepth = 1.5f
 
-/** How long the shackle's left end is below its curve, shut and open. */
-private const val ShutLeftEnd = 2.5f
-private const val OpenLeftEnd = 0f
+/** How long the shackle's right end is below its curve, shut and open. */
+private const val ShutFreeEnd = 2.5f
+private const val OpenFreeEnd = 0f
