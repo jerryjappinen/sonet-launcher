@@ -94,6 +94,7 @@ class MainActivity : ComponentActivity() {
                 val coloredIcons by viewModel.coloredIcons.collectAsStateWithLifecycle()
                 val iconShape by viewModel.iconShape.collectAsStateWithLifecycle()
                 val notificationDots by viewModel.notificationDots.collectAsStateWithLifecycle()
+                val notificationAccess by viewModel.hasNotificationAccess.collectAsStateWithLifecycle()
                 val dottedApps by NotificationDots.apps.collectAsStateWithLifecycle()
                 val shadeHasNotifications by NotificationDots.shadeHasNotifications.collectAsStateWithLifecycle()
                 val batteryLow by remember { batteryLow(applicationContext) }.collectAsStateWithLifecycle(false)
@@ -115,6 +116,7 @@ class MainActivity : ComponentActivity() {
                     coloredIcons = coloredIcons,
                     iconShape = iconShape,
                     notificationDots = notificationDots,
+                    notificationAccess = notificationAccess,
                     dottedApps = dottedApps,
                     shadeHasNotifications = shadeHasNotifications,
                     batteryLow = batteryLow,

@@ -99,6 +99,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val iconShape: StateFlow<IconShape> = preferencesStore.iconShape
 
     private val notificationAccess = MutableStateFlow(NotificationDots.hasAccess(application))
+    /** Whether Sonet has access to notifications, as of the last [checkNotificationAccess]. */
+    val hasNotificationAccess: StateFlow<Boolean> = notificationAccess.asStateFlow()
 
     /** Whether dots show: turned on, and Sonet still has notification access. */
     val notificationDots: StateFlow<Boolean> =

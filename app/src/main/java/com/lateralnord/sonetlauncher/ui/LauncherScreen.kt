@@ -352,6 +352,8 @@ fun LauncherScreen(
     iconShape: IconShape,
     // Chosen in Launcher preferences: a dot on apps with notifications, and those apps.
     notificationDots: Boolean,
+    // Whether Sonet has access to notifications, which the dots need.
+    notificationAccess: Boolean,
     dottedApps: Set<DottedApp>,
     // Whether there's anything in the notification shade.
     shadeHasNotifications: Boolean,
@@ -1630,6 +1632,7 @@ fun LauncherScreen(
             iconShape = iconShape,
             onIconShapeChange = actions::setIconShape,
             notificationDots = notificationDots,
+            notificationAccess = notificationAccess,
             onNotificationDotsChange = { on ->
                 if (on && !NotificationDots.hasAccess(context)) askingNotificationAccess = true
                 else actions.setNotificationDots(on)

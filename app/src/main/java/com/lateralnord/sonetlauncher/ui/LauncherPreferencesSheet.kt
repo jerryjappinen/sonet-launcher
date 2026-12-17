@@ -103,6 +103,8 @@ fun LauncherPreferencesSheet(
     iconShape: IconShape,
     onIconShapeChange: (IconShape) -> Unit,
     notificationDots: Boolean,
+    // Without access, the bell isn't struck through: the dots aren't turned off, only not set up.
+    notificationAccess: Boolean,
     onNotificationDotsChange: (Boolean) -> Unit,
     // Which of Sonet's own wallpapers is in use, if any.
     currentWallpaper: Wallpaper?,
@@ -286,8 +288,9 @@ fun LauncherPreferencesSheet(
                                                         toggle = true,
                                                     ) { color ->
                                                         // Struck through when off, the stroke drawn across as it turns off.
+                                                        // Not before Sonet has access: until then, they're not set up yet.
                                                         val off by animateFloatAsState(
-                                                            if (notificationDots) 0f else 1f,
+                                                            if (notificationDots || !notificationAccess) 0f else 1f,
                                                             tween(BellStrokeMillis, easing = FastOutSlowInEasing),
                                                             label = "bell",
                                                         )
