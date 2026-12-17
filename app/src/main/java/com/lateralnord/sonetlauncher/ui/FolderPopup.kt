@@ -54,6 +54,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LocalPinnableContainer
@@ -481,7 +482,8 @@ internal fun FolderPopupHost(
  * [atTop] moves it to the top of the screen instead, clear of the keyboard.
  * [hidden] fades it out (while such a drag is under way) but keeps it composed, since the row
  * being dragged owns the gesture. [onBounds] reports where the apps are on screen: a tap
- * anywhere else closes it. [modifier] is for all of the screen.
+ * anywhere else closes it, as does swiping down with the apps at the top. [modifier] is for all
+ * of the screen.
  */
 @Composable
 fun FolderPopup(
@@ -515,6 +517,18 @@ fun FolderPopup(
     val place = remember(anchorY) { FolderPlace() }
     LaunchedEffect(atTop) { if (atTop) listState.animateScrollToItem(0) }
     val statusBar = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
+    // Swiping down with the apps scrolled to the top (as they are when it opens) closes it.
+    val haptics = LocalHapticFeedback.current
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val density = LocalDensity.current
+    val closeOnSwipe = remember(listState) {
+        SwipeDownAtTop(
+            listState = listState,
+            thresholdPx = with(density) { 48.dp.toPx() },
+            onThresholdReached = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
+            onTrigger = { currentOnDismiss() },
+        )
+    }
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(
         Modifier
@@ -522,6 +536,7 @@ fun FolderPopup(
             .graphicsLayer { alpha = visible }
             // The rows take their own taps; anywhere else closes it.
             .pointerInput(Unit) { detectTapGestures { onDismiss() } }
+            .nestedScroll(closeOnSwipe)
             .then(modifier)
             .semantics { paneTitle = title },
         contentAlignment = Alignment.Center,

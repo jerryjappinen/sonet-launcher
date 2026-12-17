@@ -8,14 +8,14 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
 
 /**
- * Nested-scroll hook for the app list: a downward drag that *starts* while the list is
- * already at the top opens the notification shade as soon as it has travelled
- * [thresholdPx], while the finger is still down, so the shade appears without waiting
- * for the swipe to end. [onThresholdReached] runs first (for haptics).
+ * Nested-scroll hook for a list: a downward drag that *starts* while the list is already at
+ * the top runs [onTrigger] as soon as it has travelled [thresholdPx], while the finger is
+ * still down, without waiting for the swipe to end. The home screen opens the notification
+ * shade with it, and an open folder closes. [onThresholdReached] runs first (for haptics).
  * Dragging the list back up to the top and continuing does not count, so a fast
  * scroll-to-top doesn't accidentally open the shade.
  */
-class SwipeDownToOpenShade(
+class SwipeDownAtTop(
     private val listState: LazyListState,
     private val thresholdPx: Float,
     private val onThresholdReached: () -> Unit,
@@ -28,7 +28,8 @@ class SwipeDownToOpenShade(
 
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         if (source != NestedScrollSource.UserInput) return Offset.Zero
-        // The open shade takes over the touch, so the list may never see this gesture end.
+        // The open shade (or the folder closing) takes over the touch, so the list may never
+        // see this gesture end.
         // Treat input arriving well after the shade opened as a new gesture.
         if (firedAt != 0L && SystemClock.uptimeMillis() - firedAt > NEW_GESTURE_AFTER_MS) reset()
         if (!gestureActive) {

@@ -551,7 +551,7 @@ fun LauncherScreen(
     }
 
     val openShadeOnSwipe = remember(listState) {
-        SwipeDownToOpenShade(
+        SwipeDownAtTop(
             listState = listState,
             thresholdPx = with(density) { 48.dp.toPx() },
             onThresholdReached = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
