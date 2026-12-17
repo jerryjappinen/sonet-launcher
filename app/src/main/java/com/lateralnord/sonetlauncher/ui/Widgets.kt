@@ -99,7 +99,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.drawable.toBitmap
@@ -483,9 +482,8 @@ private val RemoveButtonInset = 12.dp
 /** A round X button on the resize frame: removes the widget. */
 @Composable
 private fun RemoveButton(color: Color, onClick: () -> Unit, modifier: Modifier) {
-    // In the theme's accent color, in a tone that stands out from the circle.
-    val cross = colorResource(if (color.luminance() > 0.5f) android.R.color.system_accent1_600 else android.R.color.system_accent1_200)
-        .saturated(AccentSaturation)
+    // Black on a light circle, white on a dark one: as strong as can be, in no color of its own.
+    val cross = if (color.luminance() > 0.5f) Color.Black else Color.White
     val removeLabel = stringResource(R.string.remove_widget)
     Box(
         modifier
