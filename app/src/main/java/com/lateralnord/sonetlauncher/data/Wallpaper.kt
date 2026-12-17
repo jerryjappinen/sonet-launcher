@@ -27,21 +27,22 @@ enum class WallpaperPicture(@param:RawRes val image: Int) : Wallpaper {
 }
 
 /**
- * Plain colors, in the order they're shown: from dark to light. None are in between, where neither
- * light nor dark text is easy to read.
+ * Plain colors, in the order they're shown: from light to dark, the lighter half on a line above
+ * the darker half. None are in between, where neither light nor dark text is easy to read.
  */
 enum class WallpaperColor(@param:ColorInt val color: Int) : Wallpaper {
-    /** Fully black, so an OLED screen is off there. */
-    Black(0xFF000000.toInt()),
+    White(0xFFFFFFFF.toInt()),
+    Sand(0xFFF3DBA8.toInt()),
+    Sage(0xFFBFE0AE.toInt()),
+    Blush(0xFFFBC8C1.toInt()),
+    Sky(0xFFB0D7F9.toInt()),
+    Lavender(0xFFD8CDF0.toInt()),
+    Terracotta(0xFFA83C1B.toInt()),
+    Forest(0xFF07402B.toInt()),
+    Burgundy(0xFF640C2A.toInt()),
+    Aubergine(0xFF3C1664.toInt()),
     Graphite(0xFF252B38.toInt()),
     Navy(0xFF0A2152.toInt()),
-    Forest(0xFF07402B.toInt()),
-    Aubergine(0xFF3C1664.toInt()),
-    Burgundy(0xFF640C2A.toInt()),
-    Terracotta(0xFFA83C1B.toInt()),
-    Sand(0xFFF3DBA8.toInt()),
-    Blush(0xFFFBC8C1.toInt()),
-    Sage(0xFFBFE0AE.toInt()),
-    Sky(0xFFB0D7F9.toInt()),
-    White(0xFFFFFFFF.toInt()),
+    /** Fully black, so an OLED screen is off there. */
+    Black(0xFF000000.toInt()),
 }
