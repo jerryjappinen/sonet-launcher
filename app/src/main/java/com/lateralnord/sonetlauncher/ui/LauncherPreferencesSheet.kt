@@ -102,6 +102,8 @@ fun LauncherPreferencesSheet(
     onStrongOverlayChange: (Boolean) -> Unit,
     swipeDown: Boolean,
     onSwipeDownChange: (Boolean) -> Unit,
+    lastFolderSwipe: Boolean,
+    onLastFolderSwipeChange: (Boolean) -> Unit,
     highContrastText: Boolean,
     onHighContrastTextChange: (Boolean) -> Unit,
     // Whether it takes a longer press to open this sheet, and apps and widgets can't be moved.
@@ -415,16 +417,21 @@ fun LauncherPreferencesSheet(
                                     checked = strongOverlay,
                                     onCheckedChange = onStrongOverlayChange,
                                 )
-                                MenuToggle(
-                                    label = stringResource(R.string.swipe_down),
-                                    checked = swipeDown,
-                                    onCheckedChange = onSwipeDownChange,
-                                )
                                 // On (the default) shows the status bar; saved the other way round, as "hide".
                                 MenuToggle(
                                     label = stringResource(R.string.status_bar),
                                     checked = !hideStatusBar,
                                     onCheckedChange = { onHideStatusBarChange(!it) },
+                                )
+                                MenuToggle(
+                                    label = stringResource(R.string.last_folder_swipe),
+                                    checked = lastFolderSwipe,
+                                    onCheckedChange = onLastFolderSwipeChange,
+                                )
+                                MenuToggle(
+                                    label = stringResource(R.string.swipe_down),
+                                    checked = swipeDown,
+                                    onCheckedChange = onSwipeDownChange,
                                 )
                                 // Below the settings, what opens elsewhere.
                                 Spacer(Modifier.height(MenuGroupGap))

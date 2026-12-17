@@ -43,6 +43,8 @@
     <string name="notification_dots">Notifications</string>
     <!-- A setting: swiping down anywhere on the home screen opens the notification shade. -->
     <string name="swipe_down">Quick settings swipe</string>
+    <!-- A setting: swiping up at the bottom of the home screen's list opens its last folder. -->
+    <string name="last_folder_swipe">Last folder swipe</string>
     <!-- Shown before Android's settings open, where the user gives Sonet notification access. -->
     <string name="notification_access_title">Notification dots</string>
     <string name="notification_access_reason">Sonet needs notification access to show dots. Notification content will not leave your device.</string>

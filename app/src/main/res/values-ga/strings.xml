@@ -32,6 +32,7 @@
     <string name="colored_icons">Deilbhíní daite</string>
     <string name="notification_dots">Fógraí</string>
     <string name="swipe_down">Socruithe tapa le svaidhpeáil</string>
+    <string name="last_folder_swipe">An fillteán deireanach le svaidhpeáil</string>
     <string name="notification_access_title">Poncanna fógra</string>
     <string name="notification_access_reason">Teastaíonn rochtain ar fhógraí ó Sonet chun poncanna a thaispeáint. Ní fhágfaidh ábhar na bhfógraí do ghléas.</string>
     <string name="notification_access_continue">Lean ar aghaidh</string>

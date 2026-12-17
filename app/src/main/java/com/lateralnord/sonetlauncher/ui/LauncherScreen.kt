@@ -305,6 +305,7 @@ interface LauncherActions {
     fun setAppListStyle(style: AppListStyle)
     fun setStrongOverlay(strong: Boolean)
     fun setSwipeDown(on: Boolean)
+    fun setLastFolderSwipe(on: Boolean)
     fun setHighContrastText(on: Boolean)
     fun setLocked(on: Boolean)
     fun setHideStatusBar(hide: Boolean)
@@ -337,6 +338,9 @@ fun LauncherScreen(
     // Chosen in Launcher preferences: swiping down anywhere opens the notification shade. From the
     // top of the screen it always does.
     swipeDown: Boolean,
+    // Chosen in Launcher preferences: swiping up at the bottom of the list opens the last folder,
+    // unless there are widgets below the folders.
+    lastFolderSwipe: Boolean,
     // Chosen in Launcher preferences: even lighter (or darker) text and one-color icons in the list.
     highContrastText: Boolean,
     // Which of Sonet's own wallpapers is in use, if any.
@@ -551,11 +555,27 @@ fun LauncherScreen(
     }
 
     val openShadeOnSwipe = remember(listState) {
-        SwipeDownToOpenShade(
+        SwipePastEnd(
             listState = listState,
             thresholdPx = with(density) { 48.dp.toPx() },
             onThresholdReached = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
             onTrigger = { expandNotificationShade(context) },
+        )
+    }
+    // Read when the swipe fires, so the remembered hook doesn't need remaking.
+    val currentLastFolder by rememberUpdatedState(sections.groups.lastOrNull()?.group?.id)
+    val openLastFolderOnSwipe = remember(listState) {
+        SwipePastEnd(
+            listState = listState,
+            thresholdPx = with(density) { 48.dp.toPx() },
+            onThresholdReached = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
+            onTrigger = {
+                currentLastFolder?.let { id ->
+                    folderAnchorY = drag.boundsOf(DropTarget.Group(id))?.center?.y
+                    openFolder = id
+                }
+            },
+            upward = true,
         )
     }
 
@@ -1061,6 +1081,11 @@ fun LauncherScreen(
                         }
                     }
                     .then(if (swipeDown) Modifier.nestedScroll(openShadeOnSwipe) else Modifier)
+                    .then(
+                        if (lastFolderSwipe && !bottomWidgets && sections.groups.isNotEmpty()) {
+                            Modifier.nestedScroll(openLastFolderOnSwipe)
+                        } else Modifier
+                    )
                     .longPressOnEmptySpace(
                         areas = occupied,
                         minMillis = sheetPressMillis,
@@ -1619,6 +1644,8 @@ fun LauncherScreen(
             onStrongOverlayChange = actions::setStrongOverlay,
             swipeDown = swipeDown,
             onSwipeDownChange = actions::setSwipeDown,
+            lastFolderSwipe = lastFolderSwipe,
+            onLastFolderSwipeChange = actions::setLastFolderSwipe,
             highContrastText = highContrastText,
             onHighContrastTextChange = actions::setHighContrastText,
             locked = locked,

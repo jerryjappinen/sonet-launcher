@@ -118,6 +118,18 @@ class LauncherPreferencesStore(context: Context) {
         _swipeDown.value = on
     }
 
+    /**
+     * Whether swiping up at the bottom of the home screen's list opens its last folder (when
+     * there are no widgets below the folders).
+     */
+    private val _lastFolderSwipe = MutableStateFlow(prefs.getBoolean(KEY_LAST_FOLDER_SWIPE, false))
+    val lastFolderSwipe: StateFlow<Boolean> = _lastFolderSwipe.asStateFlow()
+
+    fun setLastFolderSwipe(on: Boolean) {
+        prefs.edit { putBoolean(KEY_LAST_FOLDER_SWIPE, on) }
+        _lastFolderSwipe.value = on
+    }
+
     /** Whether the list's text and one-color icons are in the palette's most extreme tones. */
     private val _highContrastText = MutableStateFlow(prefs.getBoolean(KEY_HIGH_CONTRAST_TEXT, false))
     val highContrastText: StateFlow<Boolean> = _highContrastText.asStateFlow()
@@ -144,6 +156,7 @@ class LauncherPreferencesStore(context: Context) {
         const val KEY_ICON_SHAPE = "icon_shape"
         const val KEY_HIGH_CONTRAST_TEXT = "high_contrast_text"
         const val KEY_SWIPE_DOWN = "swipe_down"
+        const val KEY_LAST_FOLDER_SWIPE = "last_folder_swipe"
         const val KEY_NOTIFICATION_DOTS = "notification_dots"
         const val KEY_COLORED_ICONS = "colored_icons"
         const val KEY_HIDE_STATUS_BAR = "hide_status_bar"
