@@ -78,6 +78,7 @@ import com.lateralnord.sonetlauncher.data.AppListStyle
 import com.lateralnord.sonetlauncher.data.IconShape
 import com.lateralnord.sonetlauncher.data.Wallpaper
 import com.lateralnord.sonetlauncher.system.WidgetHost
+import com.lateralnord.sonetlauncher.ui.theme.popupContainer
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
@@ -497,12 +498,13 @@ private val PageDotsGap = 12.dp
  */
 @Composable
 private fun PageDots(pages: PagerState, modifier: Modifier = Modifier) {
-    // Shades of the accent color, all solid: the pill lightest (or darkest, in dark theme), the
-    // page shown the accent itself, and the other in between.
+    // On a pill of the sheet's own neutral color, a little towards its text: solid, and apart from
+    // the sheet and the widgets alike, which scroll by behind it. The current page's dot in the
+    // accent color, the other the text color, part way into the pill.
     val colors = MaterialTheme.colorScheme
-    val background = colors.primaryContainer
+    val background = lerp(colors.popupContainer, colors.onSurface, PageDotsTint)
     val on = colors.primary
-    val off = lerp(background, on, PageDotOffShade)
+    val off = lerp(background, colors.onSurface, PageDotOffShade)
     val scope = rememberCoroutineScope()
     Row(
         modifier
@@ -535,6 +537,8 @@ private fun PageDots(pages: PagerState, modifier: Modifier = Modifier) {
 private val PageDotSize = 8.dp
 private val PageDotsPadding = 10.dp
 private const val PageDotOffShade = 0.35f
+/** How far the pill is from the sheet's color towards its text. */
+private const val PageDotsTint = 0.08f
 
 /** Fades out what's in the bottom [height] of this, where it scrolls out of sight behind [PageDots]. */
 private fun Modifier.fadingBottom(height: Dp): Modifier = this
