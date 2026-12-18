@@ -134,23 +134,23 @@ object DefaultApps {
         "com.android.documentsui",                         // Files (several phone makers)
         "com.mi.android.globalFileexplorer",               // Xiaomi File Manager
         "com.coloros.filemanager",                         // Oppo My Files
+        "com.google.android.calculator",                   // Calculator
+        "com.android.calculator2",                         // Calculator (several phone makers)
+        "com.sec.android.app.popupcalculator",             // Samsung Calculator
+        "com.miui.calculator",                             // Xiaomi Calculator
     )
 
     /**
-     * Clock, weather and calculator apps start in the main list. Others are found by what they
-     * do: see [AppRepository.appRoles].
+     * Clock and weather apps start in the main list. Others are found by what they do: see
+     * [AppRepository.appRoles]. (Calculators are in [UTILITY_PACKAGES].)
      */
     val EVERYDAY_PACKAGES = setOf(
         "com.google.android.deskclock",        // Clock
         "com.google.android.apps.weather",     // Weather
-        "com.google.android.calculator",       // Calculator
         "com.android.deskclock",               // Clock (several phone makers)
-        "com.android.calculator2",             // Calculator (several phone makers)
         "com.sec.android.app.clockpackage",    // Samsung Clock
         "com.sec.android.daemonapp",           // Samsung Weather
-        "com.sec.android.app.popupcalculator", // Samsung Calculator
         "com.miui.weather2",                   // Xiaomi Weather
-        "com.miui.calculator",                 // Xiaomi Calculator
         "com.oneplus.deskclock",               // OnePlus Clock
         "net.oneplus.weather",                 // OnePlus Weather
         "com.coloros.alarmclock",              // Oppo Clock

@@ -16,10 +16,17 @@ class DefaultFolderTest {
     @Test
     fun everydayAppsStayInTheMainList() {
         assertNull(folderOf("com.google.android.deskclock"))
-        assertNull(folderOf("com.sec.android.app.popupcalculator"))
+        assertNull(folderOf("com.sec.android.daemonapp"))
         assertNull(folderOf("com.example.clock", roles = AppRoles(everyday = setOf("com.example.clock"))))
         // Android counts messaging apps as social.
         assertNull(folderOf("com.whatsapp", ApplicationInfo.CATEGORY_SOCIAL))
+    }
+
+    @Test
+    fun calculatorsStartInUtility() {
+        assertEquals(DefaultFolder.Utility, folderOf("com.google.android.calculator"))
+        assertEquals(DefaultFolder.Utility, folderOf("com.sec.android.app.popupcalculator"))
+        assertEquals(DefaultFolder.Utility, folderOf("com.example.calc", roles = AppRoles(calculators = setOf("com.example.calc"))))
     }
 
     @Test
