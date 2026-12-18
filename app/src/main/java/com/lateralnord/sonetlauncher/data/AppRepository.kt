@@ -369,6 +369,7 @@ class AppRepository(
             mainPackageFor(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)),
         ),
         everyday = everydayPackages(),
+        calculators = packagesFor(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALCULATOR)),
         musicPlayers = packagesFor(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC)),
     )
 
@@ -384,10 +385,9 @@ class AppRepository(
                 .minByOrNull { it in DefaultApps.GOOGLE_GROUP_PACKAGES }
     }
 
-    /** Clock, calculator and weather apps, by what they say they do. */
+    /** Clock and weather apps, by what they say they do. */
     private fun everydayPackages(): Set<String> =
         packagesFor(Intent(AlarmClock.ACTION_SHOW_ALARMS)) +
-            packagesFor(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALCULATOR)) +
             packagesFor(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_WEATHER))
 
     private fun packagesFor(intent: Intent): Set<String> =

@@ -698,6 +698,10 @@ fun LauncherScreen(
         // Once the first-run setup has moved apps into their folders and sections, and it shows.
         snapshotFlow { entranceReady }.debounce(EntranceSettleTime).first { (ready, _) -> ready }
         lifecycle.withResumed {}
+        // The apps arrived after the end of the list, which stayed in view: a list longer than the
+        // screen would start scrolled down. Still unseen, it goes to the top, and is laid out there.
+        listState.scrollToItem(0)
+        withFrameNanos {}
         val rows = listState.layoutInfo.visibleItemsInfo.map { it.key }.filter { key ->
             key == WELCOME_KEY || EntranceRowPrefixes.any { (key as? String)?.startsWith(it) == true }
         }
