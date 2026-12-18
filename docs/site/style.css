@@ -123,14 +123,30 @@ a {
   background-color: var(--background-offset-1);
 }
 
+/* The looping image on the left, as tall as the two pictures on the right. */
 .screenshot-tiles {
-  display: flex;
-  gap: 4%;
+  display: grid;
+  grid-template-columns: 0.94fr 1fr;
+  gap: 1rem;
+}
+
+/* Only for GitHub, which doesn't have these styles. */
+.screenshot-tiles br {
+  display: none;
 }
 
 .screenshot-tile {
   border-radius: 1.5rem;
-  width: 48%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.screenshot-tile:first-child {
+  grid-row: span 2;
+  height: auto;
+  /* It has rounded corners already. */
+  border-radius: 0;
 }
 
 h1 {

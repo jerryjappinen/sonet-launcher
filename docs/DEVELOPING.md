@@ -16,7 +16,7 @@ GitHub Pages, with Jekyll. It's published when a change to it is merged into `ma
 |---|---|
 | About page | `README.md` |
 | Privacy policy | `PRIVACY.md` |
-| Pictures | `docs/device-mockups` |
+| Pictures | `docs/device-mockups`, `docs/sonet-launcher.webp` |
 | Layout, style and favicon | `docs/site` |
 | Settings | `docs/_config.yml` |
 | Publishing | `.github/workflows/pages.yml` |
