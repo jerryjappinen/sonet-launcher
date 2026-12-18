@@ -114,6 +114,7 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | notification dot | pistemerkki |
 | round button | pyöreä painike |
 | section | osio |
+| shortcut | pikakuvake |
 | status bar | tilapalkki |
 | uninstall | poista asennus |
 | wallpaper | taustakuva |
@@ -134,6 +135,7 @@ no period after a label. Contractions are fine (*can't*), and used throughout.
 | notification dot | Benachrichtigungspunkt |
 | round button | runde Schaltfläche |
 | section | Abschnitt |
+| shortcut | Verknüpfung |
 | status bar | Statusleiste |
 | uninstall | deinstallieren |
 | wallpaper | Hintergrund |

@@ -506,7 +506,8 @@ fun AppMark(app: AppEntry, style: RowStyle) {
 val LocalDottedApps = compositionLocalOf<Set<DottedApp>> { emptySet() }
 
 @Composable
-fun hasDot(app: AppEntry): Boolean = app.dotKey in LocalDottedApps.current
+// Dots go by app, so a shortcut would show its app's: it has none of its own.
+fun hasDot(app: AppEntry): Boolean = !app.isShortcut && app.dotKey in LocalDottedApps.current
 
 /** How far a notification dot has grown: 0 (none) to 1. */
 @Composable
@@ -563,8 +564,8 @@ fun appState(app: AppEntry): String? = listOfNotNull(
 
 @Composable
 fun AppIcon(app: AppEntry, size: Dp = IconSize) {
-    // With "Color icons", the whole icon, in the chosen shape.
-    val colored = app.coloredIcon?.takeIf { LocalColoredIcons.current }
+    // With "Color icons", the whole icon, in the chosen shape. A shortcut's icon always is, for now.
+    val colored = app.coloredIcon?.takeIf { LocalColoredIcons.current || app.isShortcut }
     if (colored != null) {
         Image(bitmap = colored, contentDescription = null, modifier = Modifier.size(size).clip(LocalIconShape.current.toShape()))
         return

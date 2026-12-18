@@ -65,6 +65,10 @@
     <string name="change_font_size">Ukuran font</string>
     <string name="hide_app">Sembunyikan aplikasi</string>
     <string name="unhide_app">Tampilkan aplikasi</string>
+    <string name="hide_shortcut">Sembunyikan pintasan</string>
+    <string name="unhide_shortcut">Tampilkan pintasan</string>
+    <string name="delete_shortcut">Hapus pintasan</string>
+    <string name="shortcut_added">Ditambahkan ke layar utama</string>
     <string name="hidden_apps">Aplikasi tersembunyi</string>
     <string name="about">Tentang Sonet</string>
     <string name="close">Tutup</string>

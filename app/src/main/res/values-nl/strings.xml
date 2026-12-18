@@ -65,6 +65,10 @@
     <string name="change_font_size">Lettergrootte</string>
     <string name="hide_app">App verbergen</string>
     <string name="unhide_app">App weer tonen</string>
+    <string name="hide_shortcut">Snelkoppeling verbergen</string>
+    <string name="unhide_shortcut">Snelkoppeling weer tonen</string>
+    <string name="delete_shortcut">Snelkoppeling verwijderen</string>
+    <string name="shortcut_added">Toegevoegd aan startscherm</string>
     <string name="hidden_apps">Verborgen apps</string>
     <string name="about">Over Sonet</string>
     <string name="close">Sluiten</string>

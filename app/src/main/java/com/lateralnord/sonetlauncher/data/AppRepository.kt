@@ -1,16 +1,17 @@
 package com.lateralnord.sonetlauncher.data
 
 import android.annotation.SuppressLint
+import android.app.admin.DevicePolicyManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
-import android.app.admin.DevicePolicyManager
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Bitmap
@@ -89,6 +90,8 @@ class AppRepository(
             override fun onPackageChanged(packageName: String, user: UserHandle) = changed(user, packageName)
             override fun onPackagesAvailable(names: Array<out String>, user: UserHandle, replacing: Boolean) = changed(user, *names)
             override fun onPackagesUnavailable(names: Array<out String>, user: UserHandle, replacing: Boolean) = changed(user, *names)
+            // A pinned shortcut was added, changed or removed.
+            override fun onShortcutsChanged(packageName: String, shortcuts: MutableList<ShortcutInfo>, user: UserHandle) { trySend(Unit) }
             // Paused or resumed by an admin (or Digital Wellbeing). The icons stay the same.
             override fun onPackagesSuspended(names: Array<out String>, user: UserHandle) { trySend(Unit) }
             override fun onPackagesUnsuspended(names: Array<out String>, user: UserHandle) { trySend(Unit) }
@@ -164,7 +167,7 @@ class AppRepository(
                     runCatching { entryFor(info, profile, mayUninstall, iconPx, coloredIconPx, density.densityDpi, uiMode, coloredIcons) }
                         .onFailure { Log.w(TAG, "Skipped ${info.componentName}", it) }
                         .getOrNull()
-                }
+                } + pinnedShortcuts(profile, coloredIconPx, density.densityDpi)
         }.sortedWith(appOrder())
         this@AppRepository.listed = listed
 
@@ -225,6 +228,51 @@ class AppRepository(
             canUninstall = !isSystem && mayUninstall && !uninstallBlocked(info.componentName.packageName, profile.user),
             paused = profile.paused || flags and ApplicationInfo.FLAG_SUSPENDED != 0,
         )
+    }
+
+    /**
+     * The shortcuts other apps pinned to the home screen in [profile], listed like apps. Only the
+     * default home app can see them: until Sonet is, there are none. Their icons are drawn in
+     * color each time, as they're few and can change (a contact's photo), and never saved.
+     */
+    private fun pinnedShortcuts(profile: Profile, px: Int, densityDpi: Int): List<AppEntry> {
+        val query = LauncherApps.ShortcutQuery().setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
+        val shortcuts = runCatching {
+            if (launcherApps.hasShortcutHostPermission()) launcherApps.getShortcuts(query, profile.user) else null
+        }
+            .onFailure { Log.w(TAG, "Could not list the shortcuts of $profile", it) }
+            .getOrNull().orEmpty()
+        return shortcuts.mapNotNull { info ->
+            val label = (info.shortLabel ?: info.longLabel)?.toString()?.trim()
+            if (label.isNullOrEmpty()) return@mapNotNull null
+            val icon = runCatching { IconRenderer.renderColored(launcherApps.getShortcutIconDrawable(info, densityDpi)!!, px).asImageBitmap() }
+                .onFailure { Log.w(TAG, "Could not draw the icon of the shortcut ${info.id} of ${info.`package`}", it) }
+                .getOrElse { createBitmap(px, px).asImageBitmap() }
+            AppEntry(
+                key = shortcutKey(info.`package`, info.id, profile.serial.takeIf { profile.kind != ProfileKind.Personal }),
+                component = info.activity ?: ComponentName(info.`package`, ""),
+                profile = profile,
+                label = label,
+                icon = icon,
+                coloredIcon = icon,
+                category = ApplicationInfo.CATEGORY_UNDEFINED,
+                canUninstall = false,
+                paused = profile.paused || !info.isEnabled,
+                shortcutId = info.id,
+            )
+        }
+    }
+
+    /** Takes the pinned shortcut [app] off the home screen. */
+    suspend fun unpinShortcut(app: AppEntry) = withContext(Dispatchers.IO) {
+        val id = app.shortcutId ?: return@withContext
+        runCatching {
+            val query = LauncherApps.ShortcutQuery()
+                .setPackage(app.packageName)
+                .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
+            val others = launcherApps.getShortcuts(query, app.user).orEmpty().map { it.id } - id
+            launcherApps.pinShortcuts(app.packageName, others, app.user)
+        }.onFailure { Log.w(TAG, "Could not unpin the shortcut $id of ${app.packageName}", it) }
     }
 
     /** The icon saved as [file], or else as [draw] makes it, to be saved by [saveIcons]. */

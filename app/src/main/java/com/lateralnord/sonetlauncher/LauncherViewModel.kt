@@ -213,6 +213,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    override fun deleteShortcut(app: AppEntry) {
+        if (!app.isShortcut) return
+        // Forgotten like an uninstalled app, so if it's pinned again, it's new again.
+        groupStore.removeMembersWhere { it == app.key }
+        profileApps.forgetWhere { it == app.key }
+        knownApps.forgetWhere { it == app.key }
+        viewModelScope.launch { repository.unpinShortcut(app) }
+    }
+
     private fun onUninstalled(packageName: String, profileSerial: Long?) {
         fun isGone(key: String) = packageOf(key) == packageName && profileSerialOf(key) == profileSerial
         val workGroup = profileSerial?.let(profileApps::workGroup)

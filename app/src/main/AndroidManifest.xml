@@ -69,6 +69,19 @@
             </intent-filter>
         </activity>
 
+        <!-- "Add to home screen" in another app. Only Android can send the request it takes, and
+             only to the default home app. -->
+        <activity
+            android:name=".PinShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+            </intent-filter>
+        </activity>
+
         <!-- Notification dots. Only runs if the user gives Sonet notification access, in Android's
              settings; only Android itself can connect to it. -->
         <service

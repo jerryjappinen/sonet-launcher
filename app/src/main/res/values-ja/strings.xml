@@ -65,6 +65,10 @@
     <string name="change_font_size">フォントサイズ</string>
     <string name="hide_app">アプリを非表示</string>
     <string name="unhide_app">アプリを再表示</string>
+    <string name="hide_shortcut">ショートカットを非表示</string>
+    <string name="unhide_shortcut">ショートカットを再表示</string>
+    <string name="delete_shortcut">ショートカットを削除</string>
+    <string name="shortcut_added">ホーム画面に追加しました</string>
     <string name="hidden_apps">非表示のアプリ</string>
     <string name="about">Sonet について</string>
     <string name="close">閉じる</string>

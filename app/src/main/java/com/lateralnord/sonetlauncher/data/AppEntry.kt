@@ -21,9 +21,20 @@ data class AppEntry(
     val category: Int,
     /** False for preinstalled system apps, and where the profile's admin doesn't allow it. */
     val canUninstall: Boolean,
-    /** Can't be opened for now: its profile is switched off, or an admin suspended the app. */
+    /**
+     * Can't be opened for now: its profile is switched off, or an admin suspended the app. A
+     * shortcut, also when its app has disabled it (as Contacts does for a deleted contact).
+     */
     val paused: Boolean = false,
+    /**
+     * Set for a shortcut another app pinned to the home screen, such as a contact or a website,
+     * rather than an app: then [component] is its app's activity, and [label] the shortcut's name.
+     * It's listed, moved and hidden like an app, and its icon is always in color.
+     */
+    val shortcutId: String? = null,
 ) {
+    val isShortcut: Boolean get() = shortcutId != null
+
     val packageName: String get() = component.packageName
     val user: UserHandle get() = profile.user
 

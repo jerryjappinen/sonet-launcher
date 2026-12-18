@@ -603,11 +603,14 @@ fun LauncherScreen(
     }
     /** What dropping [app] on the trash offers. */
     fun trashActions(app: AppEntry) = listOf(
-        a11yAction(resources.getString(if (sections.hidden.any { it.key == app.key }) R.string.unhide_app else R.string.hide_app)) {
+        a11yAction(resources.getString(hideLabel(app, hidden = sections.hidden.any { it.key == app.key }))) {
             toggleHidden(app)
         },
-        if (app.canUninstall) a11yAction(resources.getString(R.string.uninstall)) { uninstallApp(context, app) }
-        else a11yAction(resources.getString(R.string.app_info)) { openAppInfo(context, app) },
+        when {
+            app.isShortcut -> a11yAction(resources.getString(R.string.delete_shortcut)) { actions.deleteShortcut(app) }
+            app.canUninstall -> a11yAction(resources.getString(R.string.uninstall)) { uninstallApp(context, app) }
+            else -> a11yAction(resources.getString(R.string.app_info)) { openAppInfo(context, app) }
+        },
     )
     /** Moving [app] from section [sectionIndex] of [all] to another; [drop] does it (as a drop there would). */
     fun sectionActions(app: AppEntry, sectionIndex: Int, all: List<MainSection>, drop: (DropTarget) -> Unit) = buildList {
@@ -1568,6 +1571,7 @@ fun LauncherScreen(
             onToggleHidden = { trashedApp = null; toggleHidden(app) },
             onUninstall = { trashedApp = null; uninstallApp(context, app) },
             onAppInfo = { trashedApp = null; openAppInfo(context, app) },
+            onDelete = { trashedApp = null; actions.deleteShortcut(app) },
             onDismiss = { trashedApp = null },
         )
     }

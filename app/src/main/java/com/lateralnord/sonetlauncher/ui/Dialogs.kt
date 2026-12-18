@@ -40,6 +40,7 @@ import com.lateralnord.sonetlauncher.data.AppEntry
  * What to do with [app], just dropped on the trash: hide it (or, if it's [hidden], bring it back)
  * or uninstall it. If it can't be uninstalled, a note at the bottom says so, and the system's App
  * info, which may have more to offer, such as disabling it, takes the place of uninstalling.
+ * A pinned shortcut is deleted instead ([onDelete]).
  */
 @Composable
 fun TrashDialog(
@@ -48,6 +49,7 @@ fun TrashDialog(
     onToggleHidden: () -> Unit,
     onUninstall: () -> Unit,
     onAppInfo: () -> Unit,
+    onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     BasicAlertDialog(onDismissRequest = onDismiss) {
@@ -59,8 +61,10 @@ fun TrashDialog(
                     color = AlertDialogDefaults.titleContentColor,
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp).semantics { heading() },
                 )
-                DialogOption(if (hidden) R.string.unhide_app else R.string.hide_app, onToggleHidden)
-                if (app.canUninstall) {
+                DialogOption(hideLabel(app, hidden), onToggleHidden)
+                if (app.isShortcut) {
+                    DialogOption(R.string.delete_shortcut, onDelete)
+                } else if (app.canUninstall) {
                     DialogOption(R.string.uninstall, onUninstall)
                 } else {
                     DialogOption(R.string.app_info, onAppInfo)
@@ -188,4 +192,10 @@ private fun DialogOption(label: Int, onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 13.dp),
     )
+}
+
+/** What hiding [app] (or, if it's [hidden], bringing it back) is called: an app or a shortcut. */
+fun hideLabel(app: AppEntry, hidden: Boolean): Int = when {
+    app.isShortcut -> if (hidden) R.string.unhide_shortcut else R.string.hide_shortcut
+    else -> if (hidden) R.string.unhide_app else R.string.hide_app
 }

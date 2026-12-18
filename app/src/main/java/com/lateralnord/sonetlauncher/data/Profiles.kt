@@ -1,6 +1,7 @@
 package com.lateralnord.sonetlauncher.data
 
 import android.os.UserHandle
+import java.net.URLEncoder
 
 /** In the order the same app's copies are listed in. */
 enum class ProfileKind {
@@ -42,3 +43,13 @@ fun profileSerialOf(key: String): Long? = key.substringAfterLast(PROFILE_SEPARAT
 fun personalKeyOf(key: String): String = key.substringBefore(PROFILE_SEPARATOR)
 
 fun packageOf(key: String): String = key.substringBefore('/')
+
+/**
+ * A pinned shortcut's [AppEntry.key]: like an app's, with the shortcut's [id] in place of the
+ * activity. Encoded, since ids can contain anything, including '/' and [PROFILE_SEPARATOR].
+ */
+fun shortcutKey(packageName: String, id: String, profileSerial: Long?): String =
+    appKey("$packageName/$SHORTCUT_PREFIX${URLEncoder.encode(id, Charsets.UTF_8)}", profileSerial)
+
+// Not how an activity's name starts: those are Java class names.
+private const val SHORTCUT_PREFIX = "shortcut:"

@@ -1,6 +1,7 @@
 package com.lateralnord.sonetlauncher.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -20,6 +21,23 @@ class ProfilesTest {
         assertEquals(10L, profileSerialOf(key))
         assertEquals(gmail, personalKeyOf(key))
         assertEquals("com.google.android.gm", packageOf(key))
+    }
+
+    @Test
+    fun shortcutKeysWorkLikeAppKeysWhateverTheirId() {
+        // Ids can contain the characters that separate a key's parts.
+        val id = "chat/42#work"
+        val personal = shortcutKey("org.telegram.messenger", id, null)
+        assertEquals("org.telegram.messenger", packageOf(personal))
+        assertNull(profileSerialOf(personal))
+        assertEquals(personal, personalKeyOf(personal))
+        val work = shortcutKey("org.telegram.messenger", id, 10)
+        assertEquals("org.telegram.messenger", packageOf(work))
+        assertEquals(10L, profileSerialOf(work))
+        assertEquals(personal, personalKeyOf(work))
+        // Never the same as an app's key, or another shortcut's.
+        assertNotEquals(personal, shortcutKey("org.telegram.messenger", "chat/43#work", null))
+        assertNotEquals(gmail, shortcutKey("com.google.android.gm", ".ConversationListActivityGmail", null))
     }
 
     @Test
