@@ -1,29 +1,48 @@
 # Sonet Launcher
 
-Sonet Launcher is a delightful home screen for Android. It is thoughtfully designed with usability as the primary concern. There are others like it, but this one is Sonet.
+Sonet Launcher is a delightful home screen for Android. Thoughtfully designed with usability as the primary interest. You can get it from Google Play:
 
-<img src="docs/device-mockups/pixel-green-front.png" alt="Sonet Launcher on a Pixel: a list of apps and folders over a dark green wallpaper" width="280"><img src="docs/device-mockups/pixel-blue-front.png" alt="Sonet Launcher on a Pixel: a list of apps and folders over a blue wallpaper" width="280">
+<div class="download">
+<p><a href="https://play.google.com/store/apps/details?id=com.lateralnord.sonetlauncher" target="_blank"><img src="docs/site/google-play-badge.svg" alt="Get Sonet Launcher from Google Play" width="160"></a></p>
+<p><em>Free</em> • <em>No ads</em></p>
+</div>
 
-Apps are shown in simple vertical, alphabetized lists and can be grouped into folders. Material You is fully supported. You can find further customization options by long pressing on your wallpaper.
+<p class="screenshot-tiles">
+    <img src="docs/device-mockups/pixel-green-front.png" alt="Sonet Launcher on a Pixel: a list of apps and folders over a dark green wallpaper" width="280" class="screenshot-tile"> <img src="docs/device-mockups/pixel-blue-front.png" alt="Sonet Launcher on a Pixel: a list of apps and folders over a blue wallpaper" width="280" class="screenshot-tile">
+</p>
 
-Sonet Launcher comes with **lockdown mode** that prevents accidental manipulation of the home screen. This is designed for people who have a hard time getting accustomed to modern smartphones, or otherwise strive for the simplest possible experience.
+If you prefer not to use Play Store, you can download the APK from GitHub instead: [github.com/jerryjappinen/sonet-launcher/releases](https://github.com/jerryjappinen/sonet-launcher/releases)
 
-Sonet Launcher is free and has no ads. If you paid for it or see ads, you have been scammed. Sonet Launcher is available on Google Play (coming soon) and on GitHub ([jerryjappinen/sonet-launcher](https://github.com/jerryjappinen/sonet-launcher)).
+## Usage
 
-[Get latest release](https://github.com/jerryjappinen/sonet-launcher/releases)
+Sonet shows apps in simple vertical, alphabetized lists. Apps can be grouped into sections or folders by drag and dropping.
+
+To add widgets, long press your wallpaper to open the widget panel.
+
+The app comes with some custom wallpapers, and Material You is fully supported. To access customization options, swipe left in the widget panel.
+
+## Lockdown mode
+
+Lockdown mode prevents accidental manipulation of the home screen, which causes confusion to some users. It is designed for people who have a hard time getting accustomed to modern smartphones, such as the elderly.
+
+Once turned on, reorganizing apps and renaming folders is disabled.
+
+To turn on lockdown mode, open the widget panel, swipe left and then press the lock button. Note that you can also disable swipe gestures from the three-dot menu in the customization panel.
 
 ## Privacy
 
-Sonet Launcher has no internet permissions and does not send your data anywhere. Notification permission is optional and off by default.
+Sonet Launcher does not have internet permissions on your device. It does not send data anywhere.
+
+Notification permissions are optional and off by default. You can enable notification dots in the customization, if you want to see them in the home screen.
 
 ## Contributing
 
-If you have suggestions, feature requests or bug reports, file an [issue on GitHub](https://github.com/jerryjappinen/sonet-launcher/issues).
+Send suggestions, feature requests or bug reports via [GitHub](https://github.com/jerryjappinen/sonet-launcher/issues).
 
-Developed by [Jerry Jäppinen](https://jerryjappinen.com).
+Sonet Launcher is developed by <a href="https://jerryjappinen.com" target="_blank">Jerry Jäppinen</a>.
 
 ## License
 
-The source code is available under the [PolyForm Strict License 1.0.0](LICENSE): you may read it and use it for noncommercial purposes, but not change or redistribute it.
+You may install and use the unmodified app freely, including at work and on work phones.
 
-In addition, anyone may install and use the official, unmodified app for any purpose, including at work and on work phones.
+Source code is available under the [PolyForm Strict License 1.0.0](LICENSE): You may use the code for noncommercial purposes. You may not change the code or redistribute it.
