@@ -1,6 +1,7 @@
 package com.lateralnord.sonetlauncher.data
 
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
 import androidx.core.graphics.drawable.toDrawable
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -89,7 +90,7 @@ object IconRenderer {
         val last = px - 1
         val middle = px / 2
         val fills = listOf(middle to 0, middle to last, 0 to middle, last to middle)
-            .all { (x, y) -> Color.alpha(bitmap.getPixel(x, y)) >= OPAQUE_EDGE }
+            .all { (x, y) -> Color.alpha(bitmap[x, y]) >= OPAQUE_EDGE }
         return if (fills) bitmap else renderColored(icon, px)
     }
 
