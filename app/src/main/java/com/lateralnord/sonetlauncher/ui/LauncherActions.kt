@@ -1,0 +1,46 @@
+package com.lateralnord.sonetlauncher.ui
+
+import com.lateralnord.sonetlauncher.data.AppEntry
+import com.lateralnord.sonetlauncher.data.AppListStyle
+import com.lateralnord.sonetlauncher.data.IconShape
+import com.lateralnord.sonetlauncher.data.MainSection
+import com.lateralnord.sonetlauncher.data.PlacedWidget
+import com.lateralnord.sonetlauncher.data.Wallpaper
+
+/** Everything the home screen can change. Implemented by the ViewModel. */
+interface LauncherActions {
+    /** Returns the new group's id. */
+    fun createGroup(name: String, apps: List<AppEntry>): String
+    /** To the folder's last section, or to its place in [sections], the folder's sections with it. */
+    fun addToGroup(groupId: String, app: AppEntry, sections: List<MainSection>? = null)
+    fun removeFromGroup(app: AppEntry)
+    fun renameGroup(groupId: String, name: String)
+    fun setHidden(app: AppEntry, hidden: Boolean)
+    /** Saves the main list's sections as given, e.g. after dragging an app. */
+    fun saveSections(main: List<MainSection>)
+    /** The same for the sections of a folder. */
+    fun saveFolderSections(groupId: String, sections: List<MainSection>)
+    fun setAppListStyle(style: AppListStyle)
+    fun setStrongOverlay(strong: Boolean)
+    fun setSwipeDown(on: Boolean)
+    fun setLastFolderSwipe(on: Boolean)
+    fun setHighContrastText(on: Boolean)
+    fun setLocked(on: Boolean)
+    fun setHideStatusBar(hide: Boolean)
+    fun setIconShape(shape: IconShape)
+    /** For both the home and the lock screen. */
+    fun setWallpaper(wallpaper: Wallpaper)
+    /** Notification dots on or off; on does nothing until the user gives notification access. */
+    fun setNotificationDots(on: Boolean)
+    /** Puts [app] on the round button in [slot] (0 is the bottom); see withAppInSlot. */
+    fun placeInSlot(app: AppEntry, slot: Int)
+    /** Takes [app] off its round button, back to where it was in the list. */
+    fun removeFromSlots(app: AppEntry)
+    /** The new user's entrance has played; next is the welcome message. */
+    fun finishEntrance()
+    /** The user dismissed the welcome message. */
+    fun dismissWelcome()
+    /** Saves the widgets as given, e.g. after one moved. */
+    fun saveWidgets(widgets: List<PlacedWidget>)
+    fun removeWidget(id: Int)
+}

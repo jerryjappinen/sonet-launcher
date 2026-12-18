@@ -1,8 +1,9 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.Crossfade
-import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -17,7 +18,6 @@ import com.lateralnord.sonetlauncher.data.BUTTON_SLOTS
 import com.lateralnord.sonetlauncher.data.IconShape
 import com.lateralnord.sonetlauncher.data.Wallpaper
 import androidx.compose.runtime.key
-import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.boundsInRoot
 import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
@@ -26,14 +26,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -58,7 +54,6 @@ import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.gestures.scrollBy
@@ -66,14 +61,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,14 +100,11 @@ import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.WelcomeStep
 import com.lateralnord.sonetlauncher.data.WidgetSlot
-import com.lateralnord.sonetlauncher.data.withNewFirstSection
 import com.lateralnord.sonetlauncher.system.DottedApp
 import com.lateralnord.sonetlauncher.system.NotificationDots
 import com.lateralnord.sonetlauncher.system.WidgetHost
 import android.appwidget.AppWidgetProviderInfo
 import androidx.compose.foundation.lazy.LazyListScope
-import com.lateralnord.sonetlauncher.data.withNewSection
-import java.util.UUID
 import com.lateralnord.sonetlauncher.data.withAppIn
 import com.lateralnord.sonetlauncher.system.appVersion
 import com.lateralnord.sonetlauncher.system.expandNotificationShade
@@ -149,25 +139,6 @@ import androidx.compose.ui.draw.scale
 // Otherwise there's less: see listBottom.
 private val TallListBottom = 104.dp
 private const val ListBottomMillis = 500
-internal val DragIconSize = 48.dp
-internal val AutoScrollEdge = 96.dp
-/** How far to scroll in each frame at most, in pixels. */
-internal const val AutoScrollStep = 24f
-
-/** How fast to scroll while something is dragged at [y]: from -1 (up, at the top edge) to 1 (down). */
-internal fun edgeScrollSpeed(y: Float, edge: Float, screenHeight: Int): Float = when {
-    y < edge -> -(edge - y) / edge
-    y > screenHeight - edge -> (y - (screenHeight - edge)) / edge
-    else -> 0f
-}
-
-/** These sections after [app] is dropped on [target], a section or the space for a new one. */
-internal fun List<MainSection>.afterDrop(app: AppEntry, target: DropTarget): List<MainSection> = when (target) {
-    is DropTarget.Section -> withAppIn(app, target.dividerId)
-    is DropTarget.NewSection -> withNewSection(app, target.beforeDividerId, UUID.randomUUID().toString())
-    is DropTarget.NewFirstSection -> withNewFirstSection(app, UUID.randomUUID().toString())
-    else -> this
-}
 // The round buttons' free slots show while a dragged app is this near them. (Never while a
 // folder is open: an app dragged in a folder only becomes a drag once it leaves the folder,
 // which then fades away.)
@@ -197,88 +168,6 @@ internal val ButtonsMargin = 24.dp
 // And above the system's navigation buttons, on phones that use them instead of gestures.
 private val NavButtonsGap = 16.dp
 
-// Opening or closing a folder, what's on screen fades out first ([FolderFadeOutMillis]), and
-// what replaces it starts fading in partway through ([FolderFadeInDelayMillis]), overlapping
-// only the end of the fade-out, so the two barely show on top of each other.
-internal const val FolderFadeOutMillis = 140
-internal const val FolderFadeInDelayMillis = 80
-internal const val FolderFadeInMillis = 200
-/** How much of the way from a folder to the home screen a swipe back goes, before it's closed. */
-internal const val FolderBackShare = 0.4f
-/**
- * A part of the home screen (its list, or one round button) while a folder is open over it
- * ([folderShown]): scaled down towards its own center by up to [shrink], as far as [shrunk] (0 to 1),
- * blurred and faded by [fade] (0 to 1) to a faint trace of itself, and hidden from screen readers.
- */
-private fun Modifier.homeContent(folderShown: Boolean, fade: Float, shrunk: () -> Float, shrink: Float = 0.08f): Modifier = this
-    .graphicsLayer {
-        val scale = 1f - shrink * shrunk()
-        scaleX = scale
-        scaleY = scale
-        alpha = 1f - (1f - HomeTraceAlpha) * fade
-        // Decal: the blur fades out past the edges rather than smearing them.
-        val blur = HomeBlur.toPx() * fade
-        renderEffect = if (blur > 0f) BlurEffect(blur, blur, TileMode.Decal) else null
-    }
-    .then(if (folderShown) Modifier.clearAndSetSemantics { } else Modifier)
-
-/** How much of the home screen still shows behind an open folder, and how blurred it is. */
-private const val HomeTraceAlpha = 0.5f
-private val HomeBlur = 20.dp
-
-/** How much smaller the list gets while the launcher preferences are open. */
-private const val SheetListShrink = 0.06f
-/** Between the sheet and the list, or the round buttons, above it. */
-private val SheetListGap = 16.dp
-
-/**
- * How far up to move something out of the sheet's way, [liftAt] a height it covers. Until the
- * sheet is where it first opens to, [openHeight], it moves evenly with [progress] (0 to 1) towards
- * where it'll be then, so that it starts and ends with the list's shrink. Beyond that, as the sheet
- * is pulled further up, it also moves as far as the sheet's top does.
- */
-private inline fun sheetLift(cover: Float, openHeight: Float, progress: Float, liftAt: (Float) -> Float): Float {
-    if (openHeight <= 0f || progress <= 0f) return 0f
-    val atOpen = liftAt(openHeight)
-    // What the sheet covers beyond where [progress] has it: nothing, while it's opening, also as
-    // the list's spring goes a little past the end and back.
-    val beyond = (cover - openHeight * progress).coerceAtLeast(0f)
-    val further = if (beyond > 0f) liftAt(openHeight + beyond) - atOpen else 0f
-    return atOpen * progress + further
-}
-
-/**
- * How the list and the round buttons follow the sheet, the same for all of them to keep them in
- * step. While the sheet is [settling], they spring to where it's going, about as fast as it does:
- * [opening], a little past it and back; closing, not, so the list doesn't get bigger than it
- * usually is. While it's dragged, they follow it closely.
- */
-private fun sheetFollowSpring(opening: Boolean, settling: Boolean) = spring(
-    dampingRatio = if (settling && opening) SheetFollowBounce else Spring.DampingRatioNoBouncy,
-    stiffness = if (settling) SheetFollowStiffness else Spring.StiffnessMedium,
-    // Fine enough for the list's lift, which follows the openness across much of the screen.
-    visibilityThreshold = 0.0005f,
-)
-
-private const val SheetFollowBounce = 0.75f
-/** As the sheet's own (see [Motion.Sheet]). */
-private const val SheetFollowStiffness = 500f
-
-/**
- * How far up to move the list, scaled by [scale] around its center, for it to end at [top]: only
- * as far as its first item can go without leaving its usual place at the top of the screen. A list
- * that fills the screen doesn't move.
- */
-private fun LazyListLayoutInfo.liftAbove(top: Float, scale: Float): Float {
-    val first = visibleItemsInfo.firstOrNull()?.takeIf { it.index == 0 } ?: return 0f
-    val last = visibleItemsInfo.last()
-    val center = viewportSize.height / 2f
-    /** Where an item's [offset] is on the screen. */
-    fun onScreen(offset: Int) = center + (offset + beforeContentPadding - center) * scale
-    val room = onScreen(first.offset) - beforeContentPadding
-    return (onScreen(last.offset + last.size) - top).coerceAtMost(room).coerceAtLeast(0f)
-}
-
 /** The list item with the welcome message. */
 private const val WELCOME_KEY = "welcome"
 /** List items that are part of the entrance, by the start of their keys. */
@@ -288,44 +177,6 @@ private val EntranceSettleTime = 300.milliseconds
 
 /** `openFolder` value for the list of hidden apps; group ids are UUIDs, so it can't clash. */
 internal const val HIDDEN_APPS = "hidden-apps"
-
-/** Everything the home screen can change. Implemented by the ViewModel. */
-interface LauncherActions {
-    /** Returns the new group's id. */
-    fun createGroup(name: String, apps: List<AppEntry>): String
-    /** To the folder's last section, or to its place in [sections], the folder's sections with it. */
-    fun addToGroup(groupId: String, app: AppEntry, sections: List<MainSection>? = null)
-    fun removeFromGroup(app: AppEntry)
-    fun renameGroup(groupId: String, name: String)
-    fun setHidden(app: AppEntry, hidden: Boolean)
-    /** Saves the main list's sections as given, e.g. after dragging an app. */
-    fun saveSections(main: List<MainSection>)
-    /** The same for the sections of a folder. */
-    fun saveFolderSections(groupId: String, sections: List<MainSection>)
-    fun setAppListStyle(style: AppListStyle)
-    fun setStrongOverlay(strong: Boolean)
-    fun setSwipeDown(on: Boolean)
-    fun setLastFolderSwipe(on: Boolean)
-    fun setHighContrastText(on: Boolean)
-    fun setLocked(on: Boolean)
-    fun setHideStatusBar(hide: Boolean)
-    fun setIconShape(shape: IconShape)
-    /** For both the home and the lock screen. */
-    fun setWallpaper(wallpaper: Wallpaper)
-    /** Notification dots on or off; on does nothing until the user gives notification access. */
-    fun setNotificationDots(on: Boolean)
-    /** Puts [app] on the round button in [slot] (0 is the bottom); see withAppInSlot. */
-    fun placeInSlot(app: AppEntry, slot: Int)
-    /** Takes [app] off its round button, back to where it was in the list. */
-    fun removeFromSlots(app: AppEntry)
-    /** The new user's entrance has played; next is the welcome message. */
-    fun finishEntrance()
-    /** The user dismissed the welcome message. */
-    fun dismissWelcome()
-    /** Saves the widgets as given, e.g. after one moved. */
-    fun saveWidgets(widgets: List<PlacedWidget>)
-    fun removeWidget(id: Int)
-}
 
 @OptIn(FlowPreview::class)
 @Composable
@@ -1735,34 +1586,6 @@ private const val LockedPressMillis = 4_000L
 
 /** At most how long setting a wallpaper takes: until then, its preview stays. */
 private const val WallpaperSetMillis = 5_000L
-
-/** A widget held in the sheet, and dragged out of it once it has [moved]. */
-@Stable
-private class NewWidgetDrag(val info: AppWidgetProviderInfo, val start: Offset) {
-    var pointer by mutableStateOf(start)
-    var moved by mutableStateOf(false)
-    /** The widget as it looks in the sheet. */
-    var picture by mutableStateOf<ImageBitmap?>(null)
-}
-
-/** What follows the finger while a new widget is dragged: its picture, centered on the finger. */
-@Composable
-private fun NewWidgetGhost(held: NewWidgetDrag) {
-    val picture = held.picture ?: return
-    Image(
-        picture,
-        contentDescription = null,
-        modifier = Modifier
-            .graphicsLayer {
-                translationX = held.pointer.x - size.width / 2
-                translationY = held.pointer.y - size.height / 2
-                alpha = NewWidgetAlpha
-            },
-    )
-}
-
-/** So the line where the widget lands shows through. */
-private const val NewWidgetAlpha = 0.85f
 
 /** The least time for a press that opens the launcher preferences: 0 is a usual long press. */
 internal fun sheetPressMillis(locked: Boolean) = if (locked) LockedPressMillis else 0L
