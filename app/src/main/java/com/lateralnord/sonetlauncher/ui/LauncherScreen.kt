@@ -675,6 +675,9 @@ fun LauncherScreen(
     BackHandler { resetToTop() }
     // An open folder already starts to make way for the home screen during a swipe.
     val folderBack = rememberBackGesture(enabled = openFolder != null) { resetToTop() }
+    // A swipe down goes all the way. It stays where it was let go of as the folder closes.
+    val folderPull = remember(scope, density) { FolderPull(scope, with(density) { FolderPullDistance.toPx() }) }
+    LaunchedEffect(folderPull, openFolder != null) { if (openFolder != null) folderPull.follow(0f) }
     LaunchedEffect(preferencesRequested) {
         if (!preferencesRequested) return@LaunchedEffect
         resetToTop()
@@ -867,13 +870,13 @@ fun LauncherScreen(
         targetValue = if (folderShown) 1f else 0f,
         // Away at once when a folder opens; back only once the folder has (almost) gone.
         animationSpec = if (folderShown) tween(FolderFadeOutMillis)
-        else tween(FolderFadeInMillis, delayMillis = FolderFadeInDelayMillis),
+        else tween(FolderCloseFadeInMillis, delayMillis = FolderCloseFadeInDelayMillis),
         label = "homeFade",
     )
-    val homeFade = if (homeFadeWhenOpen == 0f) 0f else homeFadeWhenOpen * (1f - FolderBackShare * folderBack.progress)
+    val homeFade = if (homeFadeWhenOpen == 0f) 0f else homeFadeWhenOpen * (1f - FolderBackShare * folderBack.progress) * (1f - folderPull.homeBack)
     // How far the home screen has shrunk away behind the folder.
-    val homeShrinkWhenOpen = animateFloatAsState(if (folderShown) 1f else 0f, Motion.Large, label = "homeShrink")
-    val homeShrink = { homeShrinkWhenOpen.value * (1f - FolderBackShare * folderBack.progress) }
+    val homeShrinkWhenOpen = animateFloatAsState(if (folderShown) 1f else 0f, if (folderShown) Motion.Large else Motion.LargeBack, label = "homeShrink")
+    val homeShrink = { homeShrinkWhenOpen.value * (1f - FolderBackShare * folderBack.progress) * (1f - folderPull.progress) }
     // An app or widget is being dragged, not just held.
     val dragging = (drag.dragging != null && drag.moved) || draggingInFolder || widgetDragMoved
     // The status bar goes away while something is dragged (the system animates it), and comes
@@ -1406,6 +1409,7 @@ fun LauncherScreen(
                         openFolder = folder,
                         anchorY = if (inFront) folderAnchorY else folderBehindAnchorY,
                         back = { if (inFront) folderBack.progress else 0f },
+                        pull = folderPull.takeIf { inFront },
                         nameFolder = newFolder,
                         onNaming = { newFolder = null },
                         style = wallpaperStyle,

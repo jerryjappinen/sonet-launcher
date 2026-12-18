@@ -23,15 +23,19 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * A folder's name on its way from its row in the main list to the top of the open folder, or back. The
- * name in both of those places stays unseen meanwhile. It can turn around halfway.
+ * name in both of those places stays unseen meanwhile. It can turn around halfway. [pulled] is how far
+ * a swipe has taken it back towards its row, from 0 to 1.
  */
 @Stable
-class TitleFlight(private val landing: Landing) {
+class TitleFlight(private val landing: Landing, private val pulled: () -> Float) {
     /** The folder whose name is on its way, if there is one. */
     var folder by mutableStateOf<String?>(null)
         private set
     /** From 0 (its row) to 1 (the open folder). */
     private val progress = Animatable(0f)
+    private val place get() = progress.value * (1f - pulled())
+    /** A swipe is moving it. */
+    private var held = false
     private var row: Rect? = null
     private var title: Rect? = null
     private var rowScale = 1f
@@ -39,24 +43,43 @@ class TitleFlight(private val landing: Landing) {
 
     /** Moves the name of [id] to the open folder, or to its row if it's not [open] any more. */
     suspend fun fly(id: String, open: Boolean) {
-        // Its row may be scrolled off the screen.
-        val rowNow = landing.boundsOf(LandingPlace.Folder(id))
-        if (rowNow == null || (!open && folder != id && landing.boundsOf(LandingPlace.FolderTitle(id)) == null)) return stop()
-        if (folder != id) {
-            stop()
-            row = rowNow
-            progress.snapTo(if (open) 0f else 1f)
-            folder = id
-            landing.away += setOf(LandingPlace.Folder(id), LandingPlace.FolderTitle(id))
-        }
+        held = false
+        if (!start(id, fromRow = open)) return stop()
         // The folder has only just opened.
         val ready = withTimeoutOrNull(TitleTimeout) { while (title == null && titleBounds() == null) withFrameNanos { } } != null
-        if (ready) progress.animateTo(if (open) 1f else 0f, Motion.Large)
+        if (ready) progress.animateTo(if (open) 1f else 0f, if (open) Motion.Large else Motion.LargeBack)
+        if (!held) stop()
+    }
+
+    /** Lets a swipe move the name of the open folder [id], until it's [letGo] of or flies on to its row. */
+    suspend fun hold(id: String) {
+        held = start(id, fromRow = false)
+    }
+
+    /** The swipe is over, and the folder still open. */
+    fun letGo() {
+        if (!held) return
+        held = false
+        // Otherwise it's still on its way there.
+        if (!progress.isRunning) stop()
+    }
+
+    /** False if it can't fly: its row may be scrolled off the screen. */
+    private suspend fun start(id: String, fromRow: Boolean): Boolean {
+        val rowNow = landing.boundsOf(LandingPlace.Folder(id)) ?: return false
+        if (folder == id) return true
+        if (!fromRow && landing.boundsOf(LandingPlace.FolderTitle(id)) == null) return false
         stop()
+        row = rowNow
+        progress.snapTo(if (fromRow) 0f else 1f)
+        folder = id
+        landing.away += setOf(LandingPlace.Folder(id), LandingPlace.FolderTitle(id))
+        return true
     }
 
     /** The name shows in its place, wherever that is. */
     fun stop() {
+        held = false
         val id = folder ?: return
         landing.away -= setOf(LandingPlace.Folder(id), LandingPlace.FolderTitle(id))
         folder = null
@@ -70,7 +93,7 @@ class TitleFlight(private val landing: Landing) {
 
     /** Where the name is now. Its ends can move, or go away, while it's on its way. */
     internal fun bounds(): Rect? {
-        val t = progress.value
+        val t = place
         val from = folder?.let { landing.boundsOf(LandingPlace.Folder(it)) }?.also { row = it } ?: row ?: return null
         return lerp(from, titleBounds() ?: title ?: from, t)
     }
@@ -81,7 +104,7 @@ class TitleFlight(private val landing: Landing) {
             rowScale = landing.scaleOf(LandingPlace.Folder(it)) ?: rowScale
             titleScale = landing.scaleOf(LandingPlace.FolderTitle(it)) ?: titleScale
         }
-        return lerp(rowScale * rowSize, titleScale, progress.value)
+        return lerp(rowScale * rowSize, titleScale, place)
     }
 }
 

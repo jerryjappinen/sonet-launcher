@@ -12,6 +12,9 @@ object Motion {
     /** For what takes up much of the screen, such as a folder. */
     val Large: FiniteAnimationSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 380f, visibilityThreshold = 0.001f)
 
+    /** For what took up much of the screen, on its way back: a little faster than [Large]. */
+    val LargeBack: FiniteAnimationSpec<Float> = spring(dampingRatio = 0.85f, stiffness = 700f, visibilityThreshold = 0.001f)
+
     /** For what's touched: there almost at once. */
     val Press: FiniteAnimationSpec<Float> = spring(dampingRatio = 0.9f, stiffness = 3000f, visibilityThreshold = 0.001f)
 

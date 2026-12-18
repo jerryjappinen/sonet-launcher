@@ -18,6 +18,12 @@ import androidx.compose.ui.unit.dp
 internal const val FolderFadeOutMillis = 140
 internal const val FolderFadeInDelayMillis = 80
 internal const val FolderFadeInMillis = 200
+// Closing is a little faster: the user is done with the folder.
+internal const val FolderCloseFadeOutMillis = 100
+internal const val FolderCloseFadeInDelayMillis = 55
+internal const val FolderCloseFadeInMillis = 150
+/** How far to swipe down on an open folder to go through all of its closing. */
+internal val FolderPullDistance = 240.dp
 /** How much of the way from a folder to the home screen a swipe back goes, before it's closed. */
 internal const val FolderBackShare = 0.4f
 /**

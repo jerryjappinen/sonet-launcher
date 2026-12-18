@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,7 +55,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LocalPinnableContainer
@@ -117,6 +117,8 @@ internal fun FolderPopupHost(
     anchorY: Float?,
     // How far the user has swiped back to close it, from 0 to 1.
     back: () -> Float,
+    // How far the user has swiped down to close it. Null for a folder that's behind another.
+    pull: FolderPull?,
     // A new folder, to be named as soon as it opens; [onNaming] once it is.
     nameFolder: String?,
     onNaming: () -> Unit,
@@ -238,9 +240,14 @@ internal fun FolderPopupHost(
     val title = if (isHidden) stringResource(R.string.hidden_apps) else savedName ?: group!!.group.name
     // The folder's name moves from its row to the top of the folder, and back. Not while it's a text
     // field, or if the folder is already out of view because an app was dragged out of it.
-    val flight = remember(landing) { landing?.let(::TitleFlight) }
+    val currentPull by rememberUpdatedState(pull)
+    val flight = remember(landing) { landing?.let { TitleFlight(it) { currentPull?.progress ?: 0f } } }
     LaunchedEffect(flight, folderId, openFolder != null) {
         if (renaming || draggedOut) flight?.stop() else flight?.fly(folderId, open = openFolder != null)
+    }
+    // A swipe down moves it too, and it flies on from there if that closes the folder.
+    LaunchedEffect(flight, folderId, openFolder != null) {
+        if (openFolder != null) snapshotFlow { (currentPull?.progress ?: 0f) > 0f }.collect { if (it) flight?.hold(folderId) else flight?.letGo() }
     }
     DisposableEffect(flight) { onDispose { flight?.stop() } }
     // Grows out of the folder's row as the home screen shrinks away behind it, and the reverse on
@@ -267,7 +274,7 @@ internal fun FolderPopupHost(
         // In only once the home screen has (almost) gone; away at once on closing.
         enter = fadeIn(tween(FolderFadeInMillis, delayMillis = FolderFadeInDelayMillis)) +
             scaleIn(Motion.Large, initialScale = FolderStartScale, transformOrigin = origin),
-        exit = fadeOut(tween(FolderFadeOutMillis)) +
+        exit = fadeOut(tween(FolderCloseFadeOutMillis)) +
             scaleOut(Motion.Exit, targetScale = FolderEndScale, transformOrigin = origin),
     ) {
     DisposableEffect(Unit) { onDispose { draggedOut = false } }
@@ -289,6 +296,9 @@ internal fun FolderPopupHost(
         sections = shownSections,
         listState = listState,
         onDismiss = onClose,
+        pull = pull,
+        closeOrigin = origin,
+        canPull = openFolder != null && !renaming && heldApp == null,
         hidden = draggedOut,
         atTop = renaming,
         onBounds = { panel = it },
@@ -482,8 +492,8 @@ internal fun FolderPopupHost(
  * [atTop] moves it to the top of the screen instead, clear of the keyboard.
  * [hidden] fades it out (while such a drag is under way) but keeps it composed, since the row
  * being dragged owns the gesture. [onBounds] reports where the apps are on screen: a tap
- * anywhere else closes it, as does swiping down with the apps at the top. [modifier] is for all
- * of the screen.
+ * anywhere else closes it, as does swiping down ([pull]) with the apps at the top, while it
+ * [canPull]: it shrinks towards [closeOrigin] on the screen. [modifier] is for all of the screen.
  */
 @Composable
 fun FolderPopup(
@@ -492,6 +502,9 @@ fun FolderPopup(
     sections: List<MainSection>,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    pull: FolderPull? = null,
+    closeOrigin: TransformOrigin = TransformOrigin.Center,
+    canPull: Boolean = true,
     hidden: Boolean = false,
     atTop: Boolean = false,
     onBounds: (Rect) -> Unit = {},
@@ -517,18 +530,10 @@ fun FolderPopup(
     val place = remember(anchorY) { FolderPlace() }
     LaunchedEffect(atTop) { if (atTop) listState.animateScrollToItem(0) }
     val statusBar = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
-    // Swiping down with the apps scrolled to the top (as they are when it opens) closes it.
     val haptics = LocalHapticFeedback.current
     val currentOnDismiss by rememberUpdatedState(onDismiss)
-    val density = LocalDensity.current
-    val closeOnSwipe = remember(listState) {
-        SwipePastEnd(
-            listState = listState,
-            thresholdPx = with(density) { 48.dp.toPx() },
-            onThresholdReached = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
-            onTrigger = { currentOnDismiss() },
-        )
-    }
+    val screenWidth = LocalWindowInfo.current.containerSize.width.toFloat()
+    val currentCanPull by rememberUpdatedState(canPull)
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(
         Modifier
@@ -536,7 +541,14 @@ fun FolderPopup(
             .graphicsLayer { alpha = visible }
             // The rows take their own taps; anywhere else closes it.
             .pointerInput(Unit) { detectTapGestures { onDismiss() } }
-            .nestedScroll(closeOnSwipe)
+            .pointerInput(pull, listState) {
+                if (pull != null) detectFolderPull(
+                    pull,
+                    canPull = { currentCanPull && !listState.canScrollBackward },
+                    onFarEnough = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
+                    onClose = { currentOnDismiss() },
+                )
+            }
             .then(modifier)
             .semantics { paneTitle = title },
         contentAlignment = Alignment.Center,
@@ -544,6 +556,16 @@ fun FolderPopup(
         LazyColumn(
             state = listState,
             modifier = Modifier
+                .graphicsLayer {
+                    val gone = pull?.folderGone ?: 0f
+                    if (gone == 0f) return@graphicsLayer
+                    scaleX = 1f - (1f - FolderEndScale) * gone
+                    scaleY = scaleX
+                    alpha = 1f - gone
+                    // This is in the middle of the screen, and may be narrower.
+                    val x = 0.5f + (closeOrigin.pivotFractionX - 0.5f) * screenWidth / size.width
+                    transformOrigin = TransformOrigin(x, closeOrigin.pivotFractionY)
+                }
                 // As tall as its apps (up to the whole screen), placed around the anchor.
                 .layout { measurable, constraints ->
                     val list = measurable.measure(constraints.copy(minHeight = 0))
