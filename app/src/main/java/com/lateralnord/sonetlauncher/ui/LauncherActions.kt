@@ -43,4 +43,6 @@ interface LauncherActions {
     /** Saves the widgets as given, e.g. after one moved. */
     fun saveWidgets(widgets: List<PlacedWidget>)
     fun removeWidget(id: Int)
+    /** Takes a pinned shortcut off the home screen for good (see [AppEntry.shortcutId]). */
+    fun deleteShortcut(app: AppEntry)
 }

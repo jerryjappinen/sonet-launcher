@@ -65,6 +65,10 @@
     <string name="change_font_size">Tamanho da letra</string>
     <string name="hide_app">Ocultar app</string>
     <string name="unhide_app">Mostrar app</string>
+    <string name="hide_shortcut">Ocultar atalho</string>
+    <string name="unhide_shortcut">Mostrar atalho</string>
+    <string name="delete_shortcut">Eliminar atalho</string>
+    <string name="shortcut_added">Adicionado ao ecrã principal</string>
     <string name="hidden_apps">Apps ocultas</string>
     <string name="about">Acerca de</string>
     <string name="close">Fechar</string>

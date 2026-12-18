@@ -81,6 +81,12 @@
     <string name="change_font_size">Font size</string>
     <string name="hide_app">Hide app</string>
     <string name="unhide_app">Unhide app</string>
+    <!-- For a shortcut another app pinned to the home screen ("Add to home screen"), such as a contact or a website. -->
+    <string name="hide_shortcut">Hide shortcut</string>
+    <string name="unhide_shortcut">Unhide shortcut</string>
+    <string name="delete_shortcut">Delete shortcut</string>
+    <!-- A toast, shown over the other app after its shortcut was added to Sonet's home screen. -->
+    <string name="shortcut_added">Added to home screen</string>
     <string name="hidden_apps">Hidden apps</string>
     <string name="about">About</string>
     <!-- For screen readers: the button that leaves About, back to the launcher preferences. -->

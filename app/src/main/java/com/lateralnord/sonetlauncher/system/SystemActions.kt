@@ -41,10 +41,13 @@ private inline fun startOrExplain(context: Context, failure: String, start: () -
 private fun couldNotOpen(context: Context, app: AppEntry) =
     context.getString(R.string.could_not_open_app, app.name)
 
+/** Opens [app], or what a pinned shortcut leads to (see [AppEntry.shortcutId]). */
 fun launchApp(context: Context, app: AppEntry, sourceBounds: Rect? = null) {
     startOrExplain(context, couldNotOpen(context, app)) {
-        context.getSystemService(LauncherApps::class.java)
-            .startMainActivity(app.component, app.user, sourceBounds, null)
+        val launcherApps = context.getSystemService(LauncherApps::class.java)
+        val shortcut = app.shortcutId
+        if (shortcut != null) launcherApps.startShortcut(app.packageName, shortcut, sourceBounds, null, app.user)
+        else launcherApps.startMainActivity(app.component, app.user, sourceBounds, null)
     }
 }
 

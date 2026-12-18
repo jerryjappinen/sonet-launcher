@@ -67,7 +67,7 @@ internal fun AppButton(
     // With "Color icons" the app's whole icon, background and all, is the button: smaller,
     // centered in the button's place so the slots still line up. Otherwise, its glyph sits on
     // a filled button. Both are in the chosen shape.
-    val colored = app.coloredIcon?.takeIf { LocalColoredIcons.current }
+    val colored = app.coloredIcon?.takeIf { LocalColoredIcons.current || app.isShortcut }
     // Not marked as a work or paused app to see, but screen readers say so.
     val state = appState(app)
     Box(

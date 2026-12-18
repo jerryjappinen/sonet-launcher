@@ -65,6 +65,10 @@
     <string name="change_font_size">Velikost písma</string>
     <string name="hide_app">Skrýt aplikaci</string>
     <string name="unhide_app">Zobrazit aplikaci</string>
+    <string name="hide_shortcut">Skrýt zkratku</string>
+    <string name="unhide_shortcut">Zobrazit zkratku</string>
+    <string name="delete_shortcut">Smazat zkratku</string>
+    <string name="shortcut_added">Přidáno na plochu</string>
     <string name="hidden_apps">Skryté aplikace</string>
     <string name="about">O Sonetu</string>
     <string name="close">Zavřít</string>

@@ -65,6 +65,10 @@
     <string name="change_font_size">Clómhéid</string>
     <string name="hide_app">Folaigh an aip</string>
     <string name="unhide_app">Taispeáin an aip</string>
+    <string name="hide_shortcut">Folaigh an t-aicearra</string>
+    <string name="unhide_shortcut">Taispeáin an t-aicearra</string>
+    <string name="delete_shortcut">Scrios an t-aicearra</string>
+    <string name="shortcut_added">Curtha leis an scáileán baile</string>
     <string name="hidden_apps">Aipeanna folaithe</string>
     <string name="about">Maidir le Sonet</string>
     <string name="close">Dún</string>

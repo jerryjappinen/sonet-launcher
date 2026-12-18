@@ -65,6 +65,10 @@
     <string name="change_font_size">फ़ॉन्ट साइज़</string>
     <string name="hide_app">ऐप्लिकेशन छिपाएं</string>
     <string name="unhide_app">ऐप्लिकेशन दिखाएं</string>
+    <string name="hide_shortcut">शॉर्टकट छिपाएं</string>
+    <string name="unhide_shortcut">शॉर्टकट दिखाएं</string>
+    <string name="delete_shortcut">शॉर्टकट मिटाएं</string>
+    <string name="shortcut_added">होम स्क्रीन पर जोड़ा गया</string>
     <string name="hidden_apps">छिपे हुए ऐप्लिकेशन</string>
     <string name="about">Sonet के बारे में</string>
     <string name="close">बंद करें</string>

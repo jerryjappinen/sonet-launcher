@@ -65,6 +65,10 @@
     <string name="change_font_size">Teckenstorlek</string>
     <string name="hide_app">Dölj appen</string>
     <string name="unhide_app">Visa appen</string>
+    <string name="hide_shortcut">Dölj genvägen</string>
+    <string name="unhide_shortcut">Visa genvägen</string>
+    <string name="delete_shortcut">Radera genvägen</string>
+    <string name="shortcut_added">Tillagd på startskärmen</string>
     <string name="hidden_apps">Dolda appar</string>
     <string name="about">Om Sonet</string>
     <string name="close">Stäng</string>

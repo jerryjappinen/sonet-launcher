@@ -65,6 +65,10 @@
     <string name="change_font_size">Taille de la police</string>
     <string name="hide_app">Masquer l\'appli</string>
     <string name="unhide_app">Afficher l\'appli</string>
+    <string name="hide_shortcut">Masquer le raccourci</string>
+    <string name="unhide_shortcut">Afficher le raccourci</string>
+    <string name="delete_shortcut">Supprimer le raccourci</string>
+    <string name="shortcut_added">Ajouté à l\'écran d\'accueil</string>
     <string name="hidden_apps">Applis masquées</string>
     <string name="about">À propos</string>
     <string name="close">Fermer</string>
