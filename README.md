@@ -29,6 +29,8 @@ Once turned on, reorganizing apps and renaming folders is disabled.
 
 To turn on lockdown mode, open the widget panel, swipe left and then press the lock button. Note that you can also disable swipe gestures from the three-dot menu in the customization panel.
 
+To turn lockdown mode off, press and hold your wallpaper for five seconds. The customization panel opens, and you can press the lock button again.
+
 ## Privacy
 
 Sonet Launcher does not have internet permissions on your device. It does not send data anywhere.
