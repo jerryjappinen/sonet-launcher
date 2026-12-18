@@ -1,9 +1,15 @@
 # Sonet Launcher
 
-Sonet Launcher is a delightful home screen for Android. Thoughtfully designed with usability as the primary interest. You can get it from Google Play:
+Sonet Launcher is a delightful home screen for Android. Thoughtfully designed with usability as the primary interest.
+
+<!-- Google Play, once its listing is public: add this to the end of the paragraph above.
+You can get it from Google Play:
+-->
 
 <div class="download">
+<!-- Google Play, once its listing is public:
 <p><a href="https://play.google.com/store/apps/details?id=com.lateralnord.sonetlauncher" target="_blank"><img src="docs/site/google-play-badge.svg" alt="Get Sonet Launcher from Google Play" width="160"></a></p>
+-->
 <p><em>Free</em> • <em>No ads</em></p>
 </div>
 
@@ -11,7 +17,11 @@ Sonet Launcher is a delightful home screen for Android. Thoughtfully designed wi
     <img src="docs/device-mockups/pixel-green-front.png" alt="Sonet Launcher on a Pixel: a list of apps and folders over a dark green wallpaper" width="280" class="screenshot-tile"> <img src="docs/device-mockups/pixel-blue-front.png" alt="Sonet Launcher on a Pixel: a list of apps and folders over a blue wallpaper" width="280" class="screenshot-tile">
 </p>
 
-If you prefer not to use Play Store, you can download the APK from GitHub instead: [github.com/jerryjappinen/sonet-launcher/releases](https://github.com/jerryjappinen/sonet-launcher/releases)
+<!-- Google Play, once its listing is public: start the paragraph below with this instead.
+If you prefer not to use Play Store, you can download the APK from GitHub instead:
+-->
+
+You can download the APK from GitHub: [github.com/jerryjappinen/sonet-launcher/releases](https://github.com/jerryjappinen/sonet-launcher/releases)
 
 ## Usage
 
