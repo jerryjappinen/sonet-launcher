@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Release versions come from the git tag (see RELEASING.md): the release workflow passes
+// Release versions come from the git tag (see docs/RELEASING.md): the release workflow passes
 // -Psonet.versionName=1.2.3 -Psonet.versionCode=1002003. Local builds are "dev" builds.
 val sonetVersionName = providers.gradleProperty("sonet.versionName").orElse("dev").get()
 val sonetVersionCode = providers.gradleProperty("sonet.versionCode").map(String::toInt).orElse(1).get()
@@ -66,7 +66,7 @@ android {
     }
     androidResources {
         // Lists Sonet's languages in Android's settings, where each app can have its own. They're
-        // the ones that have a values folder: see TRANSLATING.md.
+        // the ones that have a values folder: see docs/TRANSLATING.md.
         generateLocaleConfig = true
     }
     lint {

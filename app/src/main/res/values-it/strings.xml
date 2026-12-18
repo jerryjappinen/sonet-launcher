@@ -1,4 +1,4 @@
-<!-- Italian. See TRANSLATING.md for the words to use. -->
+<!-- Italian. See docs/TRANSLATING.md for the words to use. -->
 <resources>
     <string name="folder_games">Giochi</string>
     <string name="folder_media">Contenuti multimediali</string>

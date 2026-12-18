@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Marks a release: tags the latest commit on main as vX.Y.Z and pushes the tag, which starts
-# the Release workflow (.github/workflows/release.yml). See RELEASING.md.
+# the Release workflow (.github/workflows/release.yml). See docs/RELEASING.md.
 #
 #   scripts/release.sh 1.2.0 [notes.md]
 #

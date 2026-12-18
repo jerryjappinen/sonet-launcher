@@ -11,6 +11,10 @@ defaults:
       path: PRIVACY.md
     values:
       permalink: /privacy/
-# Only for the README on GitHub.
+# Only for people working on Sonet, and for the README on GitHub.
 exclude:
+  - DEVELOPING.md
+  - RELEASE_SETUP.md
+  - RELEASING.md
+  - TRANSLATING.md
   - screenshots

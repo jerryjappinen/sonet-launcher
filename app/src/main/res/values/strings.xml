@@ -1,4 +1,4 @@
-<!-- American English, and the source for all other languages: see TRANSLATING.md. -->
+<!-- American English, and the source for all other languages: see docs/TRANSLATING.md. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="app_name" translatable="false">Sonet Launcher</string>
     <!-- Names of the folders new users start with. -->

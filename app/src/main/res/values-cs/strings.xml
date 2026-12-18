@@ -1,4 +1,4 @@
-<!-- Czech. See TRANSLATING.md for the words to use. -->
+<!-- Czech. See docs/TRANSLATING.md for the words to use. -->
 <resources>
     <string name="folder_games">Hry</string>
     <string name="folder_media">Média</string>

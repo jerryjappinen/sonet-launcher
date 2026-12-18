@@ -1,4 +1,4 @@
-<!-- Spanish. See TRANSLATING.md for the words to use. -->
+<!-- Spanish. See docs/TRANSLATING.md for the words to use. -->
 <resources>
     <string name="folder_games">Juegos</string>
     <string name="folder_media">Multimedia</string>

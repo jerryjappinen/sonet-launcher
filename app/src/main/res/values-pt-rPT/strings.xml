@@ -1,4 +1,4 @@
-<!-- European Portuguese. See TRANSLATING.md for the words to use. -->
+<!-- European Portuguese. See docs/TRANSLATING.md for the words to use. -->
 <resources>
     <string name="folder_games">Jogos</string>
     <string name="folder_media">Multimédia</string>

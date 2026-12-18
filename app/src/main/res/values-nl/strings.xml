@@ -1,4 +1,4 @@
-<!-- Dutch. See TRANSLATING.md for the words to use. -->
+<!-- Dutch. See docs/TRANSLATING.md for the words to use. -->
 <resources>
     <string name="folder_games">Games</string>
     <string name="folder_media">Media</string>

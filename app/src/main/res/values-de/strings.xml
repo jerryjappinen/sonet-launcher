@@ -1,4 +1,4 @@
-<!-- German. See TRANSLATING.md for the words to use. -->
+<!-- German. See docs/TRANSLATING.md for the words to use. -->
 <resources>
     <string name="folder_games">Spiele</string>
     <string name="folder_media">Medien</string>

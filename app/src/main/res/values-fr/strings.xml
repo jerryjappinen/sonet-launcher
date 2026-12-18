@@ -1,4 +1,4 @@
-<!-- French. See TRANSLATING.md for the words to use. -->
+<!-- French. See docs/TRANSLATING.md for the words to use. -->
 <resources>
     <string name="folder_games">Jeux</string>
     <string name="folder_media">Multimédia</string>

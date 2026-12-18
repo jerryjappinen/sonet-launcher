@@ -3,8 +3,9 @@
 Sonet Launcher is a minimal Android home app, in Kotlin and Jetpack Compose. The repository is public:
 never commit personal data or secrets.
 
-- [TRANSLATING.md](TRANSLATING.md): text and languages
-- [RELEASING.md](RELEASING.md): releases
+- [docs/DEVELOPING.md](docs/DEVELOPING.md): the website, and previewing it
+- [docs/TRANSLATING.md](docs/TRANSLATING.md): text and languages
+- [docs/RELEASING.md](docs/RELEASING.md): releases
 
 Changes get a quick check while they're made, and a thorough one before a release. Small changes
 should take a minute or two.
@@ -68,6 +69,6 @@ Start with `scripts/translations.py` and `git log` since the last release, and t
 3. Each change since the last release, with what's next to it, and whatever was left unchecked.
 4. The main things people do: opening apps and folders; dragging apps, folders and widgets; adding,
    resizing and removing a widget; every launcher preference; locking and unlocking; hidden apps.
-5. Every language, as in [TRANSLATING.md](TRANSLATING.md#b-before-a-release), and the largest font.
+5. Every language, as in [docs/TRANSLATING.md](docs/TRANSLATING.md#b-before-a-release), and the largest font.
 6. Light and dark wallpapers, the status bar shown and hidden, and a screen reader's labels.
 7. Updating from the last release, with its settings kept.

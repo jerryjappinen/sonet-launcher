@@ -1,4 +1,4 @@
-<!-- Greek. See TRANSLATING.md for the words to use. -->
+<!-- Greek. See docs/TRANSLATING.md for the words to use. -->
 <resources>
     <string name="folder_games">Παιχνίδια</string>
     <string name="folder_media">Πολυμέσα</string>

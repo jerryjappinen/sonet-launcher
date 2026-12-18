@@ -22,4 +22,10 @@ python3 -c "from PIL import Image; Image.open('play-store-icon-512.png').convert
 
 The second step needs Pillow (`pip install pillow`).
 
+The website's favicon, `docs/site/favicon.png`, is the same picture in a circle, at 192 × 192. Make it again too:
+
+```bash
+python3 -c "from PIL import Image, ImageDraw; i = Image.open('play-store-icon-512.png').convert('RGBA'); m = Image.new('L', (2048, 2048)); ImageDraw.Draw(m).ellipse((0, 0, 2047, 2047), fill=255); i.putalpha(m.resize(i.size, Image.LANCZOS)); i.resize((192, 192), Image.LANCZOS).save('../docs/site/favicon.png', optimize=True)"
+```
+
 Keep the SVG and `ic_launcher_foreground.xml` in step if the mark changes.

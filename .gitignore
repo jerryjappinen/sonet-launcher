@@ -6,6 +6,7 @@
 /.idea/modules.xml
 /.idea/workspace.xml
 /.idea/navEditor.xml
+/.idea/appInsightsSettings.xml
 /.idea/assetWizardSettings.xml
 /.idea/deviceManager.xml
 # Which device Android Studio last ran on: personal, and rewritten on every device switch.
@@ -23,7 +24,7 @@ local.properties
 *.p12
 keystore.properties
 play-service-account*.json
-# Notes for the next release; see RELEASING.md
+# Notes for the next release; see docs/RELEASING.md
 /release-notes.md
 
 # The site's copies of the README and privacy policy, made as it's built.
