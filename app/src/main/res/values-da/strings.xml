@@ -1,4 +1,4 @@
-<!-- Danish. See TRANSLATING.md for the words to use. -->
+<!-- Danish. See docs/TRANSLATING.md for the words to use. -->
 <resources>
     <string name="folder_games">Spil</string>
     <string name="folder_media">Medier</string>

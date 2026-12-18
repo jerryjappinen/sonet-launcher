@@ -6,7 +6,7 @@
 Compares the files as they are now with that release, or else the latest one. For every language
 it shows the new and changed texts, and marks the translations that weren't updated when the
 English text was. Texts with no translation fail the build instead (Android's lint). See
-TRANSLATING.md.
+docs/TRANSLATING.md.
 """
 import pathlib
 import re

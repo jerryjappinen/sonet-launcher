@@ -9,6 +9,8 @@ on:
       - README.md
       - PRIVACY.md
       - docs/**
+      # Not on the site.
+      - '!docs/*.md'
       - .github/workflows/pages.yml
   workflow_dispatch:
 

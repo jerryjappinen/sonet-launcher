@@ -1,4 +1,4 @@
-<!-- Finnish. See TRANSLATING.md for the words to use. -->
+<!-- Finnish. See docs/TRANSLATING.md for the words to use. -->
 <resources>
     <string name="folder_games">Pelit</string>
     <string name="folder_media">Media</string>

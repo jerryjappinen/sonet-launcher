@@ -1,4 +1,4 @@
-<!-- Japanese. See TRANSLATING.md for the words to use. -->
+<!-- Japanese. See docs/TRANSLATING.md for the words to use. -->
 <resources>
     <string name="folder_games">ゲーム</string>
     <string name="folder_media">メディア</string>

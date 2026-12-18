@@ -1,4 +1,4 @@
-<!-- Indonesian. Android calls the folder "in", the language's old code. See TRANSLATING.md for the words to use. -->
+<!-- Indonesian. Android calls the folder "in", the language's old code. See docs/TRANSLATING.md for the words to use. -->
 <resources>
     <string name="folder_games">Game</string>
     <string name="folder_media">Media</string>
