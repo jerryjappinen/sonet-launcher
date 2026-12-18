@@ -14,7 +14,9 @@ You can get it from Google Play:
 </div>
 
 <p class="screenshot-tiles">
-    <img src="docs/device-mockups/pixel-green-front.png" alt="Sonet Launcher on a Pixel: a list of apps and folders over a dark green wallpaper" width="280" class="screenshot-tile"> <img src="docs/device-mockups/pixel-blue-front.png" alt="Sonet Launcher on a Pixel: a list of apps and folders over a blue wallpaper" width="280" class="screenshot-tile">
+    <img src="docs/sonet-launcher.webp" alt="Sonet Launcher in use: opening a folder, dragging an app to a round button, and changing the wallpaper and icons" width="254" align="left" class="screenshot-tile">
+    <img src="docs/device-mockups/pixel-green-front.png" alt="Sonet Launcher on a Pixel: a list of apps and folders over a dark green wallpaper" width="280" class="screenshot-tile"><br>
+    <img src="docs/device-mockups/pixel-blue-front.png" alt="Sonet Launcher on a Pixel: a list of apps and folders over a blue wallpaper" width="280" class="screenshot-tile"><br clear="all">
 </p>
 
 <!-- Google Play, once its listing is public: start the paragraph below with this instead.
