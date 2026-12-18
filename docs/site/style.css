@@ -53,8 +53,13 @@ header a {
   margin-left: -0.5em;
   padding: 0.5em 1em 0.5em 0.5em;
   color: var(--text);
-  font-size: 1.25rem;
+  font-size: 1.2em;
   border-radius: 1000px;
+}
+
+.title img {
+  width: 1.6em;
+  height: 1.6em;
 }
 
 .title:hover {
@@ -123,13 +128,13 @@ a {
 }
 
 h1 {
-  font-size: 2rem;
+  font-size: 1.9em;
   line-height: 1.2;
 }
 
 h2 {
-  margin-top: 2.5rem;
-  font-size: 1.25rem;
+  margin-top: 2em;
+  font-size: 1.2em;
 }
 
 footer {
