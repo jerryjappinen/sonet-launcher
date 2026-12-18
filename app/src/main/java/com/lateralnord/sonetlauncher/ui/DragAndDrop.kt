@@ -24,7 +24,13 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.dp
 import com.lateralnord.sonetlauncher.data.AppEntry
+import com.lateralnord.sonetlauncher.data.MainSection
+import com.lateralnord.sonetlauncher.data.withAppIn
+import com.lateralnord.sonetlauncher.data.withNewFirstSection
+import com.lateralnord.sonetlauncher.data.withNewSection
+import java.util.UUID
 
 /** Something an app can be dropped on: in the main list, a round button's slot, or the trash. */
 sealed interface DropTarget {
@@ -414,4 +420,24 @@ private class CoordinatesHolder {
     var coordinates: LayoutCoordinates? = null
     fun toRoot(local: Offset): Offset =
         coordinates?.takeIf { it.isAttached }?.localToRoot(local) ?: local
+}
+
+internal val DragIconSize = 48.dp
+internal val AutoScrollEdge = 96.dp
+/** How far to scroll in each frame at most, in pixels. */
+internal const val AutoScrollStep = 24f
+
+/** How fast to scroll while something is dragged at [y]: from -1 (up, at the top edge) to 1 (down). */
+internal fun edgeScrollSpeed(y: Float, edge: Float, screenHeight: Int): Float = when {
+    y < edge -> -(edge - y) / edge
+    y > screenHeight - edge -> (y - (screenHeight - edge)) / edge
+    else -> 0f
+}
+
+/** These sections after [app] is dropped on [target], a section or the space for a new one. */
+internal fun List<MainSection>.afterDrop(app: AppEntry, target: DropTarget): List<MainSection> = when (target) {
+    is DropTarget.Section -> withAppIn(app, target.dividerId)
+    is DropTarget.NewSection -> withNewSection(app, target.beforeDividerId, UUID.randomUUID().toString())
+    is DropTarget.NewFirstSection -> withNewFirstSection(app, UUID.randomUUID().toString())
+    else -> this
 }
