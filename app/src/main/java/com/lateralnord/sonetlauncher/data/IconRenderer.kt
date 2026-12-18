@@ -37,6 +37,7 @@ object IconRenderer {
     // side of the adaptive layer, it fits the layer's 66-unit safe zone (of 108).
     private const val LEGACY_INSET = 0.19f
     private const val ALPHA_THRESHOLD = 48 // drops faint shadows
+    private const val OPAQUE_EDGE = 240 // a shortcut's picture reaching its edge (see renderShortcut)
     private const val BACKGROUND_TOLERANCE = 96f // color distance at which a pixel is fully "logo"
     // Foreground pixels this close to a plain background's color are holes, fading in over
     // the next HOLE_FADE (color distance, per channel).
@@ -73,6 +74,25 @@ object IconRenderer {
      * foreground, to be cut to the chosen icon shape when shown. Old, single-image icons go on
      * a white background, as the Pixel launcher shows them.
      */
+    /**
+     * A pinned shortcut's icon, in color. A picture that fills its own square, as a website's own
+     * app icon does, fills the icon's shape too. One with a margin around it, such as a logo or the
+     * tile a browser makes for a site without an icon, is drawn as [renderColored] draws an old
+     * app icon: smaller, on white. (Only the middle of each edge is looked at, so rounded corners
+     * still count as filling the square.)
+     */
+    fun renderShortcut(icon: Drawable, px: Int): Bitmap {
+        if (icon is AdaptiveIconDrawable) return renderColored(icon, px)
+        val bitmap = createBitmap(px, px)
+        icon.setBounds(0, 0, px, px)
+        icon.draw(Canvas(bitmap))
+        val last = px - 1
+        val middle = px / 2
+        val fills = listOf(middle to 0, middle to last, 0 to middle, last to middle)
+            .all { (x, y) -> Color.alpha(bitmap.getPixel(x, y)) >= OPAQUE_EDGE }
+        return if (fills) bitmap else renderColored(icon, px)
+    }
+
     fun renderColored(icon: Drawable, px: Int): Bitmap {
         val adaptive = icon as? AdaptiveIconDrawable
             ?: AdaptiveIconDrawable(Color.WHITE.toDrawable(), InsetDrawable(icon, LEGACY_INSET))

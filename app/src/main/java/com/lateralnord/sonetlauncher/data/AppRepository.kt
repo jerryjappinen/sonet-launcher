@@ -245,7 +245,7 @@ class AppRepository(
         return shortcuts.mapNotNull { info ->
             val label = (info.shortLabel ?: info.longLabel)?.toString()?.trim()
             if (label.isNullOrEmpty()) return@mapNotNull null
-            val icon = runCatching { IconRenderer.renderColored(launcherApps.getShortcutIconDrawable(info, densityDpi)!!, px).asImageBitmap() }
+            val icon = runCatching { IconRenderer.renderShortcut(launcherApps.getShortcutIconDrawable(info, densityDpi)!!, px).asImageBitmap() }
                 .onFailure { Log.w(TAG, "Could not draw the icon of the shortcut ${info.id} of ${info.`package`}", it) }
                 .getOrElse { createBitmap(px, px).asImageBitmap() }
             AppEntry(
