@@ -1,8 +1,10 @@
 package com.lateralnord.sonetlauncher.ui
 
+import android.annotation.SuppressLint
 import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.Context
+import android.content.res.Resources
 import android.graphics.ImageDecoder
 import android.os.Handler
 import android.os.Looper
@@ -17,12 +19,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.IntSize
 import com.lateralnord.sonetlauncher.data.Wallpaper
 import com.lateralnord.sonetlauncher.data.WallpaperColor
 import com.lateralnord.sonetlauncher.data.WallpaperPicture
@@ -31,6 +36,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 /**
  * One of Sonet's wallpapers, shown in place of the real one before it's set: its picture (or
@@ -52,21 +59,44 @@ fun rememberWallpaperPreview(wallpaper: Wallpaper?): WallpaperPreview? {
         preview = when (wallpaper) {
             null -> null
             is WallpaperColor -> WallpaperPreview(wallpaper, null, colorSupportsDarkText(wallpaper.color))
-            is WallpaperPicture -> withContext(Dispatchers.IO) { readPicture(context, wallpaper, screen.width) } ?: return@LaunchedEffect
+            is WallpaperPicture -> withContext(Dispatchers.IO) { readPicture(context, wallpaper, screen) } ?: return@LaunchedEffect
         }
     }
     return preview?.takeIf { wallpaper != null }
 }
 
-private fun readPicture(context: Context, wallpaper: WallpaperPicture, width: Int): WallpaperPreview? = runCatching {
+private fun readPicture(context: Context, wallpaper: WallpaperPicture, screen: IntSize): WallpaperPreview? = runCatching {
     val source = ImageDecoder.createSource(context.resources, wallpaper.image)
     val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
         // Never larger than it is, and software-drawn, so its colors can be read.
-        if (info.size.width > width) decoder.setTargetSize(width, width * info.size.height / info.size.width)
+        val (width, height) = info.size.width to info.size.height
+        val scale = wallpaperZoom * max(screen.width / width.toFloat(), screen.height / height.toFloat())
+        if (scale > 0f && scale < 1f) decoder.setTargetSize((width * scale).roundToInt(), (height * scale).roundToInt())
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
     }
     WallpaperPreview(wallpaper, bitmap.asImageBitmap(), WallpaperColors.fromBitmap(bitmap).supportsDarkText())
 }.getOrNull()
+
+/**
+ * How much larger than the screen Android shows a wallpaper, around its middle. It leaves itself
+ * room to zoom out that way. Phones can have their own value, and there's no public API for it.
+ */
+private val wallpaperZoom: Float by lazy {
+    runCatching {
+        val resources = Resources.getSystem()
+        @SuppressLint("DiscouragedApi")
+        val id = resources.getIdentifier("config_wallpaperMaxScale", "dimen", "android")
+        resources.getFloat(id)
+    }.getOrNull()?.takeIf { it >= 1f } ?: 1f
+}
+
+/** Fills the screen as Android does with the wallpaper: see [wallpaperZoom]. */
+private object WallpaperScale : ContentScale {
+    override fun computeScaleFactor(srcSize: Size, dstSize: Size): ScaleFactor {
+        val fill = ContentScale.Crop.computeScaleFactor(srcSize, dstSize)
+        return ScaleFactor(fill.scaleX * wallpaperZoom, fill.scaleY * wallpaperZoom)
+    }
+}
 
 /** Draws [preview] over all of this, as the wallpaper would be: cropped to fill it, in the middle. */
 @Composable
@@ -74,7 +104,7 @@ fun WallpaperPreviewImage(preview: WallpaperPreview?, modifier: Modifier = Modif
     when (val wallpaper = preview?.wallpaper) {
         null -> {}
         is WallpaperColor -> Box(modifier.background(Color(wallpaper.color)))
-        is WallpaperPicture -> preview.image?.let { Image(it, contentDescription = null, modifier, contentScale = ContentScale.Crop) }
+        is WallpaperPicture -> preview.image?.let { Image(it, contentDescription = null, modifier, contentScale = WallpaperScale) }
     }
 }
 
