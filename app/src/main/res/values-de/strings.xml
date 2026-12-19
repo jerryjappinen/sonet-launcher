@@ -99,7 +99,11 @@
     <string name="a11y_paused_app">Pausiert</string>
     <string name="a11y_has_notifications">Hat Benachrichtigungen</string>
     <string name="a11y_section">Abschnitt %d</string>
-    <string name="a11y_widgets_and_settings">Widgets und Einstellungen</string>
+    <string name="a11y_widgets">Widgets</string>
+    <string name="a11y_settings">Einstellungen</string>
+    <string name="a11y_lock_text">Ziehen und langes Drücken auf dem Startbildschirm werden deaktiviert. Aktionen des Screenreaders funktionieren weiterhin. Zum Entsperren in den Aktionen einer beliebigen App „%1$s“ und dann „%2$s“ auswählen.</string>
+    <string name="a11y_locked">Touch-Gesten gesperrt. Aktionen des Screenreaders funktionieren weiterhin.</string>
+    <string name="a11y_unlocked">Touch-Gesten entsperrt</string>
     <string name="a11y_move_to_previous_section">In den vorherigen Abschnitt verschieben</string>
     <string name="a11y_move_to_next_section">In den nächsten Abschnitt verschieben</string>
     <string name="a11y_move_to_new_first_section">In einen neuen Abschnitt ganz oben verschieben</string>

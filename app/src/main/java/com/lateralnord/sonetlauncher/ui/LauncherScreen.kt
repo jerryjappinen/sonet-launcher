@@ -349,7 +349,8 @@ fun LauncherScreen(
     val pressRipples = rememberPressRipples()
     // A message at the top of the screen (a string resource), while there is one.
     var toast by remember { mutableStateOf<Int?>(null) }
-    // Whether the sheet opens on the preferences, rather than the widgets.
+    // Whether the sheet opens on the preferences, rather than the widgets. While locked, a long press
+    // always does: someone who pressed that long for it is after the preferences.
     var sheetStartsWithOptions by rememberSaveable { mutableStateOf(false) }
     // Changes to open the sheet afresh if it's already open.
     var sheetOpenings by rememberSaveable { mutableIntStateOf(0) }
@@ -595,9 +596,19 @@ fun LauncherScreen(
     /** Says [text] through the screen reader, confirming an action taken with it. */
     fun announce(text: String) = announcer.announceForAccessibility(text)
     fun a11yAction(label: String, run: () -> Unit) = CustomAccessibilityAction(label) { run(); true }
-    /** Opens the home screen's sheet; a widget picked in it goes to [widgetSlot]. */
-    fun sheetAction(widgetSlot: String = WidgetSlot.BOTTOM) =
-        a11yAction(resources.getString(R.string.a11y_widgets_and_settings)) { sheetWidgetSlot = widgetSlot }
+    /**
+     * Open the home screen's sheet, on either page: a widget picked in it goes to [widgetSlot]. Also
+     * while locked, as that's only for touch. An open folder closes first.
+     */
+    fun sheetActions(widgetSlot: String = WidgetSlot.BOTTOM) = buildList {
+        fun open(label: Int, options: Boolean) = add(a11yAction(resources.getString(label)) {
+            openFolder = null
+            sheetStartsWithOptions = options
+            sheetWidgetSlot = widgetSlot
+        })
+        if (widgetHost.hasWidgets) open(R.string.a11y_widgets, options = false)
+        open(R.string.a11y_settings, options = true)
+    }
     /**
      * Putting [app] on a round button: on the next free one, or, when all are taken, in place of
      * one of them. [place] puts it in a slot (as a drop there would).
@@ -653,7 +664,7 @@ fun LauncherScreen(
         }
         addAll(buttonActions(app) { onDrop(app, DropTarget.Slot(it)) })
         addAll(trashActions(app))
-        add(sheetAction())
+        addAll(sheetActions())
     }
     /** For an app in the open folder [groupId] (null: the hidden apps). */
     fun folderAppActions(app: AppEntry, groupId: String?) = buildList {
@@ -670,6 +681,7 @@ fun LauncherScreen(
         }
         addAll(buttonActions(app) { onDropFromFolder(app, groupId, DropTarget.Slot(it)) })
         addAll(trashActions(app))
+        addAll(sheetActions())
     }
     /** For the round button in [slot] (0 is the bottom), showing [app]. */
     fun roundButtonActions(app: AppEntry, slot: Int) = buildList {
@@ -684,6 +696,7 @@ fun LauncherScreen(
         if (slot < sections.buttons.lastIndex) moveTo(R.string.a11y_move_button_up, slot + 1)
         if (slot > 0) moveTo(R.string.a11y_move_button_down, slot - 1)
         addAll(trashActions(app))
+        addAll(sheetActions())
     }
 
     // Home while already home, or Back: close everything and return to the top.
@@ -986,6 +999,7 @@ fun LauncherScreen(
                             // outside the widget. One anywhere else has put the frame away already.
                             if (resizingWidget == null) {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                sheetStartsWithOptions = locked
                                 sheetWidgetSlot = emptySpaceSlot(it.y, widgetSlots, itemBounds)
                             }
                         },
@@ -1144,6 +1158,7 @@ fun LauncherScreen(
                                     minMillis = sheetPressMillis,
                                     onLongPress = {
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        sheetStartsWithOptions = locked
                                         sheetWidgetSlot = WidgetSlot.beforeDivider(dividerId)
                                     },
                                     onEnd = {},
@@ -1158,7 +1173,7 @@ fun LauncherScreen(
                                     .semantics {
                                         heading()
                                         contentDescription = resources.getString(R.string.a11y_section, sectionIndex + 1)
-                                        customActions = listOf(sheetAction(WidgetSlot.beforeDivider(dividerId)))
+                                        customActions = sheetActions(WidgetSlot.beforeDivider(dividerId))
                                     }
                                     .animateItem()
                                     .dropTarget(drag, DropTarget.NewSection(dividerId), extendAbovePx = belowWidgetPx(belowWidget))
@@ -1267,7 +1282,7 @@ fun LauncherScreen(
                         landingPlace = LandingPlace.Folder(group.id),
                         verticalPadding = FolderRowVerticalPadding,
                         onClickLabel = stringResource(R.string.a11y_open_folder),
-                        accessibilityActions = listOf(sheetAction()),
+                        accessibilityActions = sheetActions(),
                         stateDescription = listOfNotNull(
                             pluralStringResource(R.plurals.a11y_folder_state, section.apps.size, section.apps.size),
                             if (dot) stringResource(R.string.a11y_has_notifications) else null,
@@ -1449,6 +1464,7 @@ fun LauncherScreen(
                         locked = locked,
                         onLongPressEmptySpace = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            sheetStartsWithOptions = locked
                             sheetWidgetSlot = WidgetSlot.BOTTOM
                         },
                         // Not closed before the finger lifts: that would cut the gesture short.
@@ -1524,8 +1540,7 @@ fun LauncherScreen(
     sheetWidgetSlot?.let { slot ->
         key(sheetOpenings) {
         LauncherPreferencesSheet(
-            // Someone who pressed that long for it is after the preferences.
-            startWithOptions = sheetStartsWithOptions || locked,
+            startWithOptions = sheetStartsWithOptions,
             onOpenness = { sheetOpenness = it },
             onHeight = { sheetHeight = it },
             onOpenHeight = { sheetOpenHeight = it },

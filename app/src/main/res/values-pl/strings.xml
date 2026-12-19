@@ -101,7 +101,11 @@
     <string name="a11y_paused_app">Wstrzymana</string>
     <string name="a11y_has_notifications">Ma powiadomienia</string>
     <string name="a11y_section">Sekcja %d</string>
-    <string name="a11y_widgets_and_settings">Widżety i ustawienia</string>
+    <string name="a11y_widgets">Widżety</string>
+    <string name="a11y_settings">Ustawienia</string>
+    <string name="a11y_lock_text">Przeciąganie i długie naciskanie na ekranie głównym zostaną wyłączone. Działania czytnika ekranu będą nadal dostępne. Aby odblokować, wybierz „%1$s” z działań dowolnej aplikacji, a potem „%2$s”.</string>
+    <string name="a11y_locked">Gesty dotykowe zablokowane. Działania czytnika ekranu są nadal dostępne.</string>
+    <string name="a11y_unlocked">Gesty dotykowe odblokowane</string>
     <string name="a11y_move_to_previous_section">Przenieś do poprzedniej sekcji</string>
     <string name="a11y_move_to_next_section">Przenieś do następnej sekcji</string>
     <string name="a11y_move_to_new_first_section">Przenieś do nowej sekcji na górze</string>

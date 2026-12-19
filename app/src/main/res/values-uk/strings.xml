@@ -101,7 +101,11 @@
     <string name="a11y_paused_app">Призупинено</string>
     <string name="a11y_has_notifications">Є сповіщення</string>
     <string name="a11y_section">Розділ %d</string>
-    <string name="a11y_widgets_and_settings">Віджети й налаштування</string>
+    <string name="a11y_widgets">Віджети</string>
+    <string name="a11y_settings">Налаштування</string>
+    <string name="a11y_lock_text">Перетягування й довге натискання на головному екрані буде вимкнено. Дії програми зчитування з екрана працюватимуть і далі. Щоб розблокувати, виберіть «%1$s» серед дій будь-якого додатка, а потім «%2$s».</string>
+    <string name="a11y_locked">Жести дотику заблоковано. Дії програми зчитування з екрана працюють і далі.</string>
+    <string name="a11y_unlocked">Жести дотику розблоковано</string>
     <string name="a11y_move_to_previous_section">Перемістити в попередній розділ</string>
     <string name="a11y_move_to_next_section">Перемістити в наступний розділ</string>
     <string name="a11y_move_to_new_first_section">Перемістити в новий розділ угорі</string>

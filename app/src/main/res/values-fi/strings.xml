@@ -99,7 +99,11 @@
     <string name="a11y_paused_app">Keskeytetty</string>
     <string name="a11y_has_notifications">On ilmoituksia</string>
     <string name="a11y_section">Osio %d</string>
-    <string name="a11y_widgets_and_settings">Widgetit ja asetukset</string>
+    <string name="a11y_widgets">Widgetit</string>
+    <string name="a11y_settings">Asetukset</string>
+    <string name="a11y_lock_text">Vetäminen ja pitkä painallus aloitusnäytöllä poistetaan käytöstä. Näytönlukijan toiminnot toimivat edelleen. Poista lukitus valitsemalla minkä tahansa sovelluksen toiminnoista ”%1$s” ja sitten ”%2$s”.</string>
+    <string name="a11y_locked">Kosketuseleet lukittu. Näytönlukijan toiminnot toimivat edelleen.</string>
+    <string name="a11y_unlocked">Kosketuseleiden lukitus poistettu</string>
     <string name="a11y_move_to_previous_section">Siirrä edelliseen osioon</string>
     <string name="a11y_move_to_next_section">Siirrä seuraavaan osioon</string>
     <string name="a11y_move_to_new_first_section">Siirrä uuteen osioon ylimmäksi</string>

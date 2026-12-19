@@ -100,7 +100,11 @@
     <string name="a11y_paused_app">En pause</string>
     <string name="a11y_has_notifications">A des notifications</string>
     <string name="a11y_section">Section %d</string>
-    <string name="a11y_widgets_and_settings">Widgets et paramètres</string>
+    <string name="a11y_widgets">Widgets</string>
+    <string name="a11y_settings">Paramètres</string>
+    <string name="a11y_lock_text">Le glissement et l\'appui prolongé sur l\'écran d\'accueil seront désactivés. Les actions du lecteur d\'écran fonctionneront toujours. Pour déverrouiller, choisissez « %1$s » dans les actions d\'une application, puis « %2$s ».</string>
+    <string name="a11y_locked">Gestes tactiles verrouillés. Les actions du lecteur d\'écran fonctionnent toujours.</string>
+    <string name="a11y_unlocked">Gestes tactiles déverrouillés</string>
     <string name="a11y_move_to_previous_section">Déplacer vers la section précédente</string>
     <string name="a11y_move_to_next_section">Déplacer vers la section suivante</string>
     <string name="a11y_move_to_new_first_section">Déplacer vers une nouvelle section en haut</string>

@@ -98,7 +98,11 @@
     <string name="a11y_paused_app">Dijeda</string>
     <string name="a11y_has_notifications">Ada notifikasi</string>
     <string name="a11y_section">Bagian %d</string>
-    <string name="a11y_widgets_and_settings">Widget dan setelan</string>
+    <string name="a11y_widgets">Widget</string>
+    <string name="a11y_settings">Setelan</string>
+    <string name="a11y_lock_text">Menarik dan menyentuh lama di layar utama akan dinonaktifkan. Tindakan pembaca layar akan tetap berfungsi. Untuk membuka kunci, pilih “%1$s” dari tindakan aplikasi mana pun, lalu “%2$s”.</string>
+    <string name="a11y_locked">Gestur sentuh dikunci. Tindakan pembaca layar tetap berfungsi.</string>
+    <string name="a11y_unlocked">Kunci gestur sentuh dibuka</string>
     <string name="a11y_move_to_previous_section">Pindahkan ke bagian sebelumnya</string>
     <string name="a11y_move_to_next_section">Pindahkan ke bagian berikutnya</string>
     <string name="a11y_move_to_new_first_section">Pindahkan ke bagian baru di atas</string>

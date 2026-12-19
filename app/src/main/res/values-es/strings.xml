@@ -100,7 +100,11 @@
     <string name="a11y_paused_app">En pausa</string>
     <string name="a11y_has_notifications">Tiene notificaciones</string>
     <string name="a11y_section">Sección %d</string>
-    <string name="a11y_widgets_and_settings">Widgets y ajustes</string>
+    <string name="a11y_widgets">Widgets</string>
+    <string name="a11y_settings">Ajustes</string>
+    <string name="a11y_lock_text">Se desactivarán arrastrar y mantener pulsado en la pantalla de inicio. Las acciones del lector de pantalla seguirán funcionando. Para desbloquear, elige «%1$s» en las acciones de cualquier aplicación y luego «%2$s».</string>
+    <string name="a11y_locked">Gestos táctiles bloqueados. Las acciones del lector de pantalla siguen funcionando.</string>
+    <string name="a11y_unlocked">Gestos táctiles desbloqueados</string>
     <string name="a11y_move_to_previous_section">Mover a la sección anterior</string>
     <string name="a11y_move_to_next_section">Mover a la sección siguiente</string>
     <string name="a11y_move_to_new_first_section">Mover a una sección nueva al principio</string>

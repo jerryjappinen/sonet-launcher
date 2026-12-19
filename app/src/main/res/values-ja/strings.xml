@@ -98,7 +98,11 @@
     <string name="a11y_paused_app">一時停止中</string>
     <string name="a11y_has_notifications">通知あり</string>
     <string name="a11y_section">セクション %d</string>
-    <string name="a11y_widgets_and_settings">ウィジェットと設定</string>
+    <string name="a11y_widgets">ウィジェット</string>
+    <string name="a11y_settings">設定</string>
+    <string name="a11y_lock_text">ホーム画面でのドラッグと長押しができなくなります。スクリーン リーダーの操作は引き続き使えます。ロックを解除するには、いずれかのアプリの操作から「%1$s」を選び、次に「%2$s」を選んでください。</string>
+    <string name="a11y_locked">タッチ操作をロックしました。スクリーン リーダーの操作は引き続き使えます。</string>
+    <string name="a11y_unlocked">タッチ操作のロックを解除しました</string>
     <string name="a11y_move_to_previous_section">前のセクションに移動</string>
     <string name="a11y_move_to_next_section">次のセクションに移動</string>
     <string name="a11y_move_to_new_first_section">一番上の新しいセクションに移動</string>
