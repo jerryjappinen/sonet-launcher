@@ -1,6 +1,8 @@
 package com.lateralnord.sonetlauncher.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -132,12 +134,19 @@ internal fun PillPopover(
     Box(
         modifier.layout { measurable, constraints ->
             val margin = SheetMargin.roundToPx()
-            val popover = measurable.measure(Constraints(maxWidth = (constraints.maxWidth - 2 * margin).coerceAtLeast(0)))
+            // Some room above and below too, if it's so tall that it covers its pill.
+            val top = OptionGap.roundToPx()
+            val popover = measurable.measure(
+                Constraints(
+                    maxWidth = (constraints.maxWidth - 2 * margin).coerceAtLeast(0),
+                    maxHeight = (constraints.maxHeight - 2 * top).coerceAtLeast(0),
+                ),
+            )
             layout(constraints.maxWidth, constraints.maxHeight) {
                 val pill = anchor()
                 val rightmost = (constraints.maxWidth - margin - popover.width).coerceAtLeast(margin)
                 val x = (pill.center.x - popover.width / 2f).roundToInt().coerceIn(margin, rightmost)
-                val y = (pill.top - OptionGap.toPx() - popover.height).roundToInt().coerceAtLeast(0)
+                val y = (pill.top - OptionGap.toPx() - popover.height).roundToInt().coerceAtLeast(top)
                 popover.place(x, y)
                 if (popover.width > 0 && popover.height > 0) {
                     origin = TransformOrigin((pill.center.x - x) / popover.width, (pill.center.y - y) / popover.height)
@@ -145,7 +154,7 @@ internal fun PillPopover(
             }
         },
     ) {
-        Column(
+        ShrinkToFit(
             Modifier
                 .bringIntoViewRequester(view)
                 .graphicsLayer {
@@ -158,11 +167,19 @@ internal fun PillPopover(
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 // Between its choices, a tap doesn't close it.
                 .pointerInput(Unit) { detectTapGestures {} }
-                .semantics { paneTitle = name; dismiss { onClose(); true } }
-                .width(IntrinsicSize.Max)
-                .padding(vertical = 12.dp),
-            content = content,
-        )
+                .semantics { paneTitle = name; dismiss { onClose(); true } },
+            // On one line each, so it stays a list of short rows.
+            wraps = false,
+        ) {
+            Column(
+                Modifier
+                    .width(IntrinsicSize.Max)
+                    // Only if it still doesn't fit, with very large text.
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 12.dp),
+                content = content,
+            )
+        }
     }
 }
 

@@ -231,7 +231,7 @@ private val WallpaperCornerRadius = 10.dp
 /** Narrower for its height than the pictures, more like a phone's screen: they're cropped at the sides. */
 private val WallpaperSize = DpSize(66.dp, 100.dp)
 private val WallpaperGap = 8.dp
-private val WallpaperMargin = 28.dp
+private val WallpaperMargin = 23.dp
 private val WallpaperColorSize = 36.dp
 
 /**

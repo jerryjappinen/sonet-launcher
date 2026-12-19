@@ -256,8 +256,10 @@ fun LauncherPreferencesSheet(
                                 modifier = Modifier.fillMaxSize().fadingBottom(PageDotsRoom + navigationBar),
                             )
                             else -> BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = navigationBar)) {
-                                // Everything a little bigger than it would be in less room.
+                                // Everything a little bigger than it would be in less room, as far as the
+                                // widest row, the round buttons, fits.
                                 val density = LocalDensity.current
+                                val optionsScale = ((maxWidth - SheetMargin * 2) / StyleButtonsWidth).coerceAtMost(OptionsScale)
                                 EvenlySpaced(constraints.maxHeight, dots = withWidgets, Modifier.verticalScroll(rememberScrollState())) {
                                   Column {
                                     // Wallpapers first, in rows that scroll sideways to the sheet's edges. Each
@@ -281,16 +283,15 @@ fun LauncherPreferencesSheet(
                                         // The pills' text as large as the panels' (About, Lock), which aren't scaled.
                                         val panelText = MaterialTheme.typography.bodyLarge
                                         CompositionLocalProvider(
-                                            LocalDensity provides Density(density.density * OptionsScale, density.fontScale),
+                                            LocalDensity provides Density(density.density * optionsScale, density.fontScale),
                                             LocalPillText provides panelText.copy(
-                                                fontSize = panelText.fontSize / OptionsScale,
-                                                lineHeight = panelText.lineHeight / OptionsScale,
+                                                fontSize = panelText.fontSize / optionsScale,
+                                                lineHeight = panelText.lineHeight / optionsScale,
                                             ),
                                         ) {
                                             Column(
                                                 Modifier
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = SheetMargin)
                                                     .graphicsLayer { alpha = 1f - setButtons }
                                                     // Still there, so nothing moves, but out of reach.
                                                     .then(if (previewWallpaper != null) Modifier.clearAndSetSemantics {}.pointerInput(Unit) {} else Modifier),
@@ -362,7 +363,8 @@ fun LauncherPreferencesSheet(
                                             }
                                         }
                                         // As big as "Lock down", and as wide as each other: as the longer one needs.
-                                        if (previewWallpaper != null || setButtons > 0f) {
+                                        // Never taller than the preferences, so nothing moves.
+                                        if (previewWallpaper != null || setButtons > 0f) ShrinkToFit(Modifier.matchParentSize().padding(horizontal = SheetMargin)) {
                                             Column(
                                                 Modifier.width(IntrinsicSize.Max).graphicsLayer {
                                                     alpha = setButtons
@@ -403,7 +405,7 @@ fun LauncherPreferencesSheet(
                         growth = { popoverGrowth.value },
                         back = { popoverBack.progress },
                         onClose = { openPopover = null },
-                        modifier = Modifier.matchParentSize(),
+                        modifier = Modifier.matchParentSize().padding(bottom = navigationBar),
                     ) {
                         when (shown) {
                             PreferencesPopover.More -> {
@@ -566,10 +568,12 @@ internal const val BackShrink = 0.1f
 private const val BackFade = 0.4f
 /** How much of the preferences fades away behind a popover. */
 private const val PopoverDimming = 0.6f
-internal val SheetMargin = 24.dp
+internal val SheetMargin = 20.dp
 internal val SheetCornerRadius = 44.dp
 /** Space between the sheet's option buttons and pills, side by side and from row to row. */
 internal val OptionGap = 8.dp
+/** The row of round buttons, one per [AppListStyle] and one for the icon shape, before it's scaled. */
+private val StyleButtonsWidth = (StyleButtonSize + OptionGap) * (AppListStyle.entries.size + 1) - OptionGap
 /** Space between pills side by side: a little tighter, as they're smaller. */
 private val PillGap = 6.dp
 /**
