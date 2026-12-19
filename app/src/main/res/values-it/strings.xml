@@ -33,7 +33,7 @@
     <string name="notification_dots">Notifiche</string>
     <string name="swipe_down">Impostazioni rapide con scorrimento</string>
     <string name="last_folder_swipe">Ultima cartella con scorrimento</string>
-    <string name="close_folder_swipe">Chiudi cartella con scorrimento</string>
+    <string name="folder_swipe">Cartelle con scorrimento</string>
     <string name="notification_access_title">Indicatori di notifica</string>
     <string name="notification_access_reason">Sonet ha bisogno dell\'accesso alle notifiche per mostrare gli indicatori. Il contenuto delle notifiche non lascerà il tuo dispositivo.</string>
     <string name="notification_access_continue">Continua</string>

@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 /**
  * How far the user has swiped down on the open folder, to close it. It doesn't move down: the swipe
  * goes through the same animation as when it's closed by a tap, which goes on from there. A swipe up
- * that opens it goes through that backwards (see [SwipeToOpenFolder]).
+ * that opens it goes through that backwards (see [FolderOpening]).
  */
 @Stable
 class FolderPull(private val scope: CoroutineScope, internal val distancePx: Float) {
@@ -151,27 +151,103 @@ internal suspend fun PointerInputScope.detectFolderPull(
 }
 
 /**
- * Nested-scroll hook for the home screen's list: a swipe up that starts at its bottom opens a folder
- * ([onOpen], which returns false if there isn't one), following the finger. Let go of too early, or
- * while moving back down, it closes again ([onCancel]). [onFarEnough] is for each time it gets far
- * enough, and [isOpen] for whether the folder is still there. As for [SwipePastEnd], scrolling to
- * the bottom and continuing doesn't count.
+ * A swipe up that opens a folder, following the finger. Let go of too early, or while moving back
+ * down, it closes again ([onCancel]). [onFarEnough] is for each time it gets far enough, and [isOpen]
+ * for whether the folder is still there: it may have been closed meanwhile, by going home.
  */
-internal class SwipeToOpenFolder(
-    private val listState: LazyListState,
+internal class FolderOpening(
     private val pull: FolderPull,
     density: Density,
-    private val onOpen: () -> Boolean,
     private val isOpen: () -> Boolean,
     private val onFarEnough: () -> Unit,
     private val onCancel: () -> Unit,
-) : NestedScrollConnection {
+) {
     private val openAt = with(density) { CloseDistance.toPx() }
     private val fast = with(density) { CloseSpeed.toPx() }
+    private var pulled = 0f
+
+    /** The finger is [distance] up from where the swipe started. */
+    fun moveTo(distance: Float) {
+        val before = pulled
+        pulled = distance.coerceIn(0f, pull.distancePx)
+        if (!isOpen()) return
+        pull.openTo(pulled)
+        if (before < openAt && pulled >= openAt) onFarEnough()
+    }
+
+    fun moveBy(distance: Float) = moveTo(pulled + distance)
+
+    /** Let go of, moving at [velocity] (down, if it's above 0). With [cancel], it closes again in any case. */
+    fun release(velocity: Float, cancel: Boolean = false) {
+        val far = pulled >= openAt
+        pulled = 0f
+        if (!isOpen()) return
+        if (!cancel && (velocity < -fast || (far && velocity < fast))) pull.release(velocity)
+        else {
+            pull.letGo(velocity)
+            onCancel()
+        }
+    }
+}
+
+/**
+ * Opens a folder with a swipe up that starts on its row in the home screen's list. [folderAt] is the
+ * folder there, if it can be opened, and [onOpen] opens it. Before anything else gets the touch: it
+ * doesn't scroll the list, nor open the last folder (see [SwipeToOpenFolder]). The list shrinks as a folder
+ * opens, so this has to be outside of that.
+ */
+internal suspend fun PointerInputScope.detectSwipeUpFromFolder(
+    opening: FolderOpening,
+    folderAt: (Offset) -> String?,
+    onOpen: (String) -> Unit,
+) = awaitEachGesture {
+    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+    val folder = folderAt(down.position) ?: return@awaitEachGesture
+    val velocity = VelocityTracker().apply { addPointerInputChange(down) }
+    var swiping = false
+    var ended = false
+    try {
+        while (true) {
+            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+            velocity.addPointerInputChange(change)
+            val moved = change.position - down.position
+            if (!swiping) {
+                if (change.changedToUpIgnoreConsumed()) break
+                if (moved.getDistance() < viewConfiguration.touchSlop) continue
+                // Down, or sideways.
+                if (-moved.y <= abs(moved.x) || folderAt(down.position) != folder) break
+                swiping = true
+                onOpen(folder)
+            }
+            if (change.changedToUpIgnoreConsumed()) {
+                // Already consumed: Android took the touch away.
+                val taken = change.isConsumed
+                change.consume()
+                ended = true
+                opening.release(velocity.calculateVelocity().y, cancel = taken)
+                break
+            }
+            change.consume()
+            opening.moveTo(-moved.y - viewConfiguration.touchSlop)
+        }
+    } finally {
+        if (swiping && !ended) opening.release(0f, cancel = true)
+    }
+}
+
+/**
+ * Nested-scroll hook for the home screen's list: a swipe up that starts at its bottom opens a folder
+ * ([onOpen], which returns false if there isn't one): see [FolderOpening]. As for [SwipePastEnd], scrolling
+ * to the bottom and continuing doesn't count.
+ */
+internal class SwipeToOpenFolder(
+    private val listState: LazyListState,
+    private val folder: FolderOpening,
+    private val onOpen: () -> Boolean,
+) : NestedScrollConnection {
     private var gestureActive = false
     private var startedAtEnd = false
     private var opening = false
-    private var pulled = 0f
 
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         if (source != NestedScrollSource.UserInput) return Offset.Zero
@@ -182,16 +258,15 @@ internal class SwipeToOpenFolder(
         }
         if (!opening) return Offset.Zero
         // Both ways, before the list can scroll.
-        moveBy(-available.y)
+        folder.moveBy(-available.y)
         return Offset(0f, available.y)
     }
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
         if (source != NestedScrollSource.UserInput || !startedAtEnd || opening) return Offset.Zero
         if (available.y < 0f) {
-            pulled = 0f
             opening = onOpen()
-            if (opening) moveBy(-available.y)
+            if (opening) folder.moveTo(-available.y)
             // Consume it so the list doesn't show the stretch overscroll effect.
             return Offset(0f, available.y)
         }
@@ -199,27 +274,11 @@ internal class SwipeToOpenFolder(
         return Offset.Zero
     }
 
-    private fun moveBy(distance: Float) {
-        val before = pulled
-        pulled = (pulled + distance).coerceIn(0f, pull.distancePx)
-        // It may have been closed meanwhile, by going home.
-        if (!isOpen()) return
-        pull.openTo(pulled)
-        if (before < openAt && pulled >= openAt) onFarEnough()
-    }
-
     override suspend fun onPreFling(available: Velocity): Velocity {
         gestureActive = false
         if (!opening) return Velocity.Zero
         opening = false
-        if (!isOpen()) return available
-        val up = -available.y
-        if (up > fast || (pulled >= openAt && up > -fast)) {
-            pull.release(available.y)
-        } else {
-            pull.letGo(available.y)
-            onCancel()
-        }
+        folder.release(available.y)
         return available
     }
 }

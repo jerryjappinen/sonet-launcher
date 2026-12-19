@@ -33,7 +33,7 @@
     <string name="notification_dots">Notifications</string>
     <string name="swipe_down">Réglages rapides par balayage</string>
     <string name="last_folder_swipe">Dernier dossier par balayage</string>
-    <string name="close_folder_swipe">Fermer le dossier par balayage</string>
+    <string name="folder_swipe">Dossiers par balayage</string>
     <string name="notification_access_title">Pastilles de notification</string>
     <string name="notification_access_reason">Sonet a besoin d\'accéder aux notifications pour afficher les pastilles. Le contenu des notifications ne quittera pas votre appareil.</string>
     <string name="notification_access_continue">Continuer</string>

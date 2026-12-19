@@ -170,8 +170,10 @@ private val NavButtonsGap = 16.dp
 
 /** The list item with the welcome message. */
 private const val WELCOME_KEY = "welcome"
+/** A folder's row in the list: this and its ID. */
+private const val GROUP_KEY_PREFIX = "group:"
 /** List items that are part of the entrance, by the start of their keys. */
-private val EntranceRowPrefixes = listOf("app:", "group:", "widget:")
+private val EntranceRowPrefixes = listOf("app:", GROUP_KEY_PREFIX, "widget:")
 /** How long the app list must stay the same before the entrance starts. */
 private val EntranceSettleTime = 300.milliseconds
 
@@ -190,9 +192,10 @@ fun LauncherScreen(
     // top of the screen it always does.
     swipeDown: Boolean,
     // Chosen in Launcher preferences: swiping up at the bottom of the list opens the last folder,
-    // unless there are widgets below the folders.
+    // unless there are widgets below the folders, or [folderSwipe] is off.
     lastFolderSwipe: Boolean,
-    closeFolderSwipe: Boolean,
+    // Chosen in Launcher preferences: swiping up from a folder's name opens it, and down on an open one closes it.
+    folderSwipe: Boolean,
     // Chosen in Launcher preferences: even lighter (or darker) text and one-color icons in the list.
     highContrastText: Boolean,
     // Which of Sonet's own wallpapers is in use, if any.
@@ -418,22 +421,28 @@ fun LauncherScreen(
     val folderPull = remember(scope, density) { FolderPull(scope, with(density) { FolderPullDistance.toPx() }) }
     // Read when the swipe starts, so the remembered hook doesn't need remaking.
     val currentLastFolder by rememberUpdatedState(sections.groups.lastOrNull()?.group?.id)
-    val openLastFolderOnSwipe = remember(listState, folderPull) {
-        SwipeToOpenFolder(
-            listState = listState,
+    fun openFolderFromRow(id: String) {
+        folderAnchorY = drag.boundsOf(DropTarget.Group(id))?.center?.y
+        openFolder = id
+    }
+    val folderOpening = remember(folderPull, density) {
+        FolderOpening(
             pull = folderPull,
             density = density,
-            onOpen = {
-                val id = currentLastFolder?.takeIf { openFolder == null }
-                if (id != null) {
-                    folderAnchorY = drag.boundsOf(DropTarget.Group(id))?.center?.y
-                    openFolder = id
-                }
-                id != null
-            },
             isOpen = { openFolder != null },
             onFarEnough = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
             onCancel = { openFolder = null },
+        )
+    }
+    val openLastFolderOnSwipe = remember(listState, folderOpening) {
+        SwipeToOpenFolder(
+            listState = listState,
+            folder = folderOpening,
+            onOpen = {
+                val id = currentLastFolder?.takeIf { openFolder == null }
+                id?.let(::openFolderFromRow)
+                id != null
+            },
         )
     }
 
@@ -940,6 +949,16 @@ fun LauncherScreen(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
+                    // First, so it goes before the other swipes here.
+                    .then(
+                        if (folderSwipe) Modifier.pointerInput(folderOpening, occupied) {
+                            detectSwipeUpFromFolder(
+                                folderOpening,
+                                folderAt = { at -> (occupied.at(at) as? String)?.takeIf { openFolder == null && it.startsWith(GROUP_KEY_PREFIX) }?.removePrefix(GROUP_KEY_PREFIX) },
+                                onOpen = ::openFolderFromRow,
+                            )
+                        } else Modifier
+                    )
                     // A subtler shrink than the round buttons': the list is much bigger.
                     .homeContent(folderShown, homeFade, homeShrink, shrink = 0.04f)
                     .graphicsLayer {
@@ -955,7 +974,7 @@ fun LauncherScreen(
                     }
                     .then(if (swipeDown) Modifier.nestedScroll(openShadeOnSwipe) else Modifier)
                     .then(
-                        if (lastFolderSwipe && !bottomWidgets && sections.groups.isNotEmpty()) {
+                        if (folderSwipe && lastFolderSwipe && !bottomWidgets && sections.groups.isNotEmpty()) {
                             Modifier.nestedScroll(openLastFolderOnSwipe)
                         } else Modifier
                     )
@@ -1234,18 +1253,15 @@ fun LauncherScreen(
                     }
                 }
 
-                items(sections.groups, key = { "group:" + it.group.id }) { section ->
+                items(sections.groups, key = { GROUP_KEY_PREFIX + it.group.id }) { section ->
                     val group = section.group
-                    val rowKey = "group:" + group.id
+                    val rowKey = GROUP_KEY_PREFIX + group.id
                     val dot = section.apps.any { hasDot(it) }
                     ListRow(
                         title = group.name,
                         dot = dot,
                         style = wallpaperStyle.forFolder(appListStyle),
-                        onClick = {
-                            folderAnchorY = drag.boundsOf(DropTarget.Group(group.id))?.center?.y
-                            openFolder = group.id
-                        },
+                        onClick = { openFolderFromRow(group.id) },
                         // Only apps have icons.
                         leading = null,
                         landingPlace = LandingPlace.Folder(group.id),
@@ -1423,7 +1439,7 @@ fun LauncherScreen(
                         anchorY = if (inFront) folderAnchorY else folderBehindAnchorY,
                         back = { if (inFront) folderBack.progress else 0f },
                         pull = folderPull.takeIf { inFront },
-                        closeOnSwipe = closeFolderSwipe,
+                        closeOnSwipe = folderSwipe,
                         nameFolder = newFolder,
                         onNaming = { newFolder = null },
                         style = wallpaperStyle,
@@ -1522,8 +1538,8 @@ fun LauncherScreen(
             onSwipeDownChange = actions::setSwipeDown,
             lastFolderSwipe = lastFolderSwipe,
             onLastFolderSwipeChange = actions::setLastFolderSwipe,
-            closeFolderSwipe = closeFolderSwipe,
-            onCloseFolderSwipeChange = actions::setCloseFolderSwipe,
+            folderSwipe = folderSwipe,
+            onFolderSwipeChange = actions::setFolderSwipe,
             highContrastText = highContrastText,
             onHighContrastTextChange = actions::setHighContrastText,
             locked = locked,

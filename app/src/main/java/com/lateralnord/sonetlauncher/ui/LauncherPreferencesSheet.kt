@@ -1,5 +1,10 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -104,8 +109,8 @@ fun LauncherPreferencesSheet(
     onSwipeDownChange: (Boolean) -> Unit,
     lastFolderSwipe: Boolean,
     onLastFolderSwipeChange: (Boolean) -> Unit,
-    closeFolderSwipe: Boolean,
-    onCloseFolderSwipeChange: (Boolean) -> Unit,
+    folderSwipe: Boolean,
+    onFolderSwipeChange: (Boolean) -> Unit,
     highContrastText: Boolean,
     onHighContrastTextChange: (Boolean) -> Unit,
     // Whether it takes a longer press to open this sheet, and apps and widgets can't be moved.
@@ -430,15 +435,22 @@ fun LauncherPreferencesSheet(
                                 // The swipes, apart from how things look.
                                 Spacer(Modifier.height(MenuGroupGap))
                                 MenuToggle(
-                                    label = stringResource(R.string.close_folder_swipe),
-                                    checked = closeFolderSwipe,
-                                    onCheckedChange = onCloseFolderSwipeChange,
+                                    label = stringResource(R.string.folder_swipe),
+                                    checked = folderSwipe,
+                                    onCheckedChange = onFolderSwipeChange,
                                 )
-                                MenuToggle(
-                                    label = stringResource(R.string.last_folder_swipe),
-                                    checked = lastFolderSwipe,
-                                    onCheckedChange = onLastFolderSwipeChange,
-                                )
+                                // Only works with the one above, so it's only there with it.
+                                AnimatedVisibility(
+                                    visible = folderSwipe,
+                                    enter = expandVertically() + fadeIn(),
+                                    exit = shrinkVertically() + fadeOut(),
+                                ) {
+                                    MenuToggle(
+                                        label = stringResource(R.string.last_folder_swipe),
+                                        checked = lastFolderSwipe,
+                                        onCheckedChange = onLastFolderSwipeChange,
+                                    )
+                                }
                                 MenuToggle(
                                     label = stringResource(R.string.swipe_down),
                                     checked = swipeDown,

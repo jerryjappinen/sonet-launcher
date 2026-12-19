@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
                 val strongOverlay by viewModel.strongOverlay.collectAsStateWithLifecycle()
                 val swipeDown by viewModel.swipeDown.collectAsStateWithLifecycle()
                 val lastFolderSwipe by viewModel.lastFolderSwipe.collectAsStateWithLifecycle()
-                val closeFolderSwipe by viewModel.closeFolderSwipe.collectAsStateWithLifecycle()
+                val folderSwipe by viewModel.folderSwipe.collectAsStateWithLifecycle()
                 val highContrastText by viewModel.highContrastText.collectAsStateWithLifecycle()
                 val currentWallpaper by viewModel.currentWallpaper.collectAsStateWithLifecycle()
                 val locked by viewModel.locked.collectAsStateWithLifecycle()
@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
                     strongOverlay = strongOverlay,
                     swipeDown = swipeDown,
                     lastFolderSwipe = lastFolderSwipe,
-                    closeFolderSwipe = closeFolderSwipe,
+                    folderSwipe = folderSwipe,
                     highContrastText = highContrastText,
                     currentWallpaper = currentWallpaper,
                     locked = locked,
