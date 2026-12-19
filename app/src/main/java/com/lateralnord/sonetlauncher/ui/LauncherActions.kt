@@ -24,6 +24,7 @@ interface LauncherActions {
     fun setStrongOverlay(strong: Boolean)
     fun setSwipeDown(on: Boolean)
     fun setLastFolderSwipe(on: Boolean)
+    fun setCloseFolderSwipe(on: Boolean)
     fun setHighContrastText(on: Boolean)
     fun setLocked(on: Boolean)
     fun setHideStatusBar(hide: Boolean)

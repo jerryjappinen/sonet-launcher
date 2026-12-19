@@ -33,6 +33,7 @@
     <string name="notification_dots">Benachrichtigungen</string>
     <string name="swipe_down">Schnelleinstellungen per Wischen</string>
     <string name="last_folder_swipe">Letzter Ordner per Wischen</string>
+    <string name="close_folder_swipe">Ordner per Wischen schließen</string>
     <string name="notification_access_title">Benachrichtigungen</string>
     <string name="notification_access_reason">Sonet braucht Zugriff auf Benachrichtigungen, um Punkte anzuzeigen. Der Inhalt deiner Benachrichtigungen verlässt dein Gerät nicht.</string>
     <string name="notification_access_continue">Weiter</string>

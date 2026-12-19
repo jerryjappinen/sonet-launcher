@@ -33,6 +33,7 @@
     <string name="notification_dots">Notificações</string>
     <string name="swipe_down">Configurações rápidas ao deslizar</string>
     <string name="last_folder_swipe">Última pasta ao deslizar</string>
+    <string name="close_folder_swipe">Fechar pasta ao deslizar</string>
     <string name="notification_access_title">Pontos de notificação</string>
     <string name="notification_access_reason">O Sonet precisa de acesso às notificações para mostrar os pontos. O conteúdo das notificações não sairá do seu dispositivo.</string>
     <string name="notification_access_continue">Continuar</string>

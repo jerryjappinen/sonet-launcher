@@ -192,6 +192,7 @@ fun LauncherScreen(
     // Chosen in Launcher preferences: swiping up at the bottom of the list opens the last folder,
     // unless there are widgets below the folders.
     lastFolderSwipe: Boolean,
+    closeFolderSwipe: Boolean,
     // Chosen in Launcher preferences: even lighter (or darker) text and one-color icons in the list.
     highContrastText: Boolean,
     // Which of Sonet's own wallpapers is in use, if any.
@@ -1421,6 +1422,7 @@ fun LauncherScreen(
                         anchorY = if (inFront) folderAnchorY else folderBehindAnchorY,
                         back = { if (inFront) folderBack.progress else 0f },
                         pull = folderPull.takeIf { inFront },
+                        closeOnSwipe = closeFolderSwipe,
                         nameFolder = newFolder,
                         onNaming = { newFolder = null },
                         style = wallpaperStyle,
@@ -1519,6 +1521,8 @@ fun LauncherScreen(
             onSwipeDownChange = actions::setSwipeDown,
             lastFolderSwipe = lastFolderSwipe,
             onLastFolderSwipeChange = actions::setLastFolderSwipe,
+            closeFolderSwipe = closeFolderSwipe,
+            onCloseFolderSwipeChange = actions::setCloseFolderSwipe,
             highContrastText = highContrastText,
             onHighContrastTextChange = actions::setHighContrastText,
             locked = locked,

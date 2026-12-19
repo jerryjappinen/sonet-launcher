@@ -121,6 +121,8 @@ internal fun FolderPopupHost(
     back: () -> Float,
     // How far the user has swiped down to close it. Null for a folder that's behind another.
     pull: FolderPull?,
+    // Whether swiping down closes it.
+    closeOnSwipe: Boolean,
     // A new folder, to be named as soon as it opens; [onNaming] once it is.
     nameFolder: String?,
     onNaming: () -> Unit,
@@ -303,7 +305,7 @@ internal fun FolderPopupHost(
         onDismiss = onClose,
         pull = pull,
         closeOrigin = origin,
-        canPull = openFolder != null && !renaming && heldApp == null,
+        canPull = closeOnSwipe && openFolder != null && !renaming && heldApp == null,
         hidden = draggedOut,
         atTop = renaming,
         onBounds = { panel = it },
