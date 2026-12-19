@@ -26,6 +26,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.heading
@@ -121,16 +123,20 @@ fun LicensesDialog(onDismiss: () -> Unit) {
                     )
                 }
                 item { LicenseText(stringResource(R.string.licenses_intro), MaterialTheme.typography.bodyLarge) }
-                items(libraries) { LicenseText(it, MaterialTheme.typography.bodyMedium) }
+                items(libraries) { LicenseText(it, MaterialTheme.typography.bodyMedium.inEnglish()) }
                 item { Spacer(Modifier.height(12.dp)) }
-                items(license) { LicenseText(it, MaterialTheme.typography.bodySmall) }
+                items(license) { LicenseText(it, MaterialTheme.typography.bodySmall.inEnglish()) }
             }
         }
     }
 }
 
 @Composable
-private fun LicenseText(text: String, style: TextStyle) = Text(text, style = style, color = AlertDialogDefaults.textContentColor)
+private fun LicenseText(text: String, style: TextStyle) =
+    Text(text, style = style, color = AlertDialogDefaults.textContentColor, modifier = Modifier.fillMaxWidth())
+
+/** For what's in English in every language: left to right also where the rest isn't. */
+private fun TextStyle.inEnglish() = copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left)
 
 /** The paragraphs of a [text] with lines of a fixed length, each as one line, to wrap to the screen. */
 internal fun reflow(text: String): List<String> =
