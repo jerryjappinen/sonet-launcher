@@ -33,6 +33,7 @@
     <string name="notification_dots">Notifikationer</string>
     <string name="swipe_down">Hurtige indstillinger med et stryg</string>
     <string name="last_folder_swipe">Sidste mappe med et stryg</string>
+    <string name="close_folder_swipe">Luk mappe med et stryg</string>
     <string name="notification_access_title">Notifikationsprikker</string>
     <string name="notification_access_reason">Sonet skal have adgang til notifikationer for at vise prikker. Indholdet af notifikationerne forlader ikke din enhed.</string>
     <string name="notification_access_continue">Fortsæt</string>

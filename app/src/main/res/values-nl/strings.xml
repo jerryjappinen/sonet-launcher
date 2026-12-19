@@ -33,6 +33,7 @@
     <string name="notification_dots">Meldingen</string>
     <string name="swipe_down">Snelle instellingen via swipe</string>
     <string name="last_folder_swipe">Laatste map via swipe</string>
+    <string name="close_folder_swipe">Map sluiten via swipe</string>
     <string name="notification_access_title">Meldingsstipjes</string>
     <string name="notification_access_reason">Sonet heeft toegang tot meldingen nodig om stipjes te tonen. De inhoud van meldingen verlaat je apparaat niet.</string>
     <string name="notification_access_continue">Doorgaan</string>

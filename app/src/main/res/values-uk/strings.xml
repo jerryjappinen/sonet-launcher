@@ -33,6 +33,7 @@
     <string name="notification_dots">Сповіщення</string>
     <string name="swipe_down">Швидкі налаштування свайпом</string>
     <string name="last_folder_swipe">Остання папка свайпом</string>
+    <string name="close_folder_swipe">Закриття папки свайпом</string>
     <string name="notification_access_title">Значки сповіщень</string>
     <string name="notification_access_reason">Sonet потрібен доступ до сповіщень, щоб показувати значки. Вміст сповіщень не залишить ваш пристрій.</string>
     <string name="notification_access_continue">Продовжити</string>

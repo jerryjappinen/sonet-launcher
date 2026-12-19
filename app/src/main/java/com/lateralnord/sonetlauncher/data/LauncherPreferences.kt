@@ -130,6 +130,15 @@ class LauncherPreferencesStore(context: Context) {
         _lastFolderSwipe.value = on
     }
 
+    /** Whether swiping down on an open folder, with its apps at the top, closes it. */
+    private val _closeFolderSwipe = MutableStateFlow(prefs.getBoolean(KEY_CLOSE_FOLDER_SWIPE, true))
+    val closeFolderSwipe: StateFlow<Boolean> = _closeFolderSwipe.asStateFlow()
+
+    fun setCloseFolderSwipe(on: Boolean) {
+        prefs.edit { putBoolean(KEY_CLOSE_FOLDER_SWIPE, on) }
+        _closeFolderSwipe.value = on
+    }
+
     /** Whether the list's text and one-color icons are in the palette's most extreme tones. */
     private val _highContrastText = MutableStateFlow(prefs.getBoolean(KEY_HIGH_CONTRAST_TEXT, false))
     val highContrastText: StateFlow<Boolean> = _highContrastText.asStateFlow()
@@ -157,6 +166,7 @@ class LauncherPreferencesStore(context: Context) {
         const val KEY_HIGH_CONTRAST_TEXT = "high_contrast_text"
         const val KEY_SWIPE_DOWN = "swipe_down"
         const val KEY_LAST_FOLDER_SWIPE = "last_folder_swipe"
+        const val KEY_CLOSE_FOLDER_SWIPE = "close_folder_swipe"
         const val KEY_NOTIFICATION_DOTS = "notification_dots"
         const val KEY_COLORED_ICONS = "colored_icons"
         const val KEY_HIDE_STATUS_BAR = "hide_status_bar"
