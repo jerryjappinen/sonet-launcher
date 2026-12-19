@@ -100,7 +100,11 @@
     <string name="a11y_paused_app">In pausa</string>
     <string name="a11y_has_notifications">Ha notifiche</string>
     <string name="a11y_section">Sezione %d</string>
-    <string name="a11y_widgets_and_settings">Widget e impostazioni</string>
+    <string name="a11y_widgets">Widget</string>
+    <string name="a11y_settings">Impostazioni</string>
+    <string name="a11y_lock_text">Il trascinamento e la pressione prolungata nella schermata Home verranno disattivati. Le azioni dello screen reader continueranno a funzionare. Per sbloccare, scegli “%1$s” tra le azioni di un\'app qualsiasi, poi “%2$s”.</string>
+    <string name="a11y_locked">Gesti touch bloccati. Le azioni dello screen reader continuano a funzionare.</string>
+    <string name="a11y_unlocked">Gesti touch sbloccati</string>
     <string name="a11y_move_to_previous_section">Sposta nella sezione precedente</string>
     <string name="a11y_move_to_next_section">Sposta nella sezione successiva</string>
     <string name="a11y_move_to_new_first_section">Sposta in una nuova sezione in alto</string>

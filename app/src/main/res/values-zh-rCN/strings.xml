@@ -98,7 +98,11 @@
     <string name="a11y_paused_app">已暂停</string>
     <string name="a11y_has_notifications">有通知</string>
     <string name="a11y_section">第 %d 部分</string>
-    <string name="a11y_widgets_and_settings">微件和设置</string>
+    <string name="a11y_widgets">微件</string>
+    <string name="a11y_settings">设置</string>
+    <string name="a11y_lock_text">锁定后，将无法在主屏幕上拖动或长按。屏幕阅读器的操作仍可使用。若要解锁，请在任意应用的操作中选择“%1$s”，然后选择“%2$s”。</string>
+    <string name="a11y_locked">触摸手势已锁定。屏幕阅读器的操作仍可使用。</string>
+    <string name="a11y_unlocked">触摸手势已解锁</string>
     <string name="a11y_move_to_previous_section">移至上一部分</string>
     <string name="a11y_move_to_next_section">移至下一部分</string>
     <string name="a11y_move_to_new_first_section">移至顶部的新部分</string>

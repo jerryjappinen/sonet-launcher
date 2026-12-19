@@ -102,7 +102,11 @@
     <string name="a11y_paused_app">Ar sos</string>
     <string name="a11y_has_notifications">Tá fógraí ann</string>
     <string name="a11y_section">Rannán %d</string>
-    <string name="a11y_widgets_and_settings">Giuirléidí agus socruithe</string>
+    <string name="a11y_widgets">Giuirléidí</string>
+    <string name="a11y_settings">Socruithe</string>
+    <string name="a11y_lock_text">Ní bheifear in ann tarraingt ná brú fada a dhéanamh ar an scáileán baile. Oibreoidh gníomhartha an léitheora scáileáin fós. Chun díghlasáil, roghnaigh “%1$s” i ngníomhartha aip ar bith, agus ansin “%2$s”.</string>
+    <string name="a11y_locked">Gothaí tadhaill glasáilte. Oibríonn gníomhartha an léitheora scáileáin fós.</string>
+    <string name="a11y_unlocked">Gothaí tadhaill díghlasáilte</string>
     <string name="a11y_move_to_previous_section">Bog go dtí an rannán roimhe seo</string>
     <string name="a11y_move_to_next_section">Bog go dtí an chéad rannán eile</string>
     <string name="a11y_move_to_new_first_section">Bog go rannán nua ag an mbarr</string>

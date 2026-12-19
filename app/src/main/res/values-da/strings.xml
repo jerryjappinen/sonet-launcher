@@ -99,7 +99,11 @@
     <string name="a11y_paused_app">Sat på pause</string>
     <string name="a11y_has_notifications">Har notifikationer</string>
     <string name="a11y_section">Sektion %d</string>
-    <string name="a11y_widgets_and_settings">Widgets og indstillinger</string>
+    <string name="a11y_widgets">Widgets</string>
+    <string name="a11y_settings">Indstillinger</string>
+    <string name="a11y_lock_text">Det bliver ikke muligt at trække eller holde fingeren nede på startskærmen. Skærmlæserens handlinger virker stadig. Lås op ved at vælge \"%1$s\" i en apps handlinger og derefter \"%2$s\".</string>
+    <string name="a11y_locked">Berøringsbevægelser er låst. Skærmlæserens handlinger virker stadig.</string>
+    <string name="a11y_unlocked">Berøringsbevægelser er låst op</string>
     <string name="a11y_move_to_previous_section">Flyt til forrige sektion</string>
     <string name="a11y_move_to_next_section">Flyt til næste sektion</string>
     <string name="a11y_move_to_new_first_section">Flyt til en ny sektion øverst</string>

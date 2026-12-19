@@ -30,15 +30,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.lateralnord.sonetlauncher.R
 import kotlinx.coroutines.delay
 
 /**
  * A short [message] (a string resource; null for none) at the top of the screen, which goes away
  * by itself: [onTimeout] is when to stop showing it. Android's own toasts are always at the bottom, where the sheet is. Touches go through
- * it, and screen readers read it out.
+ * it, and screen readers read it out, or what [spokenInstead] has for it.
  */
 @Composable
 internal fun TopToast(message: Int?, onTimeout: () -> Unit) {
@@ -59,6 +61,7 @@ internal fun TopToast(message: Int?, onTimeout: () -> Unit) {
             enter = fadeIn() + slideInVertically { -it },
             exit = fadeOut() + slideOutVertically { -it },
         ) {
+            val spoken = shown?.let(::spokenInstead)?.let { stringResource(it) }
             Text(
                 shown?.let { stringResource(it) }.orEmpty(),
                 style = MaterialTheme.typography.labelLarge,
@@ -66,10 +69,20 @@ internal fun TopToast(message: Int?, onTimeout: () -> Unit) {
                 modifier = Modifier
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
                     .padding(horizontal = 20.dp, vertical = 12.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
+                    .semantics {
+                        liveRegion = LiveRegionMode.Polite
+                        if (spoken != null) contentDescription = spoken
+                    },
             )
         }
     }
+}
+
+/** Locking is only for touch, which isn't what its messages say. */
+private fun spokenInstead(message: Int): Int? = when (message) {
+    R.string.locked -> R.string.a11y_locked
+    R.string.unlocked -> R.string.a11y_unlocked
+    else -> null
 }
 
 private val ToastTopGap = 12.dp

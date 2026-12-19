@@ -155,12 +155,15 @@ internal fun LockPanel(onLock: () -> Unit, onClose: () -> Unit, modifier: Modifi
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
+        // Locking is only for touch, so it's another story with a screen reader: its actions still
+        // work, and a long press doesn't reach the wallpaper.
+        val spoken = stringResource(R.string.a11y_lock_text, stringResource(R.string.a11y_settings), stringResource(R.string.unlock))
         Text(
             stringResource(R.string.lock_text),
             style = MaterialTheme.typography.bodyLarge,
             color = AlertDialogDefaults.textContentColor,
             textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = LockTextWidth).padding(top = 12.dp, bottom = 24.dp),
+            modifier = Modifier.widthIn(max = LockTextWidth).padding(top = 12.dp, bottom = 24.dp).semantics { contentDescription = spoken },
         )
         BigButton(stringResource(R.string.lock_down), onClick = ::lock)
     }

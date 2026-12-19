@@ -99,7 +99,11 @@
     <string name="a11y_paused_app">Σε παύση</string>
     <string name="a11y_has_notifications">Έχει ειδοποιήσεις</string>
     <string name="a11y_section">Ενότητα %d</string>
-    <string name="a11y_widgets_and_settings">Γραφικά στοιχεία και ρυθμίσεις</string>
+    <string name="a11y_widgets">Γραφικά στοιχεία</string>
+    <string name="a11y_settings">Ρυθμίσεις</string>
+    <string name="a11y_lock_text">Η μεταφορά και το παρατεταμένο πάτημα στην αρχική οθόνη θα απενεργοποιηθούν. Οι ενέργειες του αναγνώστη οθόνης θα λειτουργούν κανονικά. Για ξεκλείδωμα, επιλέξτε «%1$s» από τις ενέργειες οποιασδήποτε εφαρμογής και μετά «%2$s».</string>
+    <string name="a11y_locked">Οι κινήσεις αφής κλειδώθηκαν. Οι ενέργειες του αναγνώστη οθόνης λειτουργούν κανονικά.</string>
+    <string name="a11y_unlocked">Οι κινήσεις αφής ξεκλειδώθηκαν</string>
     <string name="a11y_move_to_previous_section">Μετακίνηση στην προηγούμενη ενότητα</string>
     <string name="a11y_move_to_next_section">Μετακίνηση στην επόμενη ενότητα</string>
     <string name="a11y_move_to_new_first_section">Μετακίνηση σε νέα ενότητα στην αρχή</string>

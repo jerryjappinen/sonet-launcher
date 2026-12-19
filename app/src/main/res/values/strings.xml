@@ -131,7 +131,12 @@
     <string name="a11y_paused_app">Paused</string>
     <string name="a11y_has_notifications">Has notifications</string>
     <string name="a11y_section">Section %d</string>
-    <string name="a11y_widgets_and_settings">Widgets and settings</string>
+    <string name="a11y_widgets">Widgets</string>
+    <string name="a11y_settings">Settings</string>
+    <!-- Said instead of lock_text, locked and unlocked: locking is only for touch. %1$s is a11y_settings, and %2$s is unlock. -->
+    <string name="a11y_lock_text">Dragging and long presses on the home screen will be disabled. Screen reader actions will still work. To unlock, choose “%1$s” from any app\'s actions, then “%2$s”.</string>
+    <string name="a11y_locked">Touch gestures locked. Screen reader actions still work.</string>
+    <string name="a11y_unlocked">Touch gestures unlocked</string>
     <string name="a11y_move_to_previous_section">Move to previous section</string>
     <string name="a11y_move_to_next_section">Move to next section</string>
     <string name="a11y_move_to_new_first_section">Move to a new section at the top</string>

@@ -99,7 +99,11 @@
     <string name="a11y_paused_app">रोका गया</string>
     <string name="a11y_has_notifications">सूचनाएं हैं</string>
     <string name="a11y_section">सेक्शन %d</string>
-    <string name="a11y_widgets_and_settings">विजेट और सेटिंग</string>
+    <string name="a11y_widgets">विजेट</string>
+    <string name="a11y_settings">सेटिंग</string>
+    <string name="a11y_lock_text">होम स्क्रीन पर खींचने और दबाकर रखने की सुविधा बंद हो जाएगी. स्क्रीन रीडर की कार्रवाइयां काम करती रहेंगी. अनलॉक करने के लिए, किसी भी ऐप्लिकेशन की कार्रवाइयों में से “%1$s” चुनें, फिर “%2$s” चुनें.</string>
+    <string name="a11y_locked">टच जेस्चर लॉक किए गए. स्क्रीन रीडर की कार्रवाइयां अब भी काम करती हैं.</string>
+    <string name="a11y_unlocked">टच जेस्चर अनलॉक किए गए</string>
     <string name="a11y_move_to_previous_section">पिछले सेक्शन में ले जाएं</string>
     <string name="a11y_move_to_next_section">अगले सेक्शन में ले जाएं</string>
     <string name="a11y_move_to_new_first_section">सबसे ऊपर नए सेक्शन में ले जाएं</string>

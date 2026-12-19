@@ -99,7 +99,11 @@
     <string name="a11y_paused_app">Pausad</string>
     <string name="a11y_has_notifications">Har aviseringar</string>
     <string name="a11y_section">Avsnitt %d</string>
-    <string name="a11y_widgets_and_settings">Widgetar och inställningar</string>
+    <string name="a11y_widgets">Widgetar</string>
+    <string name="a11y_settings">Inställningar</string>
+    <string name="a11y_lock_text">Det går inte längre att dra eller trycka länge på startskärmen. Skärmläsarens åtgärder fungerar fortfarande. Lås upp genom att välja ”%1$s” bland en apps åtgärder och sedan ”%2$s”.</string>
+    <string name="a11y_locked">Pekgester är låsta. Skärmläsarens åtgärder fungerar fortfarande.</string>
+    <string name="a11y_unlocked">Pekgester är upplåsta</string>
     <string name="a11y_move_to_previous_section">Flytta till föregående avsnitt</string>
     <string name="a11y_move_to_next_section">Flytta till nästa avsnitt</string>
     <string name="a11y_move_to_new_first_section">Flytta till ett nytt avsnitt högst upp</string>

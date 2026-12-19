@@ -99,7 +99,11 @@
     <string name="a11y_paused_app">Gepauzeerd</string>
     <string name="a11y_has_notifications">Heeft meldingen</string>
     <string name="a11y_section">Sectie %d</string>
-    <string name="a11y_widgets_and_settings">Widgets en instellingen</string>
+    <string name="a11y_widgets">Widgets</string>
+    <string name="a11y_settings">Instellingen</string>
+    <string name="a11y_lock_text">Slepen en lang drukken op het startscherm worden uitgezet. Acties van de schermlezer blijven werken. Kies \'%1$s\' bij de acties van een app en daarna \'%2$s\' om te ontgrendelen.</string>
+    <string name="a11y_locked">Aanraakgebaren vergrendeld. Acties van de schermlezer blijven werken.</string>
+    <string name="a11y_unlocked">Aanraakgebaren ontgrendeld</string>
     <string name="a11y_move_to_previous_section">Naar vorige sectie verplaatsen</string>
     <string name="a11y_move_to_next_section">Naar volgende sectie verplaatsen</string>
     <string name="a11y_move_to_new_first_section">Naar een nieuwe sectie bovenaan verplaatsen</string>

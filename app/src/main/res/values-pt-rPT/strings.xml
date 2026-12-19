@@ -100,7 +100,11 @@
     <string name="a11y_paused_app">Em pausa</string>
     <string name="a11y_has_notifications">Tem notificações</string>
     <string name="a11y_section">Secção %d</string>
-    <string name="a11y_widgets_and_settings">Widgets e definições</string>
+    <string name="a11y_widgets">Widgets</string>
+    <string name="a11y_settings">Definições</string>
+    <string name="a11y_lock_text">Arrastar e tocar sem soltar no ecrã principal serão desativados. As ações do leitor de ecrã vão continuar a funcionar. Para desbloquear, escolha “%1$s” nas ações de qualquer app e, em seguida, “%2$s”.</string>
+    <string name="a11y_locked">Gestos táteis bloqueados. As ações do leitor de ecrã continuam a funcionar.</string>
+    <string name="a11y_unlocked">Gestos táteis desbloqueados</string>
     <string name="a11y_move_to_previous_section">Mover para a secção anterior</string>
     <string name="a11y_move_to_next_section">Mover para a secção seguinte</string>
     <string name="a11y_move_to_new_first_section">Mover para uma nova secção no início</string>

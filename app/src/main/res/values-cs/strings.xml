@@ -101,7 +101,11 @@
     <string name="a11y_paused_app">Pozastaveno</string>
     <string name="a11y_has_notifications">Má oznámení</string>
     <string name="a11y_section">Sekce %d</string>
-    <string name="a11y_widgets_and_settings">Widgety a nastavení</string>
+    <string name="a11y_widgets">Widgety</string>
+    <string name="a11y_settings">Nastavení</string>
+    <string name="a11y_lock_text">Přetahování a dlouhé stisknutí na ploše budou vypnuty. Akce čtečky obrazovky budou fungovat dál. Pokud chcete plochu odemknout, vyberte v akcích libovolné aplikace „%1$s“ a potom „%2$s“.</string>
+    <string name="a11y_locked">Dotyková gesta jsou uzamčena. Akce čtečky obrazovky fungují dál.</string>
+    <string name="a11y_unlocked">Dotyková gesta jsou odemčena</string>
     <string name="a11y_move_to_previous_section">Přesunout do předchozí sekce</string>
     <string name="a11y_move_to_next_section">Přesunout do další sekce</string>
     <string name="a11y_move_to_new_first_section">Přesunout do nové sekce nahoře</string>
