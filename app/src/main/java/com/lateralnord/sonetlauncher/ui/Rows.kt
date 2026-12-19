@@ -586,6 +586,16 @@ fun AppIcon(app: AppEntry, size: Dp = IconSize) {
 }
 
 /**
+ * For what's placed by where it is on the screen, such as under a finger: those positions are from
+ * the left edge, also right to left, where it would otherwise start out at the right edge. Fills the
+ * screen, but doesn't take touches.
+ */
+internal fun Modifier.fromTopLeft(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
+}
+
+/**
  * What follows the finger while an app is dragged: its icon, or its name in the list styles
  * without icons. Centered on the finger, just above it so the finger doesn't cover it.
  * [pointer] is read at layout time, so moving the finger doesn't recompose.
@@ -594,7 +604,7 @@ fun AppIcon(app: AppEntry, size: Dp = IconSize) {
 fun DragGhost(app: AppEntry, pointer: () -> Offset, style: RowStyle, iconSize: Dp) {
     val lift = with(LocalDensity.current) { (iconSize / 4).roundToPx() }
     Box(
-        Modifier.layout { measurable, constraints ->
+        Modifier.fromTopLeft().layout { measurable, constraints ->
             val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
             layout(0, 0) {
                 val at = pointer()
@@ -617,6 +627,7 @@ fun LandingGhost(landing: Landing, style: RowStyle, iconSize: Dp) {
     val lift = with(LocalDensity.current) { (iconSize / 4).roundToPx() }
     Box(
         Modifier
+            .fromTopLeft()
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
                 val size = Size(placeable.width.toFloat(), placeable.height.toFloat())

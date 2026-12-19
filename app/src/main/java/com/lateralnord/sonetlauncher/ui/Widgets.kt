@@ -55,10 +55,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.lateralnord.sonetlauncher.data.AppListStyle
@@ -389,6 +391,7 @@ fun WidgetRow(
 
     val scale by animateFloatAsState(if (pressed) PressedScale else 1f, if (pressed) Motion.Press else Motion.Release, label = "widgetPressScale")
     val corner = dimensionResource(android.R.dimen.system_app_widget_background_radius)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
@@ -436,9 +439,10 @@ fun WidgetRow(
                 val dragVertically = { dy: Dp ->
                     dragHeight = ((dragHeight ?: height) + dy).coerceIn(heights.start, heights.endInclusive)
                 }
-                // Centered, the widget grows on both sides, so the handle keeps up with the finger.
+                // Away from the widget's start. Centered, it grows on both sides, so the handle keeps up with the finger.
                 val dragHorizontally = { dx: Dp ->
-                    val grow = if (centered) dx * 2 else dx
+                    val towardsEnd = if (rtl) -dx else dx
+                    val grow = if (centered) towardsEnd * 2 else towardsEnd
                     dragWidth = ((dragWidth ?: width) + grow).coerceIn(widths.start, widths.endInclusive)
                 }
                 val end = {
@@ -454,13 +458,13 @@ fun WidgetRow(
                     ResizeHandle(frameColor, Modifier.align(Alignment.BottomCenter).offset(y = edge), onDrag = { _, dy -> dragVertically(dy) }, onEnd = end)
                 }
                 if (canResizeHorizontally(info)) {
-                    // On the left, the widget's left edge stays put, so only the right side has a handle.
+                    // Not centered, the widget's start stays put, so only its end has a handle.
                     if (centered) {
                         ResizeHandle(frameColor, Modifier.align(Alignment.CenterStart).offset(x = -edge), onDrag = { dx, _ -> dragHorizontally(-dx) }, onEnd = end)
                     }
                     ResizeHandle(frameColor, Modifier.align(Alignment.CenterEnd).offset(x = edge), onDrag = { dx, _ -> dragHorizontally(dx) }, onEnd = end)
                 }
-                // On the frame's top edge, near its right corner.
+                // On the frame's top edge, near the corner at its end.
                 RemoveButton(
                     color = frameColor,
                     onClick = onRemove,

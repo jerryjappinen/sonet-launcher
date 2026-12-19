@@ -75,7 +75,7 @@ Start with `scripts/translations.py` and `git log` since the last release, then:
    ```
 
    They cover the welcome, opening apps, folders and their swipes, dragging, hiding, widgets, locking,
-   every toggle, labels for screen readers, the menu in every language, and updating from the last release
+   every toggle, labels for screen readers, the menu in every language, right to left, and updating from the last release
    (`--list` says more). All of them have to pass. Look into one that's `FLAKY` too: it failed the first time.
 3. Look through the screenshots they leave in `build/release-tests/index.html`.
 4. What they don't cover: each change since the last release, with what's next to it, and whatever was

@@ -29,6 +29,7 @@ internal fun NewWidgetGhost(held: NewWidgetDrag) {
         picture,
         contentDescription = null,
         modifier = Modifier
+            .fromTopLeft()
             .graphicsLayer {
                 translationX = held.pointer.x - size.width / 2
                 translationY = held.pointer.y - size.height / 2
