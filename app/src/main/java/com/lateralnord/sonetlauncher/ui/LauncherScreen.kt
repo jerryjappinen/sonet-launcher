@@ -1193,11 +1193,11 @@ fun LauncherScreen(
                             dimmed = isDragged && drag.moved,
                             modifier = Modifier
                                 .animateItem()
-                                .entrance(entrance, rowKey)
                                 // All across the screen, so it's easy to hit.
                                 .dropTarget(drag, DropTarget.App(app.key), edge = sectionTarget),
                             // Beside the name is empty space, where a long press opens the sheet.
                             contentModifier = Modifier.occupies(occupied, rowKey),
+                            visibleModifier = Modifier.entrance(entrance, rowKey),
                         )
                     }
                 }
@@ -1257,8 +1257,9 @@ fun LauncherScreen(
                             if (dot) stringResource(R.string.a11y_has_notifications) else null,
                         ).joinToString(),
                         highlighted = drag.hovered == DropTarget.Group(group.id),
-                        modifier = Modifier.animateItem().entrance(entrance, rowKey).dropTarget(drag, DropTarget.Group(group.id)),
+                        modifier = Modifier.animateItem().dropTarget(drag, DropTarget.Group(group.id)),
                         contentModifier = Modifier.occupies(occupied, rowKey),
+                        visibleModifier = Modifier.entrance(entrance, rowKey),
                     )
                 }
 

@@ -13,6 +13,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.TargetBasedAnimation
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -48,67 +52,90 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.AppListStyle
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * A new user's first look at the home screen: its parts fade in one by one, each a little
- * slower than the one before.
+ * A new user's first look at the home screen: its parts pop in one after the other, as a wave. Each
+ * rises to its place as it grows, goes a little past it, and settles.
  * With [play] everything is invisible until [play] is called; otherwise there's no entrance.
  */
 @Stable
 class Entrance(play: Boolean) {
     var finished by mutableStateOf(!play)
         private set
-    /** When each part fades in; null before the entrance starts. */
-    private var fades by mutableStateOf<Map<Any, EntranceFade>?>(null)
+    /** When each part starts, in milliseconds; null before the entrance does. */
+    private var starts by mutableStateOf<Map<Any, Int>?>(null)
     private var elapsed by mutableFloatStateOf(0f)
 
-    /** Fades in the parts with [keys], in that order. */
+    /** Pops in the parts with [keys], in that order. */
     suspend fun play(keys: List<Any>) {
-        val times = entranceFades(keys.size)
-        fades = keys.zip(times).toMap()
-        val length = times.lastOrNull()?.let { it.start + it.duration } ?: 0
+        val times = entranceStarts(keys.size)
+        starts = keys.zip(times).toMap()
+        val length = times.lastOrNull()?.let { it + PopInMillis } ?: 0
         // Follows the system's animation speed: with animations off, everything is there at once.
         animate(0f, length.toFloat(), animationSpec = tween(length, easing = LinearEasing)) { value, _ -> elapsed = value }
         finished = true
     }
 
-    fun alphaOf(key: Any): Float {
-        if (finished) return 1f
-        val fades = fades ?: return 0f
+    /** For how long part [key] has been popping in, in milliseconds. Below 0 before that. */
+    private fun timeOf(key: Any): Float {
+        if (finished) return PopInMillis.toFloat()
+        val starts = starts ?: return -1f
         // Not on screen when the entrance started: just there.
-        val fade = fades[key] ?: return 1f
-        val t = ((elapsed - fade.start) / fade.duration).coerceIn(0f, 1f)
-        return t * t * (3 - 2 * t)
+        return elapsed - (starts[key] ?: return PopInMillis.toFloat())
+    }
+
+    fun alphaOf(key: Any): Float = (timeOf(key) / PopInFadeMillis).coerceIn(0f, 1f)
+
+    /** How far it is on its way to its place and size: from 0 to 1, and a little past that before it settles. */
+    internal fun progressOf(key: Any): Float {
+        val time = timeOf(key)
+        return if (time <= 0f) 0f else if (time >= PopInMillis) 1f else PopIn.getValueFromNanos((time * 1_000_000).toLong())
     }
 }
-
-/** Part [key] of the home screen, as far as the [entrance] has got. */
-fun Modifier.entrance(entrance: Entrance, key: Any): Modifier =
-    if (entrance.finished) this else graphicsLayer { alpha = entrance.alphaOf(key) }
-
-/** When a part of the home screen starts to fade in, and how long that takes, in milliseconds. */
-internal data class EntranceFade(val start: Int, val duration: Int)
 
 /**
- * The fades of [count] parts. The entrance slows down evenly: each part waits a little longer
- * after the one before than that one did, and takes a little longer to fade in. After the first [SlowingParts] the pace
- * stays the same, so a long list doesn't take forever.
+ * Part [key] of the home screen, as far as the [entrance] has got. It grows from its center, so this
+ * goes on just what can be seen of it.
  */
-internal fun entranceFades(count: Int): List<EntranceFade> {
-    var start = 0
-    return List(count) { i ->
-        val slowed = i.coerceAtMost(SlowingParts - 1)
-        if (i > 0) start += FirstDelayMillis + (slowed - 1) * DelayGrowthMillis
-        EntranceFade(start, FirstFadeMillis + slowed * FadeGrowthMillis)
+fun Modifier.entrance(entrance: Entrance, key: Any): Modifier =
+    if (entrance.finished) this else graphicsLayer {
+        val progress = entrance.progressOf(key)
+        alpha = entrance.alphaOf(key)
+        scaleX = PopInScale + (1f - PopInScale) * progress
+        scaleY = scaleX
+        translationY = PopInRise.toPx() * (1f - progress)
+        // Not cut off at its bounds while it fades in, such as a shadow around it.
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }
+
+/**
+ * When each of [count] parts starts to pop in, in milliseconds. The wave starts fast and slows down
+ * evenly: each part waits a little longer than the one before. They're closer together if there are
+ * many, so that it doesn't take longer than [LongestWaveMillis] to get to the last.
+ */
+internal fun entranceStarts(count: Int): List<Int> {
+    val last = (count - 1).coerceAtLeast(1)
+    val length = minOf(last * WaveGapMillis, LongestWaveMillis).toFloat()
+    return List(count) {
+        val along = it.toFloat() / last
+        (length * along * (WaveStartPace + (1f - WaveStartPace) * along)).roundToInt()
     }
 }
 
-internal const val SlowingParts = 20
-private const val FirstDelayMillis = 175
-private const val DelayGrowthMillis = 28
-private const val FirstFadeMillis = 500
-private const val FadeGrowthMillis = 48
+/** Between two parts, on average. */
+private const val WaveGapMillis = 50
+internal const val LongestWaveMillis = 800
+/** The first gaps compared to the average: 1 would keep the same pace all the way. */
+private const val WaveStartPace = 0.4f
+
+/** By then, a part has settled in its place. */
+private const val PopInMillis = 550
+private const val PopInFadeMillis = 140
+private const val PopInScale = 0.8f
+private val PopInRise = 28.dp
+private val PopIn = TargetBasedAnimation(spring(dampingRatio = 0.6f, stiffness = 320f, visibilityThreshold = 0.001f), Float.VectorConverter, 0f, 1f)
 
 /**
  * What the welcome at the end of the list says. After it, as long as Sonet isn't the home app, a
@@ -120,8 +147,7 @@ enum class WelcomeText { Hint, Greeting, SetAsHome, None }
  * The welcome, at the end of the list: how to customize the home screen, with a button to dismiss
  * it ([onDismiss]), then a greeting. Or a button to make Sonet the home app ([onSetAsHome]), a pill in
  * the round buttons' colors ([buttonFill], [buttonContent]). Takes no space in the list: it's drawn in the empty space
- * kept below the last row, which the list only fills once it's gone. [modifier] is for what's drawn, not
- * for the list item: fading something without a height would cut off all of it.
+ * kept below the last row, which the list only fills once it's gone. [modifier] is for just what's drawn.
  */
 @Composable
 fun WelcomeItem(
@@ -155,7 +181,6 @@ fun WelcomeItem(
             label = "welcome",
             modifier = Modifier
                 .wrapContentHeight(Alignment.Top, unbounded = true)
-                .then(modifier)
                 .fillMaxWidth()
                 .padding(
                     top = WelcomeGap,
@@ -165,7 +190,8 @@ fun WelcomeItem(
                     end = WelcomeButtonsSpace,
                 ),
         ) { shown ->
-            when (shown) {
+            // As wide as its text.
+            Box(Modifier.wrapContentWidth(if (centered) Alignment.CenterHorizontally else Alignment.Start).then(modifier)) { when (shown) {
                 WelcomeText.Hint -> Column(horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
                     Text(stringResource(R.string.welcome_hint), style = textStyle, color = style.text)
                     Text(
@@ -182,8 +208,6 @@ fun WelcomeItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
-                        // As wide as its text.
-                        .wrapContentWidth(if (centered) Alignment.CenterHorizontally else Alignment.Start)
                         // Its text in line with the list's, the pill around it.
                         .offset(x = if (centered) 0.dp else -SetAsHomePadding)
                         .clip(CircleShape)
@@ -211,7 +235,7 @@ fun WelcomeItem(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 WelcomeText.None -> Box(Modifier)
-            }
+            } }
         }
     }
 }

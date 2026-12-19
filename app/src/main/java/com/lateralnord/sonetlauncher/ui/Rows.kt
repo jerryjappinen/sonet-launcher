@@ -269,6 +269,8 @@ fun ListRow(
     modifier: Modifier = Modifier,
     gestures: Modifier = Modifier,
     contentModifier: Modifier = Modifier,
+    /** For just what can be seen, the icon and the name, with no space around them. */
+    visibleModifier: Modifier = Modifier,
     highlighted: Boolean = false,
     dimmed: Boolean = false,
     pressed: Boolean = false,
@@ -339,11 +341,12 @@ fun ListRow(
                 // Easy to hit even with a small title.
                 .heightIn(min = MinRowHeight)
                 .padding(start = startTouchMargin, end = RowTouchMargin)
-                .clip(CircleShape)
-                .background(highlight)
+                // Not clipped: what's in it rises from below as it pops in (see [entrance]).
+                .background(highlight, CircleShape)
                 .padding(start = startPadding, end = RowEndPadding)
                 .padding(vertical = verticalPadding)
                 .listContent()
+                .then(visibleModifier)
                 .graphicsLayer {
                     scaleX = pressScale
                     scaleY = pressScale
