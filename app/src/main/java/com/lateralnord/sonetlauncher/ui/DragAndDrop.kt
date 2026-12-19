@@ -367,7 +367,9 @@ class OccupiedAreas {
     private val areas = HashMap<Any, Rect>()
     internal fun set(key: Any, rect: Rect) { areas[key] = rect }
     internal fun remove(key: Any) { areas.remove(key) }
-    operator fun contains(point: Offset): Boolean = areas.values.any { it.contains(point) }
+    operator fun contains(point: Offset): Boolean = at(point) != null
+    /** The key of what's at [point]. */
+    fun at(point: Offset): Any? = areas.entries.firstOrNull { it.value.contains(point) }?.key
 }
 
 /** Marks this row as occupied space in [areas], tracking it as the list scrolls. */

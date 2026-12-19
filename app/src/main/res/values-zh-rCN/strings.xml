@@ -33,7 +33,7 @@
     <string name="notification_dots">通知</string>
     <string name="swipe_down">滑动打开快捷设置</string>
     <string name="last_folder_swipe">滑动打开最后一个文件夹</string>
-    <string name="close_folder_swipe">滑动关闭文件夹</string>
+    <string name="folder_swipe">滑动开关文件夹</string>
     <string name="notification_access_title">通知圆点</string>
     <string name="notification_access_reason">Sonet 需要通知访问权限才能显示圆点。通知内容不会离开您的设备。</string>
     <string name="notification_access_continue">继续</string>

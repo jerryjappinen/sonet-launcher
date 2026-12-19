@@ -33,7 +33,7 @@
     <string name="notification_dots">Powiadomienia</string>
     <string name="swipe_down">Szybkie ustawienia przesunięciem</string>
     <string name="last_folder_swipe">Ostatni folder przesunięciem</string>
-    <string name="close_folder_swipe">Zamykanie folderu przesunięciem</string>
+    <string name="folder_swipe">Foldery przesunięciem</string>
     <string name="notification_access_title">Kropki powiadomień</string>
     <string name="notification_access_reason">Sonet potrzebuje dostępu do powiadomień, aby wyświetlać kropki. Treść powiadomień nie opuści Twojego urządzenia.</string>
     <string name="notification_access_continue">Dalej</string>

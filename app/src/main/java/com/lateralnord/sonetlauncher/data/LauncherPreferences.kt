@@ -120,7 +120,7 @@ class LauncherPreferencesStore(context: Context) {
 
     /**
      * Whether swiping up at the bottom of the home screen's list opens its last folder (when
-     * there are no widgets below the folders).
+     * there are no widgets below the folders). Only works while [folderSwipe] is on.
      */
     private val _lastFolderSwipe = MutableStateFlow(prefs.getBoolean(KEY_LAST_FOLDER_SWIPE, false))
     val lastFolderSwipe: StateFlow<Boolean> = _lastFolderSwipe.asStateFlow()
@@ -130,13 +130,16 @@ class LauncherPreferencesStore(context: Context) {
         _lastFolderSwipe.value = on
     }
 
-    /** Whether swiping down on an open folder, with its apps at the top, closes it. */
-    private val _closeFolderSwipe = MutableStateFlow(prefs.getBoolean(KEY_CLOSE_FOLDER_SWIPE, true))
-    val closeFolderSwipe: StateFlow<Boolean> = _closeFolderSwipe.asStateFlow()
+    /**
+     * Whether swiping up from a folder's name on the home screen opens it, and swiping down on an open
+     * folder, with its apps at the top, closes it.
+     */
+    private val _folderSwipe = MutableStateFlow(prefs.getBoolean(KEY_FOLDER_SWIPE, true))
+    val folderSwipe: StateFlow<Boolean> = _folderSwipe.asStateFlow()
 
-    fun setCloseFolderSwipe(on: Boolean) {
-        prefs.edit { putBoolean(KEY_CLOSE_FOLDER_SWIPE, on) }
-        _closeFolderSwipe.value = on
+    fun setFolderSwipe(on: Boolean) {
+        prefs.edit { putBoolean(KEY_FOLDER_SWIPE, on) }
+        _folderSwipe.value = on
     }
 
     /** Whether the list's text and one-color icons are in the palette's most extreme tones. */
@@ -166,7 +169,8 @@ class LauncherPreferencesStore(context: Context) {
         const val KEY_HIGH_CONTRAST_TEXT = "high_contrast_text"
         const val KEY_SWIPE_DOWN = "swipe_down"
         const val KEY_LAST_FOLDER_SWIPE = "last_folder_swipe"
-        const val KEY_CLOSE_FOLDER_SWIPE = "close_folder_swipe"
+        // From when it was only for closing.
+        const val KEY_FOLDER_SWIPE = "close_folder_swipe"
         const val KEY_NOTIFICATION_DOTS = "notification_dots"
         const val KEY_COLORED_ICONS = "colored_icons"
         const val KEY_HIDE_STATUS_BAR = "hide_status_bar"

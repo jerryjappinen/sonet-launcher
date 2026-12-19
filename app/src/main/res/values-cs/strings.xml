@@ -33,7 +33,7 @@
     <string name="notification_dots">Oznámení</string>
     <string name="swipe_down">Rychlé nastavení přejetím</string>
     <string name="last_folder_swipe">Poslední složka přejetím</string>
-    <string name="close_folder_swipe">Zavření složky přejetím</string>
+    <string name="folder_swipe">Složky přejetím</string>
     <string name="notification_access_title">Puntíky s oznámením</string>
     <string name="notification_access_reason">Sonet potřebuje přístup k\u00A0oznámením, aby mohl zobrazovat puntíky. Obsah oznámení neopustí vaše zařízení.</string>
     <string name="notification_access_continue">Pokračovat</string>
