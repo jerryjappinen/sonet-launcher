@@ -4,6 +4,10 @@ import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -105,6 +109,8 @@ private const val FolderBackShrink = 0.04f
 /** How big a folder is when it starts to grow out of its row, and when it's gone again. */
 private const val FolderStartScale = 0.8f
 private const val FolderEndScale = 0.88f
+/** How much closer together its apps are then. */
+private const val FolderSqueeze = 0.1f
 
 /**
  * Shows the open group (or the hidden apps) as a popup; closes itself if the folder disappears
@@ -285,6 +291,17 @@ internal fun FolderPopupHost(
             scaleOut(Motion.Exit, targetScale = FolderEndScale, transformOrigin = origin),
     ) {
     DisposableEffect(Unit) { onDispose { draggedOut = false } }
+    // Its apps spread out as it opens, and gather again as it closes. With a swipe, that's up to [pull].
+    val gathered = transition.animateFloat(
+        transitionSpec = {
+            when {
+                targetState != EnterExitState.Visible -> Motion.Exit
+                pull?.opening == true -> snap()
+                else -> Motion.Spread
+            }
+        },
+        label = "folderGathered",
+    ) { if (it == EnterExitState.Visible) 0f else 1f }
     val listState = rememberLazyListState()
     // As in the main list: near the top or bottom of the screen, a folder that's too long scrolls.
     LaunchedEffect(draggingInside) {
@@ -305,6 +322,7 @@ internal fun FolderPopupHost(
         onDismiss = onClose,
         pull = pull,
         closeOrigin = origin,
+        gathered = { maxOf(gathered.value, pull?.folderGone ?: 0f) },
         canPull = closeOnSwipe && openFolder != null && !renaming && heldApp == null,
         hidden = draggedOut,
         atTop = renaming,
@@ -500,7 +518,8 @@ internal fun FolderPopupHost(
  * [hidden] fades it out (while such a drag is under way) but keeps it composed, since the row
  * being dragged owns the gesture. [onBounds] reports where the apps are on screen: a tap
  * anywhere else closes it, as does swiping down ([pull]) with the apps at the top, while it
- * [canPull]: it shrinks towards [closeOrigin] on the screen. [modifier] is for all of the screen.
+ * [canPull]: it shrinks towards [closeOrigin] on the screen. The apps are closer together, towards
+ * there, the more they're [gathered] (0 to 1), as it opens and closes. [modifier] is for all of the screen.
  */
 @Composable
 fun FolderPopup(
@@ -511,6 +530,7 @@ fun FolderPopup(
     modifier: Modifier = Modifier,
     pull: FolderPull? = null,
     closeOrigin: TransformOrigin = TransformOrigin.Center,
+    gathered: () -> Float = { 0f },
     canPull: Boolean = true,
     hidden: Boolean = false,
     atTop: Boolean = false,
@@ -535,6 +555,17 @@ fun FolderPopup(
     val visible by animateFloatAsState(if (hidden) 0f else 1f, tween(durationMillis = 150), label = "folder")
     val toTop by animateFloatAsState(if (atTop) 1f else 0f, Motion.Large, label = "folderToTop")
     val place = remember(anchorY) { FolderPlace() }
+    // Where the list is on the screen.
+    var listTop by remember { mutableIntStateOf(0) }
+    /** How far to move the app with [key] towards [closeOrigin]: the further away it is, the more. */
+    fun gatherBy(key: Any): Float {
+        val amount = gathered() * FolderSqueeze
+        if (amount == 0f) return 0f
+        val list = listState.layoutInfo
+        val item = list.visibleItemsInfo.firstOrNull { it.key == key } ?: return 0f
+        val center = listTop + list.beforeContentPadding + item.offset + item.size / 2f
+        return (closeOrigin.pivotFractionY * place.space - center) * amount
+    }
     LaunchedEffect(atTop) { if (atTop) listState.animateScrollToItem(0) }
     val statusBar = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     val haptics = LocalHapticFeedback.current
@@ -589,7 +620,10 @@ fun FolderPopup(
                         place.space = space
                         place.top = y
                     }
-                    layout(list.width, space) { list.place(0, (y * (1 - toTop)).roundToInt()) }
+                    layout(list.width, space) { 
+                        listTop = (y * (1 - toTop)).roundToInt()
+                        list.place(0, listTop)
+                    }
                 }
                 .padding(horizontal = FolderSideMargin)
                 .widthIn(max = FolderMaxWidth)
@@ -607,7 +641,9 @@ fun FolderPopup(
             sections.forEachIndexed { index, section ->
                 if (index > 0) item(key = DIVIDER_KEY_PREFIX + section.dividerId) { divider(section, index) }
                 items(section.apps, key = { it.key }) { app ->
-                    Box(Modifier.animateItem().onGloballyPositioned { rowBounds[app.key] = it.boundsInRoot() }) { row(app, section) }
+                    Box(Modifier.animateItem().onGloballyPositioned { rowBounds[app.key] = it.boundsInRoot() }) {
+                        Box(Modifier.graphicsLayer { translationY = gatherBy(app.key) }) { row(app, section) }
+                    }
                     DisposableEffect(app.key) { onDispose { rowBounds.remove(app.key) } }
                 }
             }

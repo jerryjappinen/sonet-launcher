@@ -211,7 +211,7 @@ private const val LightScrimAlpha = 0.72f
 
 /** How colorful the shadow behind an open folder is next to the accent tone it's made of, and how opaque. */
 private const val FolderScrimSaturation = 0.8f
-private const val FolderScrimAlpha = 0.76f
+private const val FolderScrimAlpha = 0.66f
 
 /**
  * This color with its saturation multiplied by [factor] and its brightness by [brightness]
@@ -318,7 +318,7 @@ private val TitleGlowMargin = 8.dp
 /** How much of the way out it's as strong as in the middle. */
 private const val TitleGlowSolid = 0.35f
 /** Strong enough to hide most of what's behind the name. */
-internal const val TitleGlowAlpha = 0.92f
+internal const val TitleGlowAlpha = 0.82f
 
 private const val GlowSolid = 0.35f
 /** A little lighter than the overlay itself, so the glow stays subtle. */
