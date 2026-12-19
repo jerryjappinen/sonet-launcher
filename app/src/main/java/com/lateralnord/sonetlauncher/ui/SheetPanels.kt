@@ -216,15 +216,16 @@ private fun SheetPanel(
     LaunchedEffect(Unit) { top.bringIntoView() }
     // What's behind can't be touched.
     Box(modifier.pointerInput(Unit) {}.semantics { paneTitle = name }) {
-        Column(
-            Modifier
-                .align(Alignment.Center)
-                // Only if it doesn't fit, with large text.
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = SheetMargin, vertical = CloseButtonSize + CloseButtonMargin),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            content = content,
-        )
+        ShrinkToFit(Modifier.align(Alignment.Center)) {
+            Column(
+                Modifier
+                    // Only if it still doesn't fit, with very large text.
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = SheetMargin, vertical = CloseButtonSize + CloseButtonMargin),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                content = content,
+            )
+        }
         Box(
             Modifier
                 .align(Alignment.TopEnd)

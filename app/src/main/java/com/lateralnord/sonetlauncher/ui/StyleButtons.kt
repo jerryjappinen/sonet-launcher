@@ -136,7 +136,7 @@ private fun rememberPop(chosen: Boolean, pop: Float): State<Float> {
     return scale.asState()
 }
 
-private val StyleButtonSize = 52.dp
+internal val StyleButtonSize = 52.dp
 
 /** How much bigger the chosen shape in [IconShapeButton], or a [StyleButton]'s icon, gets for a moment, and how quickly. */
 private const val ShapePop = 1.45f
