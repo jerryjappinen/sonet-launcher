@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="top">[&quot;com.google.android.calendar\/com.android.calendar.AllInOneActivity&quot;]</string>
+    <string name="default_section">115b406a-740f-4c6a-89c5-9c261b2c181f</string>
+    <string name="dividers">[{&quot;id&quot;:&quot;1ccd036b-baa5-456e-a9e2-26f51800b4e3&quot;,&quot;members&quot;:[&quot;com.google.android.contacts\/com.android.contacts.activities.PeopleActivity&quot;,&quot;com.google.android.apps.messaging\/.ui.ConversationListActivity&quot;,&quot;com.google.android.dialer\/.extensions.GoogleDialtactsActivity&quot;]},{&quot;id&quot;:&quot;115b406a-740f-4c6a-89c5-9c261b2c181f&quot;,&quot;members&quot;:[&quot;com.google.android.apps.photos\/.home.HomeActivity&quot;]}]</string>
+</map>

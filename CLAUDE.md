@@ -3,7 +3,7 @@
 Sonet Launcher is a minimal Android home app, in Kotlin and Jetpack Compose. The repository is public:
 never commit personal data or secrets.
 
-- [docs/DEVELOPING.md](docs/DEVELOPING.md): the website, and previewing it
+- [docs/DEVELOPING.md](docs/DEVELOPING.md): saved data and migrating it, and the website
 - [docs/TRANSLATING.md](docs/TRANSLATING.md): text and languages
 - [docs/RELEASING.md](docs/RELEASING.md): releases
 
@@ -22,6 +22,9 @@ should take a minute or two.
    for `scripts/device.py` if it takes taps or screenshots. Check another language, font size or
    setting only if the change is about that, or is likely to break it.
 3. **Run the unit tests** if the change touches logic: `./gradlew :app:testDebugUnitTest`.
+
+**If the change alters anything Sonet saves** (a key, a field, an enum's name, a default), older data has to be
+migrated in the same pull request, with a test: see [Saved data](docs/DEVELOPING.md#saved-data).
 
 How much to check:
 
@@ -61,14 +64,24 @@ unless a release comes next.
 
 ## Before a release
 
-Start with `scripts/translations.py` and `git log` since the last release, and test everything that changed:
+Start with `scripts/translations.py` and `git log` since the last release, then:
 
 1. `./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug`, with no
    new warnings, and GitHub's checks on `main`.
-2. Start the tests from a `reset()`, and check the welcome and the first layout.
-3. Each change since the last release, with what's next to it, and whatever was left unchecked.
-4. The main things people do: opening apps and folders; dragging apps, folders and widgets; adding,
-   resizing and removing a widget; every launcher preference; locking and unlocking; hidden apps.
-5. Every language, as in [docs/TRANSLATING.md](docs/TRANSLATING.md#b-before-a-release), and the largest font.
-6. Light and dark wallpapers, the status bar shown and hidden, and a screen reader's labels.
-7. Updating from the last release, with its settings kept.
+2. **The release tests**, which do what people do with Sonet on the emulator, and take about twelve minutes:
+
+   ```bash
+   scripts/release_tests.py
+   ```
+
+   They cover the welcome, opening apps, folders and their swipes, dragging, hiding, widgets, locking,
+   every toggle, labels for screen readers, the menu in every language, and updating from the last release
+   (`--list` says more). All of them have to pass. Look into one that's `FLAKY` too: it failed the first time.
+3. Look through the screenshots they leave in `build/release-tests/index.html`.
+4. What they don't cover: each change since the last release, with what's next to it, and whatever was
+   left unchecked; light and dark wallpapers; the largest font; the rest of the text, as in
+   [docs/TRANSLATING.md](docs/TRANSLATING.md#b-before-a-release); and how animations look.
+
+When a change adds something people do, or a release test would have caught a bug, add it to
+`scripts/release_tests.py`: one function for each thing. If a change breaks a test on purpose, change the test
+in the same pull request.

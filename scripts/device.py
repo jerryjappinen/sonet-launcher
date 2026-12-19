@@ -11,7 +11,10 @@ running. If someone else is using it, this waits until they haven't touched it f
 test.py can use the functions below, such as tap("About") and shot("about"). Screenshots go to
 build/device. Sonet's settings are put back afterwards if the test changed them, and so is its
 language, unless the test calls reset(): then Sonet stays as the test leaves it. See CLAUDE.md.
+
+The tests to run before a release are in scripts/release_tests.py.
 """
+import contextlib
 import io
 import os
 import pathlib
@@ -103,12 +106,17 @@ def settings():
         return {f.name: files.extractfile(f).read() for f in files if f.isfile()}
 
 
+def write_settings(files):
+    """Each file in one step, so none is ever half written."""
+    for name, body in files.items():
+        subprocess.run([ADB, "-s", device, "shell", f"run-as {APP} sh -c 'cat > {name}.new && mv {name}.new {name}'"], input=body)
+
+
 def put_back(before):
-    """Each file in one step, and only then a restart: Sonet would overwrite them while it runs."""
+    """Only then a restart: Sonet would overwrite them while it runs."""
     now = settings()
     changed = [name for name in before if now.get(name) != before[name]]
-    for name in changed:
-        subprocess.run([ADB, "-s", device, "shell", f"run-as {APP} sh -c 'cat > {name}.new && mv {name}.new {name}'"], input=before[name])
+    write_settings({name: before[name] for name in changed})
     if changed:
         sh(f"am force-stop {APP}")
     if any(settings().get(name) != before[name] for name in before):
@@ -210,6 +218,57 @@ def shot(name):
     print(path)
 
 
+def build_app(folder=ROOT):
+    """Builds the project in [folder], in debug."""
+    env = {"ANDROID_HOME": str(SDK), **os.environ}
+    if "JAVA_HOME" not in env and os.path.isdir(STUDIO_JAVA):
+        env["JAVA_HOME"] = STUDIO_JAVA
+    if subprocess.run(["./gradlew", "-q", ":app:assembleDebug"], cwd=folder, env=env).returncode:
+        sys.exit("error: it doesn't build")
+
+
+def install(apk=APK):
+    # -d, as an older version may be installed over a newer one, to test updating.
+    installed = adb("install", "-r", "-t", "-d", str(apk)).decode().strip()
+    if not installed.endswith("Success"):
+        sys.exit(f"error: couldn't install it: {installed}")
+
+
+def prepare(build):
+    """Builds it, finds or starts the emulator and installs it there, once nobody else uses it."""
+    if build:
+        build_app()
+    OUT.mkdir(parents=True, exist_ok=True)
+    connect()
+    wait_until_free()
+    install()
+
+
+@contextlib.contextmanager
+def restoring():
+    """Puts Sonet's settings and language back afterwards, unless it was reset, and tells if it crashed."""
+    before = settings()
+    # In case this is stopped half way.
+    OUT.joinpath("settings.bak").write_text(repr(before))
+    before_language = re.search(r"are \[(.*)\]", sh(f"cmd locale get-app-locales {APP}"))
+    sh("logcat -b crash -c")
+    try:
+        yield
+    finally:
+        language(before_language[1] if before_language else "")
+        if was_reset:
+            print("Sonet was reset: its settings aren't put back")
+        else:
+            put_back(before)
+        TOUCHED.write_text(str(last_touch()[1]))
+        if crashed():
+            print("CRASHED: see adb logcat -b crash")
+
+
+def crashed():
+    return f"Process: {APP}" in sh("logcat -d -b crash")
+
+
 def main():
     args = sys.argv[1:]
     build = "--no-build" not in args
@@ -218,38 +277,13 @@ def main():
         sys.exit(__doc__.strip())
     test = pathlib.Path(args[0]) if args else None
     code = compile(test.read_text(), str(test), "exec") if test else None
-    if build:
-        env = {**os.environ}
-        if "JAVA_HOME" not in env and os.path.isdir(STUDIO_JAVA):
-            env["JAVA_HOME"] = STUDIO_JAVA
-        if subprocess.run([str(ROOT / "gradlew"), "-q", ":app:assembleDebug"], cwd=ROOT, env=env).returncode:
-            sys.exit("error: it doesn't build")
-    OUT.mkdir(parents=True, exist_ok=True)
-    connect()
-    wait_until_free()
-    installed = adb("install", "-r", "-t", str(APK)).decode().strip()
-    if not installed.endswith("Success"):
-        sys.exit(f"error: couldn't install it: {installed}")
+    prepare(build)
     if code is None:
         open_app()
         print(f"installed and open on {AVD}")
         return
-    before = settings()
-    # In case this is stopped half way.
-    OUT.joinpath("settings.bak").write_text(repr(before))
-    before_language = re.search(r"are \[(.*)\]", sh(f"cmd locale get-app-locales {APP}"))
-    sh("logcat -b crash -c")
-    try:
+    with restoring():
         exec(code, globals())
-    finally:
-        language(before_language[1] if before_language else "")
-        if was_reset:
-            print("Sonet was reset: its settings aren't put back")
-        else:
-            put_back(before)
-        TOUCHED.write_text(str(last_touch()[1]))
-        if f"Process: {APP}" in sh("logcat -d -b crash"):
-            print("CRASHED: see adb logcat -b crash")
 
 
 if __name__ == "__main__":
