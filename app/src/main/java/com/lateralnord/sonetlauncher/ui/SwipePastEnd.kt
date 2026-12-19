@@ -11,8 +11,8 @@ import androidx.compose.ui.unit.Velocity
  * Nested-scroll hook for a list: a drag down that *starts* while the list is already at the top
  * (or, [upward], a drag up that starts at the bottom) runs [onTrigger] as soon as it has
  * travelled [thresholdPx], while the finger is still down, without waiting for the swipe to end.
- * The home screen opens the notification shade with it, or the last folder, and an open folder
- * closes. [onThresholdReached] runs first (for haptics).
+ * The home screen opens the notification shade with it, or the last folder. [onThresholdReached]
+ * runs first (for haptics).
  * Scrolling to the end and continuing does not count, so a fast scroll there doesn't trigger it
  * by accident.
  */
