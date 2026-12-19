@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="high_contrast_text" value="true" />
+    <boolean name="hide_status_bar" value="true" />
+    <boolean name="colored_icons" value="true" />
+    <string name="app_list_style">LeftWithColoredIcons</string>
+</map>

@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="slots">com.android.camera2/com.android.camera.CameraLauncher&#10;com.android.chrome/com.google.android.apps.chrome.Main</string>
+    <boolean name="seeded" value="true" />
+</map>

@@ -1,0 +1,148 @@
+package com.lateralnord.sonetlauncher.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Someone's home screen has to survive every update. These load what past releases saved, as the app
+ * does. scripts/saved_data.py made the files, each with the same home screen.
+ *
+ * If one fails after a change to what's saved, don't change the test or the files: the data needs
+ * migrating. See "Saved data" in docs/DEVELOPING.md.
+ */
+class SavedDataTest {
+    private val calendar = "com.google.android.calendar/com.android.calendar.AllInOneActivity"
+    private val contacts = "com.google.android.contacts/com.android.contacts.activities.PeopleActivity"
+    private val messages = "com.google.android.apps.messaging/.ui.ConversationListActivity"
+    private val phone = "com.google.android.dialer/.extensions.GoogleDialtactsActivity"
+    private val camera = "com.android.camera2/com.android.camera.CameraLauncher"
+    private val chrome = "com.android.chrome/com.google.android.apps.chrome.Main"
+    private val clock = "com.google.android.deskclock/com.android.deskclock.DeskClock"
+    private val files = "com.google.android.documentsui/com.android.documentsui.LauncherActivity"
+    private val maps = "com.google.android.apps.maps/com.google.android.maps.MapsActivity"
+    private val gmail = "com.google.android.gm/.ConversationListActivityGmail"
+    private val settings = "com.android.settings/.Settings"
+
+    private fun inEveryVersion(check: (version: String, files: SavedFiles) -> Unit) {
+        assertTrue("there are files to load", SavedFiles.versions.isNotEmpty())
+        SavedFiles.versions.forEach { version ->
+            try {
+                check(version, SavedFiles.from(version))
+            } catch (e: Throwable) {
+                throw AssertionError("what $version saved isn't read as it was: ${e.message}", e)
+            }
+        }
+    }
+
+    @Test
+    fun `folders keep their names, apps and sections`() = inEveryVersion { _, files ->
+        val groups = GroupStore(files).groups.value
+        assertEquals(listOf("Google", "New folder"), groups.map { it.name })
+        val (google, other) = groups
+        assertTrue(google.members.containsAll(listOf(maps, gmail)))
+        assertEquals(listOf(listOf(maps)), google.dividers.map { it.members })
+        assertEquals(setOf(clock, this.files), other.members.toSet())
+        assertTrue(GroupStore(files).defaultsSeeded)
+    }
+
+    @Test
+    fun `the main list keeps its sections`() = inEveryVersion { _, files ->
+        val layout = DividerStore(files).layout.value
+        assertEquals(listOf(calendar), layout.top)
+        assertEquals(setOf(contacts, messages, phone), layout.dividers.first().members.toSet())
+        // The one that new apps join, with those nobody moved.
+        assertEquals(layout.dividers.last().id, layout.defaultDividerId)
+        assertEquals(2, layout.dividers.size)
+    }
+
+    @Test
+    fun `the round buttons keep their apps`() = inEveryVersion { _, files ->
+        assertEquals(listOf(camera, chrome), ButtonSlotsStore(files).slots.value)
+    }
+
+    @Test
+    fun `hidden apps stay hidden`() = inEveryVersion { _, files ->
+        assertTrue(settings in HiddenAppsStore(files).hidden.value)
+    }
+
+    @Test
+    fun `widgets keep their place and size`() = inEveryVersion { _, files ->
+        val widget = WidgetStore(files).widgets.value.single()
+        assertEquals(WidgetSlot.TOP, widget.slot)
+        assertTrue(widget.id > 0)
+        assertNotNull(widget.height)
+    }
+
+    @Test
+    fun `preferences stay as they were`() = inEveryVersion { version, files ->
+        val preferences = LauncherPreferencesStore(files)
+        assertEquals(AppListStyle.LeftWithColoredIcons, preferences.appListStyle.value)
+        assertTrue(preferences.coloredIcons.value)
+        assertTrue(preferences.hideStatusBar.value)
+        assertTrue(preferences.highContrastText.value)
+        // New in 0.12.0.
+        assertEquals(version !in setOf("0.10.0", "0.11.0"), preferences.lastFolderSwipe.value)
+        // Never changed, so they're what they are for anyone.
+        assertTrue(preferences.folderSwipe.value)
+        assertTrue(preferences.swipeDown.value)
+        assertFalse(preferences.strongOverlay.value)
+        assertFalse(preferences.locked.value)
+        assertEquals(IconShape.Circle, preferences.iconShape.value)
+    }
+
+    @Test
+    fun `nobody sees the welcome again`() = inEveryVersion { _, files ->
+        assertEquals(WelcomeStep.Done, WelcomeStore(files, newUser = false).step.value)
+    }
+
+    @Test
+    fun `apps already there aren't taken for new ones`() = inEveryVersion { version, files ->
+        // New in 0.11.0. Without it, every app counts as seen before.
+        val known = KnownAppsStore(files).known
+        if (version == "0.10.0") assertEquals(null, known) else assertTrue(known!!.containsAll(listOf(calendar, chrome, settings)))
+    }
+
+    /**
+     * Fails when a change alters what's saved, even if older files still load: then the next release's
+     * users have files that none of these tests know.
+     */
+    @Test
+    fun `what's saved is still the same as in the newest files`() {
+        val version = SavedFiles.versions.last()
+        val before = SavedFiles.from(version)
+        val after = SavedFiles.from(version)
+
+        GroupStore(after).run { groups.value.first().let { rename(it.id, it.name) } }
+        DividerStore(after).run { save(layout.value) }
+        ButtonSlotsStore(after).run { save(slots.value!!) }
+        HiddenAppsStore(after).run { setHidden(settings, true) }
+        WidgetStore(after).run { save(widgets.value) }
+        WelcomeStore(after, newUser = false).run { save(step.value) }
+        LauncherPreferencesStore(after).run {
+            setAppListStyle(appListStyle.value)
+            setHideStatusBar(hideStatusBar.value)
+            setHighContrastText(highContrastText.value)
+            setLastFolderSwipe(lastFolderSwipe.value)
+        }
+
+        assertEquals(
+            "What Sonet saves has changed since $version. See \"Saved data\" in docs/DEVELOPING.md.",
+            before.values.comparable(), after.values.comparable(),
+        )
+    }
+
+    /** Without the order of a JSON object's fields, which doesn't matter. */
+    private fun Map<String, Map<String, Any>>.comparable() = mapValues { (_, file) ->
+        file.mapValues { (_, value) -> if (value is String && value.startsWith("[")) json(org.json.JSONArray(value)) else value }
+    }
+
+    private fun json(value: Any?): Any? = when (value) {
+        is org.json.JSONArray -> List(value.length()) { json(value[it]) }
+        is org.json.JSONObject -> value.keys().asSequence().associateWith { json(value[it]) }
+        is Number -> value.toFloat()
+        else -> value
+    }
+}

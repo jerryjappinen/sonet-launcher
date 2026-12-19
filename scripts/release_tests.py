@@ -1,0 +1,817 @@
+#!/usr/bin/env python3
+"""Tests what people do with Sonet on the emulator, before a release. Takes several minutes.
+
+  scripts/release_tests.py                  build, and run them all
+  scripts/release_tests.py widgets lock     only these
+  scripts/release_tests.py --no-build ...   with the last build
+  scripts/release_tests.py --list           what there is
+
+Uses the same emulator as scripts/device.py, and expects the apps an emulator with Google Play comes
+with, in English. Sonet's data there is cleared. Nothing else on it is changed.
+
+A test that fails is tried once more. If it passes then, it's listed as FLAKY: look at why. Screenshots
+to look through, and one from each failure, are in build/release-tests/index.html.
+
+A test is a function with @test below. It starts on the home screen, as it is after the welcome, and
+calls check(what, whether it's so).
+"""
+import html
+import json
+import re
+import shutil
+import subprocess
+import sys
+import time
+import traceback
+import xml.etree.ElementTree as ET
+from collections import namedtuple
+
+import device
+from device import APP, ROOT, adb, back, sh, text
+
+OUT = ROOT / "build/release-tests"
+EMPTY_X = 850  # To the right of the app names, where there's only wallpaper.
+LANGUAGE = "en-US"
+WIDGET = "Calendar schedule"
+
+tests = {}
+pictures = []
+start = {}  # Sonet's settings after the welcome: what each test starts from.
+
+
+class Failed(Exception):
+    pass
+
+
+class Skipped(Exception):
+    pass
+
+
+def test(function):
+    tests[function.__name__] = function
+    return function
+
+
+def check(what, so):
+    if not so:
+        raise Failed(what)
+
+
+# What's on the screen.
+
+Element = namedtuple("Element", "name left top right bottom checked clickable")
+
+
+def screen():
+    for _ in range(5):
+        dump = adb("exec-out", "uiautomator dump /dev/tty").decode(errors="replace")
+        # It fails now and then, while something moves.
+        if "</hierarchy>" in dump:
+            break
+        time.sleep(0.5)
+    else:
+        raise Failed("couldn't read the screen")
+    found = []
+
+    def add(node):
+        name = node.get("content-desc") or node.get("text") or ""
+        # A row is named by what's in it.
+        inner = name or next((n.get("content-desc") or n.get("text") for n in node.iter("node") if n.get("content-desc") or n.get("text")), "")
+        taps = node.get("clickable") == "true"
+        if node.get("package") == APP and (name or taps):
+            bounds = [int(x) for x in re.findall(r"\d+", node.get("bounds"))]
+            found.append(Element(inner, *bounds, node.get("checked") == "true" if node.get("checkable") == "true" else None, taps))
+        for child in node:
+            add(child)
+
+    for node in ET.fromstring(dump[dump.index("<?xml"):dump.index("</hierarchy>") + 12]):
+        add(node)
+    return found
+
+
+def names():
+    return [e.name for e in screen()]
+
+
+def has(*wanted):
+    now = names()
+    return all(name in now for name in wanted)
+
+
+def wait_for(what, so, seconds=8):
+    """Until [so] gives something true, which it returns."""
+    end = time.time() + seconds
+    while True:
+        result = so()
+        if result:
+            return result
+        if time.time() > end:
+            raise Failed(what)
+        time.sleep(0.2)
+
+
+def element(name):
+    return wait_for(f"{name!r} is on the screen", lambda: next((e for e in screen() if e.name == name), None))
+
+
+def middle(name):
+    e = element(name)
+    return (e.left + e.right) // 2, (e.top + e.bottom) // 2
+
+
+def folder_at(name):
+    """A folder's name starts further left than the apps, which have icons: there's a Google app too."""
+    e = wait_for(f"the folder {name!r} is on the screen", lambda: next((e for e in screen() if e.name == name and not e.clickable and e.left < 200), None))
+    return (e.left + e.right) // 2, (e.top + e.bottom) // 2
+
+
+# What people do.
+
+
+def tap(name):
+    tap_at(*middle(name))
+
+
+def tap_at(x, y):
+    sh(f"input tap {x} {y}")
+    time.sleep(0.7)
+
+
+def swipe(x1, y1, x2, y2, seconds=0.25):
+    sh(f"input swipe {x1} {y1} {x2} {y2} {int(seconds * 1000)}")
+    time.sleep(0.8)
+
+
+def swipe_up(x, y):
+    swipe(x, y, x, y - 420)
+
+
+def drag(x1, y1, x2, y2, hold=0.9):
+    """After a long press, and with a moment over the target, as a person would."""
+    sh(
+        f"input motionevent DOWN {x1} {y1}; sleep {hold}; input motionevent MOVE {x1} {y1 + 40}; "
+        f"input motionevent MOVE {(x1 + x2) // 2} {(y1 + y2) // 2}; input motionevent MOVE {x2} {y2}; "
+        f"input motionevent MOVE {x2} {y2}; sleep 0.6; input motionevent UP {x2} {y2}"
+    )
+    time.sleep(1.2)
+
+
+def press_empty(seconds=0.9):
+    sh(f"input swipe {EMPTY_X} 250 {EMPTY_X} 250 {int(seconds * 1000)}")
+    time.sleep(0.8)
+
+
+def home():
+    """Closes everything over the home screen, as pressing Home does."""
+    sh(f"am start -a android.intent.action.MAIN -c android.intent.category.HOME -n {APP}/.MainActivity")
+    time.sleep(0.8)
+
+
+def at_home():
+    now = names()
+    return "Contacts" in now and text("more_settings") not in now and text("folder_swipe") not in now
+
+
+def preferences():
+    for _ in range(3):
+        sh(f"am start -n {APP}/.PreferencesActivity")
+        time.sleep(1.2)
+        if has(text("more_settings")):
+            return
+    raise Failed("the launcher preferences open")
+
+
+def more_settings():
+    preferences()
+    tap(text("more_settings"))
+
+
+def long_press_widget(y):
+    sh(f"input swipe 540 {y} 540 {y} 1000")
+    time.sleep(0.8)
+
+
+def resize_widget():
+    """Drags the lower edge of the widget at the top further down. Whether it worked."""
+    # The edge is a little above the first app. Where exactly depends on the theme's spacing.
+    first = next(e for e in screen() if e.name in ("Contacts", "Calendar") and e.left < 400 and e.clickable).top
+    for edge in range(first - 40, first - 140, -12):
+        long_press_widget(first - 250)
+        sh(f"input motionevent DOWN 540 {edge}; input motionevent MOVE 540 {edge + 40}; input motionevent MOVE 540 {edge + 200}; "
+           f"input motionevent MOVE 540 {edge + 200}; sleep .2; input motionevent UP 540 {edge + 200}")
+        time.sleep(0.8)
+        if "&quot;height&quot;" in saved("widgets"):
+            return True
+        home()
+    return False
+
+
+def restart():
+    sh(f"am force-stop {APP}")
+    sh(f"am start -W -n {APP}/.MainActivity")
+    time.sleep(1)
+
+
+def in_front():
+    """The app that's open."""
+    found = re.search(r"topResumedActivity=.*? ([\w.]+)/", sh("dumpsys activity activities"))
+    return found[1] if found else ""
+
+
+def shade_open():
+    return "NotificationShade" in sh("dumpsys window | grep mCurrentFocus")
+
+
+# What's saved.
+
+
+def saved(file, key=None):
+    """All of a settings file, or the value of [key] in it."""
+    body = device.settings().get(f"shared_prefs/{file}.xml", b"<map/>").decode()
+    if key is None:
+        return body
+    for item in ET.fromstring(body):
+        if item.get("name") == key:
+            return item.get("value") or item.text
+    return None
+
+
+def start_with(**files):
+    """Opens Sonet with the settings from the start, but with these files in place of its own."""
+    sh(f"am force-stop {APP}")
+    device.write_settings({**start, **{f"shared_prefs/{name}.xml": body.encode() for name, body in files.items()}})
+    # What's not there at the start.
+    for name in device.settings():
+        if name not in start and name.removeprefix("shared_prefs/").removesuffix(".xml") not in files:
+            sh(f"run-as {APP} rm {name}")
+    restart()
+
+
+def with_folder(members):
+    """The folders file from the start, with only these apps in its folder."""
+    before = saved("app_groups")
+    groups = json.loads(saved("app_groups", "groups"))
+    groups[0]["members"] = members
+    return re.sub(r'(<string name="groups">).*?(</string>)', lambda m: m[1] + html.escape(json.dumps(groups)) + m[2], before, flags=re.S)
+
+
+def picture(name):
+    """A screenshot to look at afterwards."""
+    path = OUT / f"{name}.png"
+    path.write_bytes(adb("exec-out", "screencap", "-p"))
+    pictures.append(path.name)
+
+
+# The tests.
+
+
+@test
+def welcome():
+    """The welcome, and the home screen a new user gets"""
+    device.reset(LANGUAGE)
+    wait_for("the hint shows", lambda: has(text("welcome_hint"), text("welcome_dismiss")), 12)
+    picture("welcome")
+    tap(text("welcome_dismiss"))
+    wait_for("the greeting goes", lambda: not has(text("welcome_greeting")) and not has(text("welcome_hint")), 12)
+    wait_for("it's over for good", lambda: saved("welcome", "step") == "Done")
+    now = names()
+    check("the first apps are Contacts, Messages and Phone", now[:1] == ["Contacts"] and now.index("Contacts") < now.index("Messages") < now.index("Phone") < now.index("Calendar"))
+    check("Google's apps are in a folder", "Google" in now and "Gmail" not in now)
+    check("the camera is a round button", "Camera" in now)
+    picture("home")
+    restart()
+    check("it isn't shown again", at_home() and not has(text("welcome_hint")))
+
+
+@test
+def opening():
+    """Opening apps from the list, a folder and a round button, and coming back"""
+    for name, folder in (("Calendar", None), ("Maps", "Google"), ("Camera", None)):
+        if folder:
+            tap_at(*folder_at(folder))
+        tap(name)
+        wait_for(f"{name} opens", lambda: in_front() not in ("", APP))
+        sh(f"am start -n {APP}/.MainActivity")
+        wait_for("Sonet is back", lambda: in_front() == APP)
+        home()
+
+
+@test
+def folders():
+    """Opening and closing a folder by tap, Back and swipe"""
+    at = folder_at("Google")
+
+    def is_open():
+        return has("Gmail", "Maps")
+
+    tap_at(*at)
+    check("a tap opens it", is_open())
+    picture("folder")
+    back()
+    check("Back closes it", not is_open())
+    tap_at(*at)
+    tap_at(950, 300)
+    check("a tap beside it closes it", not is_open())
+    tap_at(*at)
+    sh("input motionevent DOWN 540 1100; input motionevent MOVE 540 1130; input motionevent MOVE 540 1270; input motionevent MOVE 540 1270; sleep .3; "
+       "input motionevent MOVE 540 1120; input motionevent MOVE 540 1120; input motionevent UP 540 1120")
+    time.sleep(1)
+    check("a swipe down that goes back up leaves it open", is_open())
+    swipe(540, 1300, 540, 1700)
+    check("a swipe down closes it", not is_open())
+
+
+@test
+def renaming():
+    """Renaming a folder"""
+    tap_at(*folder_at("Google"))
+    # Its name in the open folder, not the Google app's.
+    title = min((e for e in screen() if e.name == "Google"), key=lambda e: e.top)
+    tap_at((title.left + title.right) // 2, (title.top + title.bottom) // 2)
+    sh("input keyevent MOVE_END; input keyevent " + "DEL " * 8)
+    sh("input text Things; input keyevent ENTER")
+    time.sleep(0.8)
+    home()
+    check("the folder has its new name", has("Things"))
+    restart()
+    check("the new name is kept after a restart", has("Things") and not has("Google"))
+
+
+@test
+def folder_swipes():
+    """Swiping up from a folder's name, and from anywhere for the last folder"""
+    drag(*middle("Clock"), *middle("Files"))
+    home()
+    first, last = folder_at("Google"), folder_at(text("new_folder"))
+
+    def opened():
+        now = names()
+        return "Google" if "Gmail" in now else "last" if "Files" in now and "Contacts" not in now else None
+
+    swipe_up(*first)
+    check("from a folder's name, it opens", opened() == "Google")
+    home()
+    swipe_up(EMPTY_X - 50, first[1])
+    check("beside the name, nothing opens", opened() is None)
+    swipe(first[0], first[1], first[0] + 400, first[1] - 60)
+    check("sideways, nothing opens", opened() is None)
+    x, y = first
+    sh(f"input motionevent DOWN {x} {y}; input motionevent MOVE {x} {y - 40}; input motionevent MOVE {x} {y - 330}; input motionevent MOVE {x} {y - 330}; sleep .3; "
+       f"input motionevent MOVE {x} {y - 60}; input motionevent MOVE {x} {y - 60}; sleep .2; input motionevent UP {x} {y - 60}")
+    time.sleep(1)
+    check("a swipe that goes back down doesn't open it", opened() is None)
+
+    more_settings()
+    tap(text("last_folder_swipe"))
+    home()
+    swipe_up(*first)
+    check("with Last folder swipe on, a folder's own name still goes first", opened() == "Google")
+    home()
+    swipe_up(EMPTY_X, 1200)
+    check("from elsewhere, the last folder opens", opened() == "last")
+    home()
+
+    more_settings()
+    tap(text("folder_swipe"))
+    time.sleep(0.5)
+    check("without Folder swipe, Last folder swipe is hidden", not has(text("last_folder_swipe")))
+    check("without Folder swipe, Last folder swipe is remembered", saved("launcher_preferences", "last_folder_swipe") == "true")
+    restart()
+    swipe_up(*first)
+    check("without Folder swipe, a folder doesn't open from its name", opened() is None)
+    swipe_up(EMPTY_X, 1200)
+    check("without Folder swipe, the last folder doesn't open from elsewhere", opened() is None)
+    tap_at(*first)
+    swipe(540, 1300, 540, 1700)
+    check("without Folder swipe, a swipe down doesn't close a folder", opened() == "Google")
+
+
+@test
+def long_lists():
+    """A home screen and a folder too long for the screen"""
+    everything = re.findall(r"<string>(.*?)</string>", saved("known_apps"))
+    none_hidden = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="defaults_seeded" value="true" /></map>'
+    start_with(app_groups=with_folder([a for a in everything if "youtube" in a]), hidden_apps=none_hidden)
+
+    def is_open():
+        return has("YT Music")
+
+    at = folder_at("Google")
+    swipe_up(*at)
+    check("at the end of the list, a folder opens from its name", is_open())
+    swipe(540, 1300, 540, 1700)
+    check("at the end of the list, the folder closes again", not is_open())
+    check("the list stays where it was as a folder closes", folder_at("Google") == at)
+    check("the list is too long for the screen", not has("Contacts"))
+    swipe(EMPTY_X, 900, EMPTY_X, 1500)
+    check("the list scrolls", has("Contacts"))
+
+    start_with(app_groups=with_folder(everything), hidden_apps=none_hidden)
+    tap_at(*folder_at("Google"))
+    before = names()
+    picture("long-folder")
+    swipe(540, 1700, 540, 900, 0.4)
+    check("a long folder scrolls", names() != before)
+    swipe(540, 900, 540, 1900)
+    check("scrolling back up doesn't close it", len(names()) > 8)
+    swipe(540, 900, 540, 1400)
+    check("a swipe down from the top of a long folder closes it", len(names()) < 8)
+
+
+@test
+def dragging():
+    """Dragging apps into and out of folders and sections, and to a round button"""
+    drag(*middle("Photos"), *folder_at("Google"))
+    home()
+    check("an app goes into a folder", not has("Photos"))
+    tap_at(*folder_at("Google"))
+    check("the app is in the folder it was dropped on", has("Photos"))
+    drag(*middle("Photos"), 300, 350)
+    home()
+    check("an app comes out of a folder", has("Photos"))
+
+    drag(*middle("Clock"), *middle("Files"))
+    home()
+    check("an app dropped on another makes a folder", has(text("new_folder")) and not has("Clock") and not has("Files"))
+    x, y = middle("Camera")
+    # The round buttons go up from the camera's, with an empty place above it during a drag.
+    drag(*middle("Chrome"), x, y - 200)
+    home()
+    check("an app becomes a round button", "chrome" in saved("button_slots"))
+    # Further up than the first app: a new section there.
+    top = element("Contacts").top
+    drag(*middle("Calendar"), 300, top - 60)
+    home()
+    now = names()
+    check("an app goes to a new section at the top", now.index("Calendar") < now.index("Contacts"))
+
+    layout = saved("app_groups"), saved("dividers")
+    picture("dragged")
+    restart()
+    check("all of it is kept after a restart", (saved("app_groups"), saved("dividers")) == layout and names() == now)
+
+
+@test
+def hiding():
+    """Hiding an app by dragging it to the trash, and bringing it back"""
+    def to_trash(name):
+        drag(*middle(name), 940, 185)
+
+    to_trash("Clock")
+    check("dropped on the trash, an app asks what to do", has(text("hide_app"), text("app_info")))
+    picture("trash")
+    tap(text("hide_app"))
+    home()
+    check("it's hidden", not has("Clock"))
+    restart()
+    check("it's still hidden after a restart", not has("Clock"))
+    more_settings()
+    tap(text("hidden_apps"))
+    wait_for("it's with the hidden apps", lambda: has("Clock"))
+    to_trash("Clock")
+    tap(text("unhide_app"))
+    home()
+    check("an unhidden app is back", has("Clock"))
+
+
+@test
+def widgets():
+    """Adding, resizing, moving and removing a widget"""
+    def top(name):
+        return element(name).top
+
+    press_empty()
+    check("a long press opens the widgets", has(WIDGET))
+    picture("widgets")
+    tap(WIDGET)
+    time.sleep(2)
+    if in_front() != APP:
+        back()
+        raise Skipped("Android asks whether Sonet may add widgets. Add one by hand once, with Always allow ticked")
+    home()
+    first = top("Contacts")
+    inside = first - 250
+
+    long_press_widget(inside)
+    wait_for("a long press on it shows its frame", lambda: has(text("remove_widget")))
+    picture("widget-frame")
+    home()
+    resize_widget()
+    home()
+    check("its lower edge resizes it", '&quot;height&quot;' in saved("widgets") and top("Contacts") != first)
+
+    before = saved("widgets")
+    folder = folder_at("Google")[1]
+    drag(540, top("Contacts") - 250, 540, folder + 120, hold=1.2)
+    home()
+    check("it moves below the folders", "bottom" in saved("widgets") and saved("widgets") != before)
+    after = saved("widgets")
+    restart()
+    check("it's kept after a restart", saved("widgets") == after)
+    picture("widget-moved")
+
+    swipe(EMPTY_X, 1800, EMPTY_X, 600)
+    long_press_widget(folder_at("Google")[1] + 300)
+    tap(text("remove_widget"))
+    time.sleep(1)
+    check("it's removed", saved("widgets", "widgets") == "[]")
+
+
+@test
+def lock():
+    """Locking the home screen, what that prevents, and unlocking"""
+    def locked():
+        return saved("launcher_preferences", "locked") == "true"
+
+    preferences()
+    tap(text("lock"))
+    check("it explains itself first", has(text("lock_title"), text("lock_down")))
+    picture("lock")
+    tap(text("lock_down"))
+    wait_for("it locks", locked)
+    home()
+    restart()
+    check("it's still locked after a restart", locked())
+    press_empty()
+    check("a long press doesn't open the preferences", at_home())
+    before = names()
+    # Upwards, as down opens the notification shade.
+    drag(*middle("Clock"), *middle("Chrome"))
+    home()
+    check("apps can't be moved", names() == before)
+    tap_at(*folder_at("Google"))
+    check("folders still open", has("Gmail"))
+    home()
+    press_empty(5.6)
+    tap(text("unlock"))
+    wait_for("a press of 5 seconds unlocks it", lambda: not locked())
+    home()
+    press_empty()
+    check("then a long press opens the preferences again", not at_home())
+
+
+@test
+def preferences_kept():
+    """Every launcher preference: it changes, and is kept after a restart"""
+    def value(key):
+        return saved("launcher_preferences", key)
+
+    for label, style in (("colored_icons", "LeftWithColoredIcons"), ("app_list_style_left", "Left"), ("app_list_style_centered", "Centered"), ("app_list_style_left_with_icons", "LeftWithIcons")):
+        preferences()
+        tap(text(label))
+        wait_for(f"{text(label)} is saved", lambda: value("app_list_style") == style)
+        home()
+        picture(f"style-{style}")
+    preferences()
+    shape = value("icon_shape")
+    tap(text("icon_shape"))
+    wait_for("Icon shape changes", lambda: value("icon_shape") != shape)
+
+    def toggles():
+        return {e.name: e.checked for e in screen() if e.checked is not None and e.clickable}
+
+    labels = [text(t) for t in ("high_contrast_text", "strong_overlay", "status_bar", "last_folder_swipe", "swipe_down", "folder_swipe")]
+    more_settings()
+    before = toggles()
+    check("every toggle is in the menu", all(label in before for label in labels))
+    # Folder swipe last, as it hides another.
+    for label in labels:
+        tap(label)
+    time.sleep(0.5)
+    expected = {label: not before[label] for label in labels if label != text("last_folder_swipe")}
+
+    def as_expected():
+        now = toggles()
+        return all(now.get(label) == on for label, on in expected.items())
+
+    check("every toggle changes", as_expected())
+    home()
+    picture("toggles-changed")
+    all_saved = saved("launcher_preferences")
+    restart()
+    check("they're still saved after a restart", saved("launcher_preferences") == all_saved)
+    more_settings()
+    check("the toggles show what was saved after a restart", as_expected())
+
+
+@test
+def quick_settings():
+    """Swiping down for the notification shade, with Quick settings swipe on and off"""
+    try:
+        swipe(EMPTY_X, 900, EMPTY_X, 1500)
+        wait_for("a swipe down opens the shade", shade_open, 3)
+        sh("cmd statusbar collapse")
+        time.sleep(0.8)
+        more_settings()
+        tap(text("swipe_down"))
+        home()
+        swipe(EMPTY_X, 900, EMPTY_X, 1500)
+        time.sleep(0.5)
+        check("a swipe down doesn't open the shade when it's off", not shade_open())
+    finally:
+        sh("cmd statusbar collapse")
+
+
+@test
+def labels():
+    """Everything that can be tapped has a name for a screen reader"""
+    def named(where):
+        unnamed = [e[1:5] for e in screen() if e.clickable and not e.name]
+        check(f"everything has a name in {where}; not at {unnamed}", not unnamed)
+
+    named("the home screen")
+    tap_at(*folder_at("Google"))
+    named("a folder")
+    home()
+    press_empty()
+    named("the widgets")
+    preferences()
+    named("the preferences")
+    tap(text("more_settings"))
+    named("More settings")
+    tap(text("hidden_apps"))
+    time.sleep(0.5)
+    named("the hidden apps")
+    home()
+    preferences()
+    tap(text("about"))
+    named("About")
+
+
+@test
+def languages():
+    """More settings in every language, with all of its text"""
+    folders = sorted(p.parent.name for p in (ROOT / "app/src/main/res").glob("values-*/strings.xml"))
+    check("there are languages", folders)
+
+    def translated(name, folder):
+        """British English only has what differs."""
+        try:
+            return text(name, folder)
+        except LookupError:
+            return text(name)
+
+    preferences()
+    at = middle(text("more_settings"))
+    back()
+    for folder in folders:
+        tag = folder.removeprefix("values-").replace("-r", "-")
+        device.language({"in": "id"}.get(tag, tag))
+        sh(f"am start -n {APP}/.PreferencesActivity")
+        time.sleep(1)
+        tap_at(*at)
+        now = names()
+        missing = [t for t in ("high_contrast_text", "status_bar", "folder_swipe", "last_folder_swipe", "swipe_down", "change_font_size") if translated(t, folder) not in now]
+        if missing:
+            # The first try after a change of language may come too early.
+            sh(f"am start -n {APP}/.PreferencesActivity")
+            time.sleep(1.5)
+            tap_at(*middle(translated("more_settings", folder)))
+            now = names()
+            missing = [t for t in missing if translated(t, folder) not in now]
+        check(f"{folder} has its own text for {missing}", not missing)
+        picture(f"language-{tag}")
+        back()
+        back()
+
+
+@test
+def updating():
+    """Updating from the last release, with everything kept"""
+    tag = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    check("there's a release before this one", tag)
+    old = build_release(tag)
+    device.install(old)
+    try:
+        device.reset(LANGUAGE)
+        wait_for("the old version's welcome shows", lambda: has(text("welcome_dismiss")), 12)
+        tap(text("welcome_dismiss"))
+        time.sleep(4)
+        drag(*middle("Photos"), *folder_at("Google"))
+        drag(*middle("Clock"), *middle("Files"))
+        home()
+        # By what's saved, as its text may have been different.
+        sh(f"am force-stop {APP}")
+        changed = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="app_list_style">Left</string><boolean name="close_folder_swipe" value="false" /><boolean name="last_folder_swipe" value="true" /></map>'
+        device.write_settings({"shared_prefs/launcher_preferences.xml": changed.encode()})
+        restart()
+        before, layout = device.settings(), names()
+    finally:
+        device.install()
+    restart()
+    now = device.settings()
+    check(f"the settings from {tag} are kept; not {[f for f in before if now.get(f) != before[f]]}", all(now.get(f) == before[f] for f in before))
+    check(f"the home screen from {tag} is the same", names() == layout)
+    check("it's still without icons", element("Contacts").left < 200)
+    picture("updated")
+    # In effect too, not only still in the file.
+    more_settings()
+    check("Folder swipe is still off", element(text("folder_swipe")).checked is False)
+    tap(text("folder_swipe"))
+    time.sleep(0.5)
+    check("Last folder swipe is still on", next((e.checked for e in screen() if e.name == text("last_folder_swipe") and e.checked is not None), None))
+
+
+def build_release(tag):
+    """The debug build of [tag], as the released one is signed with another key. Made once."""
+    apk = OUT / "old" / f"{tag}.apk"
+    if not apk.exists():
+        print(f"     building {tag}", flush=True)
+        source = OUT / "old" / "source"
+        shutil.rmtree(source, ignore_errors=True)
+        source.mkdir(parents=True)
+        packed = subprocess.run(["git", "archive", tag], cwd=ROOT, capture_output=True, check=True).stdout
+        subprocess.run(["tar", "x", "-C", str(source)], input=packed, check=True)
+        device.build_app(source)
+        shutil.copy(source / "app/build/outputs/apk/debug/app-debug.apk", apk)
+        shutil.rmtree(source)
+    return apk
+
+
+# Running them.
+
+
+def attempt(function):
+    """None if it passed, or what went wrong."""
+    sh("logcat -b crash -c")
+    sh("cmd statusbar collapse")
+    if function is not welcome:
+        device.language(LANGUAGE)
+        start_with()
+    try:
+        function()
+        problem = None
+    except Failed as failed:
+        problem = f"not so: {failed}"
+    except Skipped:
+        raise
+    except Exception:
+        # A mistake in the test, or the emulator: the other tests can still run.
+        problem = traceback.format_exc()
+    if device.crashed():
+        problem = f"Sonet crashed{f' ({problem})' if problem else ''}"
+        (OUT / f"crash-{function.__name__}.txt").write_text(sh("logcat -d -b crash"))
+    if problem:
+        picture(f"failed-{function.__name__}")
+    return problem
+
+
+def finish_welcome():
+    """What each test starts from."""
+    sh("input keyevent WAKEUP; cmd statusbar collapse")
+    device.reset(LANGUAGE)
+    wait_for("the welcome shows", lambda: has(text("welcome_dismiss")), 12)
+    tap(text("welcome_dismiss"))
+    wait_for("the welcome ends", lambda: saved("welcome", "step") == "Done", 12)
+    time.sleep(3)
+    start.update(device.settings())
+
+
+def write_gallery():
+    shown = "".join(f'<figure><img src="{html.escape(p)}" loading="lazy"><figcaption>{html.escape(p[:-4])}</figcaption></figure>' for p in dict.fromkeys(pictures))
+    (OUT / "index.html").write_text(
+        "<!doctype html><meta charset=utf-8><title>Sonet release tests</title>"
+        "<style>body{font:14px system-ui;display:flex;flex-wrap:wrap;gap:16px}figure{margin:0;width:270px}img{width:100%}</style>" + shown
+    )
+
+
+def main():
+    args = sys.argv[1:]
+    build = "--no-build" not in args
+    wanted = [a for a in args if a != "--no-build"]
+    if wanted == ["--list"]:
+        for name, function in tests.items():
+            print(f"{name:18}{function.__doc__}")
+        return
+    if any(name not in tests for name in wanted):
+        sys.exit(__doc__.strip())
+    OUT.mkdir(parents=True, exist_ok=True)
+    for old in [*OUT.glob("*.png"), *OUT.glob("crash-*.txt")]:
+        old.unlink()
+    device.prepare(build)
+    results = {}
+    with device.restoring():
+        finish_welcome()
+        for name in wanted or tests:
+            began = time.time()
+            try:
+                problem = attempt(tests[name])
+                result = "ok"
+                if problem:
+                    print(f"     {name}: {problem}; trying again", flush=True)
+                    result = "FAILED" if attempt(tests[name]) else "FLAKY"
+            except Skipped as why:
+                problem, result = str(why), "SKIPPED"
+            results[name] = result
+            print(f"{result:8}{name:18}{time.time() - began:4.0f} s  {problem or ''}", flush=True)
+        # As a new user has it, rather than as the last test left it.
+        device.language("")
+        start_with()
+    write_gallery()
+    print(f"{sum(r == 'ok' for r in results.values())} of {len(results)} passed. To look through: {OUT / 'index.html'}")
+    if any(r in ("FAILED", "SKIPPED") for r in results.values()):
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

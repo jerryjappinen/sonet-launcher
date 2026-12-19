@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <set name="hidden">
+        <string>com.android.stk/.StkMain</string>
+        <string>com.google.android.apps.safetyhub/.LauncherActivity</string>
+        <string>com.android.settings/.Settings</string>
+        <string>com.google.android.apps.accessibility.voiceaccess/.activities.LaunchActivity</string>
+    </set>
+    <boolean name="defaults_seeded" value="true" />
+</map>

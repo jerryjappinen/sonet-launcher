@@ -7,6 +7,62 @@ Guides for working on Sonet. They're in `docs/`, but not on the website.
 - [RELEASE_SETUP.md](RELEASE_SETUP.md): the one-time setup for releases
 - [CLAUDE.md](../CLAUDE.md): checking changes, and using the emulator
 
+## Saved data
+
+Someone's home screen has to survive every update: folders, sections, widgets, round buttons, hidden apps
+and preferences. They update from any older version, often skipping several, and can't put a lost layout
+back. Android also restores a backup from an older version on a new phone.
+
+Sonet's data is in the `*Store` classes in `app/src/main/java/.../data`, in one file of `SharedPreferences`
+for each. What's saved is all of this:
+
+- the file's name, the keys in it, and the type of each value;
+- the fields in JSON, such as a widget's `height`;
+- the names of enum values, such as `LeftWithIcons`;
+- what identifies an app, a pinned shortcut or a place for a widget (`appKey`, `shortcutKey`, `WidgetSlot`);
+- what it means when something isn't there, such as a preference's default.
+
+### When a change alters it
+
+**Anything that changes the above needs a migration, in the same pull request.** A feature isn't
+finished without it.
+
+1. **See if it can be avoided.** Renaming a property, class or setting in the code needn't rename what's saved:
+   keep the old key, with a comment, as `KEY_FOLDER_SWIPE` does. Adding something is fine if older data still
+   means the same without it.
+2. **Read the old format as well as the new.** Do it in the store, as it's read, so the rest of the app only knows
+   the new one. It has to work from every version since 0.10.0, whichever was skipped, and more than once:
+   the app may be closed before anything is saved again. `LauncherPreferencesStore.appListStyle` is an example.
+3. **Never lose what can't be read.** Something unknown falls back by itself, not with everything
+   around it. Don't delete the old data in the same release.
+4. **Keep the meaning.** If a default changes, or a setting comes to depend on another, decide what
+   happens to those who already use Sonet. If they'll notice anything, say so in the pull request and the
+   release notes.
+5. **Never use an old key again** for something else.
+6. **Test it.** Follow the steps below.
+
+### Testing it
+
+`SavedDataTest` loads what past releases saved, from `app/src/test/resources/saved`, on every pull request. One
+of its tests also fails when what's saved is no longer the same as in the newest files.
+
+When a change alters what's saved:
+
+1. Leave the existing files and what's expected of them alone. They have to pass as they are: that's the migration
+   working.
+2. If the last release isn't there yet and saves something different from the newest one that is, add it. This
+   arranges its home screen on the emulator and saves its files:
+
+   ```bash
+   scripts/saved_data.py v0.13.1
+   ```
+
+3. Once the change is released, add that release the same way. Until then, change the test for the newest
+   files to expect the new format, and only that.
+4. A new store or preference also goes in `SavedDataTest`, with what it should be for those who update.
+
+Before a release, `scripts/release_tests.py` also updates from the last one on the emulator.
+
 ## The website
 
 [jerryjappinen.github.io/sonet-launcher](https://jerryjappinen.github.io/sonet-launcher/) is made by

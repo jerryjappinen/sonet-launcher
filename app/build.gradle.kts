@@ -69,6 +69,10 @@ android {
         // the ones that have a values folder: see docs/TRANSLATING.md.
         generateLocaleConfig = true
     }
+    testOptions {
+        // So that tests can give the stores saved files to read: see SavedFiles.kt.
+        unitTests.isReturnDefaultValues = true
+    }
     lint {
         // Text that's missing in a language fails the build, as it does when it's left over.
         error += listOf("MissingTranslation", "ExtraTranslation", "MissingQuantity", "ImpliedQuantity", "StringFormatMatches", "StringFormatCount")
@@ -94,4 +98,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     testImplementation(libs.junit)
+    // Only for tests: on a phone, it's part of Android.
+    testImplementation(libs.json)
 }
