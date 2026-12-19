@@ -15,8 +15,8 @@ You can get it from Google Play:
 
 <p class="screenshot-tiles">
     <img src="docs/sonet-launcher.webp" alt="Sonet Launcher in use: opening a folder, dragging an app to a round button, and changing the wallpaper and icons" width="254" align="left" class="screenshot-tile">
-    <img src="docs/device-mockups/pixel-green-front.png" alt="Sonet Launcher on a Pixel: a list of apps and folders over a dark green wallpaper" width="280" class="screenshot-tile" style="border-radius: 1.5rem;"><br>
-    <img src="docs/device-mockups/pixel-blue-front.png" alt="Sonet Launcher on a Pixel: a list of apps and folders over a blue wallpaper" width="280" class="screenshot-tile" style="border-radius: 1.5rem;"><br clear="all">
+    <img src="docs/device-mockups/pixel-green-front.png" alt="Sonet Launcher on a Pixel: a list of apps and folders over a dark green wallpaper" width="280" class="screenshot-tile"><br>
+    <img src="docs/device-mockups/pixel-blue-front.png" alt="Sonet Launcher on a Pixel: a list of apps and folders over a blue wallpaper" width="280" class="screenshot-tile"><br clear="all">
 </p>
 
 <!-- Google Play, once its listing is public: start the paragraph below with this instead.
@@ -59,4 +59,4 @@ Sonet Launcher is developed by <a href="https://jerryjappinen.com" target="_blan
 
 You may install and use the unmodified app freely, including at work and on work phones.
 
-Source code is available under the [PolyForm Strict License 1.0.0](LICENSE): You may use the code for noncommercial purposes. You may not change the code or redistribute it.
+This software is available under the [PolyForm Strict License 1.0.0](LICENSE): You may use it for noncommercial purposes. You may not change or redistribute it.
