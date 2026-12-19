@@ -21,7 +21,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -73,9 +72,9 @@ fun FolderTitle(
     ) {
         Box(
             modifier
-                .clip(CircleShape)
+                // Not clipped, as the shadow reaches outside.
                 .then(
-                    if (input != null) Modifier.background(style.text.copy(alpha = HighlightAlpha))
+                    if (input != null) Modifier.background(style.text.copy(alpha = HighlightAlpha), CircleShape)
                     else if (onClick != null) Modifier.clickable(
                         interactionSource = null,
                         indication = null,
@@ -90,8 +89,9 @@ fun FolderTitle(
                 .padding(start = TitlePadding, end = if (input != null) TitlePadding - CursorRoom else TitlePadding),
             contentAlignment = Alignment.CenterStart,
         ) {
+            // The shadow stays the same on the name's way here: see [FlyingTitle].
             if (input != null) FolderNameField(input, textStyle, onDone)
-            else Text(title, Modifier.listContent().landingPlace(place), style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else Text(title, Modifier.listContent().landingPlace(place).titleGlow(style.titleGlow), style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

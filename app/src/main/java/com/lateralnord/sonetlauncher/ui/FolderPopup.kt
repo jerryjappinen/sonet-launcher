@@ -3,6 +3,7 @@ package com.lateralnord.sonetlauncher.ui
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -75,6 +76,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.AppEntry
 import com.lateralnord.sonetlauncher.data.AppGroup
@@ -243,7 +245,9 @@ internal fun FolderPopupHost(
     val currentPull by rememberUpdatedState(pull)
     val flight = remember(landing) { landing?.let { TitleFlight(it) { currentPull?.progress ?: 0f } } }
     LaunchedEffect(flight, folderId, openFolder != null) {
-        if (renaming || draggedOut) flight?.stop() else flight?.fly(folderId, open = openFolder != null)
+        if (renaming || draggedOut) flight?.stop()
+        // With a swipe, it's held from the start instead, right below.
+        else if (openFolder == null || currentPull?.opening != true) flight?.fly(folderId, open = openFolder != null)
     }
     // A swipe down moves it too, and it flies on from there if that closes the folder.
     LaunchedEffect(flight, folderId, openFolder != null) {
@@ -272,7 +276,8 @@ internal fun FolderPopupHost(
             transformOrigin = origin
         },
         // In only once the home screen has (almost) gone; away at once on closing.
-        enter = fadeIn(tween(FolderFadeInMillis, delayMillis = FolderFadeInDelayMillis)) +
+        // With a swipe, as far as that has gone: see [FolderPull].
+        enter = if (pull?.opening == true) EnterTransition.None else fadeIn(tween(FolderFadeInMillis, delayMillis = FolderFadeInDelayMillis)) +
             scaleIn(Motion.Large, initialScale = FolderStartScale, transformOrigin = origin),
         exit = fadeOut(tween(FolderCloseFadeOutMillis)) +
             scaleOut(Motion.Exit, targetScale = FolderEndScale, transformOrigin = origin),
@@ -592,7 +597,8 @@ fun FolderPopup(
             contentPadding = PaddingValues(top = statusBar + 24.dp, bottom = navigationBar + 24.dp),
         ) {
             item(key = HEADER_KEY) {
-                Box(Modifier.onGloballyPositioned { rowBounds[HEADER_KEY] = it.boundsInRoot() }) { header() }
+                // Over the apps, for the shadow behind the name.
+                Box(Modifier.zIndex(1f).onGloballyPositioned { rowBounds[HEADER_KEY] = it.boundsInRoot() }) { header() }
                 DisposableEffect(Unit) { onDispose { rowBounds.remove(HEADER_KEY) } }
             }
             item(key = START_GAP_KEY) { startGap() }

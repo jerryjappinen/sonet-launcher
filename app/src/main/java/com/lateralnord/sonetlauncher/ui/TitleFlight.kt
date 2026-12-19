@@ -53,6 +53,8 @@ class TitleFlight(private val landing: Landing, private val pulled: () -> Float)
 
     /** Lets a swipe move the name of the open folder [id], until it's [letGo] of or flies on to its row. */
     suspend fun hold(id: String) {
+        // The folder may have only just started to open.
+        withTimeoutOrNull(TitleTimeout) { while (folder != id && landing.boundsOf(LandingPlace.FolderTitle(id)) == null) withFrameNanos { } }
         held = start(id, fromRow = false)
     }
 
@@ -98,6 +100,9 @@ class TitleFlight(private val landing: Landing, private val pulled: () -> Float)
         return lerp(from, titleBounds() ?: title ?: from, t)
     }
 
+    /** How much of its shadow shows now: none in its row, which has none. */
+    internal fun glow(): Float = (place / GlowFullAt).coerceIn(0f, 1f)
+
     /** How much larger than at the top of the folder the name is now, if it's [rowSize] times as large in its row. */
     internal fun scale(rowSize: Float): Float {
         folder?.let {
@@ -137,11 +142,15 @@ fun FlyingTitle(flight: TitleFlight, name: String, style: RowStyle) {
     ) {
         Text(
             text = name,
+            modifier = Modifier.titleGlow(style.titleGlow) { flight.glow() },
             style = folderTitleStyle(style),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
+
+/** How far from its row a folder's name has its full shadow. */
+private const val GlowFullAt = 0.3f
 
 private val TitleTimeout = 250.milliseconds

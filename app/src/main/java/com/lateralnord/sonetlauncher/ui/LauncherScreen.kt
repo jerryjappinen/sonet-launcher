@@ -413,20 +413,26 @@ fun LauncherScreen(
             onTrigger = { expandNotificationShade(context) },
         )
     }
-    // Read when the swipe fires, so the remembered hook doesn't need remaking.
+    // How far an open folder is from closed, while a swipe closes or opens it.
+    val folderPull = remember(scope, density) { FolderPull(scope, with(density) { FolderPullDistance.toPx() }) }
+    // Read when the swipe starts, so the remembered hook doesn't need remaking.
     val currentLastFolder by rememberUpdatedState(sections.groups.lastOrNull()?.group?.id)
-    val openLastFolderOnSwipe = remember(listState) {
-        SwipePastEnd(
+    val openLastFolderOnSwipe = remember(listState, folderPull) {
+        SwipeToOpenFolder(
             listState = listState,
-            thresholdPx = with(density) { 48.dp.toPx() },
-            onThresholdReached = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
-            onTrigger = {
-                currentLastFolder?.let { id ->
+            pull = folderPull,
+            density = density,
+            onOpen = {
+                val id = currentLastFolder?.takeIf { openFolder == null }
+                if (id != null) {
                     folderAnchorY = drag.boundsOf(DropTarget.Group(id))?.center?.y
                     openFolder = id
                 }
+                id != null
             },
-            upward = true,
+            isOpen = { openFolder != null },
+            onFarEnough = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
+            onCancel = { openFolder = null },
         )
     }
 
@@ -676,8 +682,7 @@ fun LauncherScreen(
     // An open folder already starts to make way for the home screen during a swipe.
     val folderBack = rememberBackGesture(enabled = openFolder != null) { resetToTop() }
     // A swipe down goes all the way. It stays where it was let go of as the folder closes.
-    val folderPull = remember(scope, density) { FolderPull(scope, with(density) { FolderPullDistance.toPx() }) }
-    LaunchedEffect(folderPull, openFolder != null) { if (openFolder != null) folderPull.follow(0f) }
+    LaunchedEffect(folderPull, openFolder != null) { if (openFolder != null) folderPull.onOpened() else folderPull.onClosed() }
     LaunchedEffect(preferencesRequested) {
         if (!preferencesRequested) return@LaunchedEffect
         resetToTop()
@@ -869,13 +874,19 @@ fun LauncherScreen(
     val homeFadeWhenOpen by animateFloatAsState(
         targetValue = if (folderShown) 1f else 0f,
         // Away at once when a folder opens; back only once the folder has (almost) gone.
-        animationSpec = if (folderShown) tween(FolderFadeOutMillis)
+        // With a swipe, as far as that has gone instead: see [FolderPull].
+        animationSpec = if (folderShown && folderPull.opening) snap()
+        else if (folderShown) tween(FolderFadeOutMillis)
         else tween(FolderCloseFadeInMillis, delayMillis = FolderCloseFadeInDelayMillis),
         label = "homeFade",
     )
     val homeFade = if (homeFadeWhenOpen == 0f) 0f else homeFadeWhenOpen * (1f - FolderBackShare * folderBack.progress) * (1f - folderPull.homeBack)
     // How far the home screen has shrunk away behind the folder.
-    val homeShrinkWhenOpen = animateFloatAsState(if (folderShown) 1f else 0f, if (folderShown) Motion.Large else Motion.LargeBack, label = "homeShrink")
+    val homeShrinkWhenOpen = animateFloatAsState(
+        targetValue = if (folderShown) 1f else 0f,
+        animationSpec = if (folderShown && folderPull.opening) snap() else if (folderShown) Motion.Large else Motion.LargeBack,
+        label = "homeShrink",
+    )
     val homeShrink = { homeShrinkWhenOpen.value * (1f - FolderBackShare * folderBack.progress) * (1f - folderPull.progress) }
     // An app or widget is being dragged, not just held.
     val dragging = (drag.dragging != null && drag.moved) || draggingInFolder || widgetDragMoved
