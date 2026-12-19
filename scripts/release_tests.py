@@ -675,6 +675,72 @@ def languages():
         back()
 
 
+def lit(left, top, right, bottom):
+    """Whether something bright shows in that part of the screen, for what isn't read from it."""
+    data = adb("exec-out", "screencap")
+    width = int.from_bytes(data[:4], "little")
+    # After a header of four numbers, four bytes for each pixel.
+    return any(min(data[(at := 16 + 4 * (y * width + x)):at + 3]) > 200 for y in range(top, bottom, 3) for x in range(left, right, 3))
+
+
+@test
+def right_to_left():
+    """Dragging, a folder's name and resizing a widget in a language written from right to left"""
+    device.language("ar")
+    restart()
+    translation = "values-ar" if (ROOT / "app/src/main/res/values-ar/strings.xml").exists() else "values"
+    check("apps are on the right", element("Chrome").right > 900)
+    picture("right-to-left")
+
+    def hold(x1, y1, x2, y2, press):
+        sh(
+            f"input motionevent DOWN {x1} {y1}; sleep {press}; input motionevent MOVE {(x1 + x2) // 2} {(y1 + y2) // 2}; "
+            f"input motionevent MOVE {x2} {y2}; input motionevent MOVE {x2} {y2}; sleep 0.5"
+        )
+
+    folder = next(e for e in screen() if e.name == "Google" and not e.clickable)
+    folder_x, folder_y = (folder.left + folder.right) // 2, (folder.top + folder.bottom) // 2
+    chrome = middle("Chrome")
+    check("there's only wallpaper where the app is dragged", not lit(440, 260, 640, 420))
+    hold(*chrome, 540, 450, 0.9)
+    shown = lit(440, 260, 640, 420)
+    picture("right-to-left-dragging")
+    sh(f"input motionevent MOVE {folder_x} {folder_y}; input motionevent MOVE {folder_x} {folder_y}; sleep 0.6; input motionevent UP {folder_x} {folder_y}")
+    time.sleep(1.2)
+    check("the dragged app is under the finger", shown)
+    check("it goes to the folder it's dropped on", not has("Chrome"))
+
+    tap_at(folder_x, folder_y)
+    # Above the app with the same name.
+    title = min((e for e in screen() if e.name == "Google"), key=lambda e: e.top)
+    hold(300, 1200, 300, 1260, 0)
+    # It has come down with the finger, but the first app hasn't reached it.
+    shown = lit(title.left, title.top, title.right, title.bottom + 40)
+    picture("right-to-left-folder")
+    sh("input motionevent UP 300 1260")
+    check("a folder's name is there while it's swiped", shown)
+    home()
+
+    press_empty()
+    tap(WIDGET)
+    time.sleep(2)
+    if in_front() != APP:
+        back()
+        raise Skipped("Android asks whether Sonet may add widgets. Add one by hand once, with Always allow ticked")
+    home()
+    widget = element(WIDGET)
+    y = (widget.top + widget.bottom) // 2
+    long_press_widget(widget.top + 60)
+    wait_for("a long press on the widget shows its frame", lambda: has(text("remove_widget", translation)))
+    # The handle is just outside its left edge.
+    edge = widget.left - 20
+    sh(f"input motionevent DOWN {edge} {y}; input motionevent MOVE {edge + 120} {y}; input motionevent MOVE {edge + 250} {y}; sleep 0.3; input motionevent UP {edge + 250} {y}")
+    time.sleep(1)
+    picture("right-to-left-widget")
+    home()
+    check("dragging its left edge inwards makes it narrower", '&quot;width&quot;' in saved("widgets") and element(WIDGET).left > widget.left + 150)
+
+
 @test
 def updating():
     """Updating from the last release, with everything kept"""

@@ -63,6 +63,27 @@ When a change alters what's saved:
 
 Before a release, `scripts/release_tests.py` also updates from the last one on the emulator.
 
+## Right to left
+
+The layout is mirrored in languages written from right to left, also before Sonet is translated to them.
+
+- Use *start* and *end*, not *left* and *right*. Compose mirrors those by itself.
+- Positions of touches and bounds are from the left edge in every language. What's placed by them needs
+  `Modifier.fromTopLeft()`, and a distance dragged sideways has to be turned around.
+- Icons that show a direction need `android:autoMirrored="true"`.
+
+To see it, switch Sonet alone to Arabic. The second command switches it back:
+
+```bash
+adb shell cmd locale set-app-locales com.lateralnord.sonetlauncher --locales ar
+```
+
+```bash
+adb shell cmd locale set-app-locales com.lateralnord.sonetlauncher --locales ""
+```
+
+`scripts/release_tests.py right_to_left` tries dragging, folders and widgets that way.
+
 ## The website
 
 [jerryjappinen.github.io/sonet-launcher](https://jerryjappinen.github.io/sonet-launcher/) is made by

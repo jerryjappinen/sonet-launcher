@@ -89,6 +89,8 @@ and screenshots for each language: update those there.
    the language to the table at the top.
 4. Have it reviewed, and go through all of Sonet in that language, including with a large font. For a
    language written from right to left, check the layout too.
+   *Left* in the names of the app list styles is *Right* there, and names such as *Chrome* in the
+   middle of a sentence shouldn't move its punctuation.
 
 It shows up in Android's language settings by itself.
 

@@ -27,6 +27,7 @@
     <!-- A new folder's name until the user types one. -->
     <string name="new_folder">New folder</string>
     <string name="rename">Rename</string>
+    <!-- Where lines of text start: "Right" in a language written from right to left. -->
     <string name="app_list_style_left_with_icons">Left with icons</string>
     <string name="app_list_style_left">Left</string>
     <string name="app_list_style_centered">Centered</string>

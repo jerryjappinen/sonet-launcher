@@ -124,6 +124,7 @@ fun FlyingTitle(flight: TitleFlight, name: String, style: RowStyle) {
     Box(
         Modifier
             .clearAndSetSemantics {}
+            .fromTopLeft()
             .layout { measurable, constraints ->
                 val text = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
                 layout(0, 0) {
