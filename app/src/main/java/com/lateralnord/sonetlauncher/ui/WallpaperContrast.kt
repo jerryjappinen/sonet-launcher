@@ -1,5 +1,10 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ShaderBrush
+import android.graphics.RuntimeShader
 import com.lateralnord.sonetlauncher.ui.theme.systemPaletteKey
 import android.app.Activity
 import android.app.WallpaperColors
@@ -270,6 +275,50 @@ fun Modifier.wallpaperGlow(color: Color, radius: Dp): Modifier = drawBehind {
     val r = radius.toPx()
     drawCircle(Brush.radialGradient(*stops, center = center, radius = r), radius = r, center = center)
 }
+
+/**
+ * A soft shadow around a line of text, in the shape of a pill with no edge, so an open folder's name
+ * can be read while it passes over the apps. Once it's in its place, it ends before the first app.
+ * Drawn outside the text's own bounds. [strength] is how much of it shows, from 0 to 1.
+ */
+internal fun Modifier.titleGlow(color: Color, strength: () -> Float = { 1f }): Modifier = if (color.alpha == 0f) this else drawWithCache {
+    val shader = RuntimeShader(TitleGlowShader)
+    val reach = maxOf(TitleGlowReach.toPx(), size.height / 2 + TitleGlowMargin.toPx())
+    // The middles of the pill's round ends, just inside the text's.
+    val inset = minOf(size.height / 2, size.width / 2)
+    shader.setFloatUniform("from", inset, size.height / 2)
+    shader.setFloatUniform("to", size.width - inset, size.height / 2)
+    shader.setFloatUniform("reach", reach)
+    shader.setFloatUniform("solid", TitleGlowSolid)
+    shader.setColorUniform("tint", color.toArgb())
+    val brush = ShaderBrush(shader)
+    val topLeft = Offset(inset - reach, size.height / 2 - reach)
+    val area = Size(size.width - 2 * inset + 2 * reach, 2 * reach)
+    onDrawBehind { drawRect(brush, topLeft, area, alpha = strength()) }
+}
+
+/** By how far each pixel is from the line through the middle of the text. */
+private const val TitleGlowShader = """
+    uniform float2 from;
+    uniform float2 to;
+    uniform float reach;
+    uniform float solid;
+    layout(color) uniform half4 tint;
+    half4 main(float2 at) {
+        float2 nearest = float2(clamp(at.x, from.x, max(from.x, to.x)), from.y);
+        float fade = smoothstep(solid, 1.0, distance(at, nearest) / reach);
+        float alpha = tint.a * (1.0 - fade);
+        return half4(tint.rgb * alpha, alpha);
+    }
+"""
+/** Up and down from the middle of the text: less than to the first app's icon. */
+private val TitleGlowReach = 32.dp
+/** Around large text, at least. */
+private val TitleGlowMargin = 8.dp
+/** How much of the way out it's as strong as in the middle. */
+private const val TitleGlowSolid = 0.35f
+/** Strong enough to hide most of what's behind the name. */
+internal const val TitleGlowAlpha = 0.92f
 
 private const val GlowSolid = 0.35f
 /** A little lighter than the overlay itself, so the glow stays subtle. */

@@ -151,6 +151,8 @@ data class RowStyle(
     val largerWithoutIcon: Boolean = true,
     /** Behind titles on the wallpaper, with "Shadow" on; otherwise none. */
     val textShadow: Shadow? = null,
+    /** Behind the name of an open folder: see [titleGlow]. */
+    val titleGlow: Color = Color.Transparent,
 )
 
 /**
@@ -158,7 +160,7 @@ data class RowStyle(
  * the "High contrast" preference.
  */
 fun WallpaperContrast.rowStyle(highContrast: Boolean = false, textShadow: Shadow? = null) =
-    RowStyle(if (highContrast) strongestText else text, accent, dot, MainListTitleSize, textShadow = textShadow)
+    RowStyle(if (highContrast) strongestText else text, accent, dot, MainListTitleSize, textShadow = textShadow, titleGlow = folderScrim.copy(alpha = TitleGlowAlpha))
 
 /**
  * For the folders in the main list. Without icons, only their size tells them from apps: they're
