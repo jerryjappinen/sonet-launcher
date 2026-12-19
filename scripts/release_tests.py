@@ -656,7 +656,7 @@ def languages():
     back()
     for folder in folders:
         tag = folder.removeprefix("values-").replace("-r", "-")
-        device.language({"in": "id"}.get(tag, tag))
+        device.language({"in": "id", "iw": "he"}.get(tag, tag))
         sh(f"am start -n {APP}/.PreferencesActivity")
         time.sleep(1)
         tap_at(*at)

@@ -23,6 +23,7 @@
 | Japanese | `app/src/main/res/values-ja/strings.xml` | Every text. Not reviewed yet by someone who speaks it. |
 | Simplified Chinese | `app/src/main/res/values-zh-rCN/strings.xml` | Every text. Android also uses it for Singapore, but not for Taiwan or Hong Kong, which use Traditional Chinese. Not reviewed yet by someone who speaks it. |
 | Indonesian | `app/src/main/res/values-in/strings.xml` | Every text. Android uses the language's old code, *in*, for the folder. Not reviewed yet by someone who speaks it. |
+| Hebrew | `app/src/main/res/values-iw/strings.xml` | Every text. Written from right to left. Android uses the language's old code, *iw*, for the folder. Not reviewed yet by someone who speaks it. |
 
 Sonet follows the phone's language. People can also choose another one for Sonet alone, in Android's
 settings under **Apps → Sonet Launcher → Language**.
@@ -488,3 +489,28 @@ between Chinese and Latin letters or numbers (*关于 Sonet*). Punctuation is fu
 | uninstall | uninstal |
 | wallpaper | wallpaper |
 | widget | widget |
+
+**Hebrew:** doesn't speak to the reader as a man or a woman: buttons and menu items are nouns (*נעילה*), and
+instructions are in the plural (*לוחצים*), as in Android. Sentences don't start with a name such as *Sonet*
+or *Chrome*, which can turn them left to right. What's said about an app by its name is about *הפריט*
+(the item), as it may be a shortcut too.
+
+| English | Hebrew |
+|---|---|
+| app | אפליקציה |
+| app info | פרטי האפליקציה |
+| folder | תיקייה |
+| home screen | מסך הבית |
+| home app | אפליקציה לדף הבית |
+| icon | סמל |
+| long press | לחיצה ארוכה |
+| lock, unlock | נעילה, ביטול הנעילה |
+| notification dot | סימן ההתראות |
+| round button | לחצן עגול |
+| screen reader | קורא מסך |
+| section | קטע |
+| shortcut | קיצור דרך |
+| status bar | שורת הסטטוס |
+| uninstall | הסרת ההתקנה |
+| wallpaper | טפט |
+| widget | ווידג'ט (ווידג'טים) |
