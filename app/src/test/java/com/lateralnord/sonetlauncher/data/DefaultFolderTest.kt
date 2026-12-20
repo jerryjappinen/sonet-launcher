@@ -126,6 +126,21 @@ class DefaultFolderTest {
     }
 
     @Test
+    fun longFoldersStartInEvenSections() {
+        fun sizes(apps: Int) = evenSections(List(apps) { it }).map { it.size }
+        assertEquals(listOf(2), sizes(2))
+        assertEquals(listOf(7), sizes(7))
+        assertEquals(listOf(4, 4), sizes(8))
+        assertEquals(listOf(5, 4, 4), sizes(13))
+        assertEquals(listOf(5, 5, 5, 4, 4), sizes(23))
+        for (n in 2..200) {
+            val apps = List(n) { it }
+            assertEquals(apps, evenSections(apps).flatten())
+            if (n >= 8) assertTrue("$n: ${sizes(n)}", sizes(n).all { it in 4..6 })
+        }
+    }
+
+    @Test
     fun everyKnownAppIsInOneList() {
         val lists = with(DefaultApps) {
             listOf(

@@ -96,10 +96,13 @@ class GroupStore(context: Context) {
     private val _groups = MutableStateFlow(read())
     val groups: StateFlow<List<AppGroup>> = _groups.asStateFlow()
 
-    /** Creates a group holding [members] (taken out of any other group) and returns its id. */
-    fun create(name: String, members: List<String>): String {
+    /**
+     * Creates a group holding [members] (taken out of any other group), split by [dividers], and
+     * returns its id.
+     */
+    fun create(name: String, members: List<String>, dividers: List<Divider> = emptyList()): String {
         val id = UUID.randomUUID().toString()
-        update { groups -> groups.withoutMembers(members) + AppGroup(id, name, members.distinct()) }
+        update { groups -> groups.withoutMembers(members) + AppGroup(id, name, members.distinct(), dividers) }
         return id
     }
 
@@ -108,8 +111,9 @@ class GroupStore(context: Context) {
 
     /**
      * Creates the default groups the first time the launcher runs. [defaults] maps a group
-     * name to its members; members already in a group are skipped, as are groups that would
-     * end up with fewer than two apps. Returns the members that were grouped.
+     * name to its members, in order; long ones are split into [evenSections]. Members already in a
+     * group are skipped, as are groups that would end up with fewer than two apps. Returns the
+     * members that were grouped.
      */
     fun seedDefaultsOnce(defaults: Map<String, List<String>>): List<String> {
         if (prefs.getBoolean(KEY_SEEDED, false)) return emptyList()
@@ -118,7 +122,7 @@ class GroupStore(context: Context) {
             defaults.forEach { (name, members) ->
                 val fresh = members.filterNot { it in alreadyGrouped }
                 if (fresh.size >= MIN_MEMBERS) {
-                    create(name, fresh)
+                    create(name, fresh, evenSections(fresh).drop(1).map { Divider(UUID.randomUUID().toString(), it) })
                     addAll(fresh)
                 }
             }
