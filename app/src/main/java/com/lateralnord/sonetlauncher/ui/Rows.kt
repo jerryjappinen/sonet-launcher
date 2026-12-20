@@ -280,6 +280,8 @@ fun ListRow(
     verticalPadding: Dp = RowVerticalPadding,
     onClickLabel: String? = null,
     accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
+    /** See [onMenuKey]. */
+    onMenuKey: (() -> Unit)? = null,
     stateDescription: String? = null,
     /** Where an app lands that's dropped here: on the icon, or the title if there's no icon. */
     landingPlace: LandingPlace? = null,
@@ -326,6 +328,7 @@ fun ListRow(
     ) {
         Row(
             modifier = contentModifier
+                .onMenuKey(onMenuKey)
                 .focusItem(shape = null, inMainList = true) { focused = it }
                 // No ripple: it would stay lit for as long as a row is held. The row shrinks and
                 // fades instead.

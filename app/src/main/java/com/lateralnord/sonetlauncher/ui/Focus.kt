@@ -28,6 +28,11 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
@@ -160,6 +165,17 @@ internal fun Modifier.focusItem(
                 translate(-out, -out) { drawOutline(outline, color, style = Stroke(FocusRingWidth.toPx())) }
             }
         )
+}
+
+/**
+ * Does [open] with the Menu key, or Y on a gamepad, while this is selected. Goes before [focusItem]. Nothing else
+ * gets those keys then: Android would go back for a Y that nothing takes.
+ */
+internal fun Modifier.onMenuKey(open: (() -> Unit)?): Modifier = if (open == null) this else onKeyEvent {
+    if (it.key != Key.Menu && it.key != Key.ButtonY) return@onKeyEvent false
+    // As it's pressed: the same press may have just closed the menu, and its release would open it again.
+    if (it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) open()
+    true
 }
 
 internal val FocusRingWidth = 2.dp

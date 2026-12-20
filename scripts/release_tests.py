@@ -624,6 +624,64 @@ def keys():
 
 
 @test
+def menu_key():
+    """An app's quick actions with the Menu key or a gamepad's Y, also when holding apps doesn't show them"""
+    def go_to(name, key="DPAD_DOWN", sure=0):
+        """[sure] of the steps are taken without looking, which is slow."""
+        press(*[key] * sure)
+        for _ in range(12):
+            if selected() == name:
+                return
+            press(key)
+        selects(name)
+
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(1.5)
+    check("holding apps doesn't show them", saved("long_press_actions") != "true")
+    go_to("Clock", sure=5)
+    press("MENU")
+    wait_for("Menu shows them", lambda: has("Clock", "Create timer") and not has("Photos"), 3)
+    first = selected()
+    check("one of them is selected", first not in (None, "Clock"))
+    picture("menu-key")
+    press("DPAD_DOWN")
+    check("the arrows go to another", selected() not in (None, first))
+    press("ESCAPE")
+    check("Escape closes them", has("Photos") and not has("Create timer"))
+    selects("Clock")
+    press("BUTTON_Y", source="gamepad")
+    wait_for("Y shows them", lambda: has("Create timer") and not has("Photos"), 3)
+    press("BUTTON_Y", source="gamepad")
+    check("Y again closes them", has("Photos") and not has("Create timer"))
+    selects("Clock")
+
+    press("DPAD_RIGHT")
+    selects("Camera")
+    press("BUTTON_Y", source="gamepad")
+    check("Y does nothing for an app without any", has("Photos"))
+    selects("Camera")
+    press("DPAD_LEFT")
+
+    go_to("Google", sure=3)
+    press("ENTER")
+    go_to("YouTube")
+    press("BUTTON_Y", source="gamepad")
+    wait_for("Y shows them in a folder", lambda: has("YouTube", "Search") and not has("Maps"), 3)
+    picture("menu-key-folder")
+    press("BUTTON_B", source="gamepad")
+    check("B only closes them, not the folder", has("YouTube", "Maps"))
+    selects("YouTube")
+    home()
+
+    go_to("Clock", "DPAD_UP", sure=3)
+    press("MENU")
+    go_to("Create timer")
+    press("ENTER")
+    wait_for("Enter does the action", lambda: "deskclock" in in_front(), 5)
+    home()
+
+
+@test
 def hiding():
     """Hiding an app by dragging it to the trash, and bringing it back"""
     def to_trash(name):
