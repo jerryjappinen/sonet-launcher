@@ -57,6 +57,6 @@ Sonet Launcher is developed by <a href="https://jerryjappinen.com" target="_blan
 
 ## License
 
-You may install and use the unmodified app freely, including at work and on work phones.
+You may install and use the unmodified app freely, including at work and on work phones. Distributing it, including preinstalling it on devices for sale, needs permission.
 
-This software is available under the [PolyForm Strict License 1.0.0](LICENSE): You may use it for noncommercial purposes. You may not change or redistribute it.
+For everything else, the app and its source code are available under the [PolyForm Strict License 1.0.0](LICENSE): You may use them for noncommercial purposes. You may not change or redistribute them.
