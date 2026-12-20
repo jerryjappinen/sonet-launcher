@@ -3,6 +3,8 @@
     <string name="folder_games">Game</string>
     <string name="folder_media">Media</string>
     <string name="folder_social">Media sosial</string>
+    <string name="folder_news">Berita</string>
+    <string name="folder_productivity">Produktivitas</string>
     <string name="folder_utility">Alat</string>
     <string name="folder_other">Lainnya</string>
     <string name="work">Kerja</string>

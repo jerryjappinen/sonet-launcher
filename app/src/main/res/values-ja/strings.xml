@@ -3,6 +3,8 @@
     <string name="folder_games">ゲーム</string>
     <string name="folder_media">メディア</string>
     <string name="folder_social">SNS</string>
+    <string name="folder_news">ニュース</string>
+    <string name="folder_productivity">仕事効率化</string>
     <string name="folder_utility">ツール</string>
     <string name="folder_other">その他</string>
     <string name="work">仕事用</string>

@@ -3,6 +3,8 @@
     <string name="folder_games">Spil</string>
     <string name="folder_media">Medier</string>
     <string name="folder_social">Sociale medier</string>
+    <string name="folder_news">Nyheder</string>
+    <string name="folder_productivity">Produktivitet</string>
     <string name="folder_utility">Værktøjer</string>
     <string name="folder_other">Andet</string>
     <string name="work">Arbejde</string>

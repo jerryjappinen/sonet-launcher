@@ -14,6 +14,8 @@ enum class DefaultFolder(@param:StringRes val title: Int, val minApps: Int) {
     Games(R.string.folder_games, MIN_APPS),
     Media(R.string.folder_media, MIN_APPS),
     Social(R.string.folder_social, MIN_APPS),
+    News(R.string.folder_news, MIN_APPS),
+    Productivity(R.string.folder_productivity, MIN_APPS),
     Utility(R.string.folder_utility, MIN_APPS),
     /** Everything that doesn't belong anywhere else, to keep the main list short. */
     Other(R.string.folder_other, GroupStore.MIN_MEMBERS),
@@ -49,10 +51,13 @@ fun defaultFolderOf(packageName: String, category: Int, roles: AppRoles): Defaul
     in DefaultApps.SOCIAL_PACKAGES -> DefaultFolder.Social
     in DefaultApps.UTILITY_PACKAGES -> DefaultFolder.Utility
     else -> when {
+        DefaultApps.isGoogle(packageName) -> DefaultFolder.Google
         DefaultApps.SAMSUNG_PREFIXES.any(packageName::startsWith) -> DefaultFolder.Samsung
         category == ApplicationInfo.CATEGORY_GAME -> DefaultFolder.Games
         category == ApplicationInfo.CATEGORY_AUDIO || category == ApplicationInfo.CATEGORY_VIDEO -> DefaultFolder.Media
         category == ApplicationInfo.CATEGORY_SOCIAL -> DefaultFolder.Social
+        category == ApplicationInfo.CATEGORY_NEWS -> DefaultFolder.News
+        category == ApplicationInfo.CATEGORY_PRODUCTIVITY -> DefaultFolder.Productivity
         packageName in roles.musicPlayers -> DefaultFolder.Media
         else -> DefaultFolder.Other
     }

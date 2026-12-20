@@ -14,8 +14,12 @@ object DefaultApps {
         "com.android.stk",                                  // SIM toolkit
     )
 
-    /** Start in the Google folder; see [DefaultFolder]. */
+    /**
+     * Start in the Google folder, whatever else they can do; see [DefaultFolder]. Google's other
+     * apps do too, unless they're in another list here: see [isGoogle].
+     */
     val GOOGLE_GROUP_PACKAGES = setOf(
+        "com.android.chrome",                      // Chrome, when it's not the main browser
         "com.google.android.apps.docs",            // Drive
         "com.android.vending",                     // Play Store
         "com.google.android.apps.youtube.music",   // YouTube Music
@@ -156,6 +160,13 @@ object DefaultApps {
         "com.coloros.alarmclock",              // Oppo Clock
         "com.nothing.weather",                 // Nothing Weather
     )
+
+    /** What the package names of Google's own apps start with; the second is for Chrome's test versions. */
+    private val GOOGLE_PREFIXES = listOf("com.google.", "com.chrome.")
+
+    /** Whether the app is one of Google's own. */
+    fun isGoogle(packageName: String): Boolean =
+        packageName in GOOGLE_GROUP_PACKAGES || GOOGLE_PREFIXES.any(packageName::startsWith)
 
     /** What the package names of Samsung's own apps start with. */
     val SAMSUNG_PREFIXES = listOf("com.samsung.", "com.sec.")

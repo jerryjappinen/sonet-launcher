@@ -3,6 +3,8 @@
     <string name="folder_games">Cluichí</string>
     <string name="folder_media">Meáin</string>
     <string name="folder_social">Meáin shóisialta</string>
+    <string name="folder_news">Nuacht</string>
+    <string name="folder_productivity">Táirgiúlacht</string>
     <string name="folder_utility">Uirlisí</string>
     <string name="folder_other">Eile</string>
     <string name="work">Obair</string>

@@ -3,6 +3,8 @@
     <string name="folder_games">משחקים</string>
     <string name="folder_media">מדיה</string>
     <string name="folder_social">רשתות חברתיות</string>
+    <string name="folder_news">חדשות</string>
+    <string name="folder_productivity">פרודוקטיביות</string>
     <string name="folder_utility">כלים</string>
     <string name="folder_other">אחר</string>
     <string name="work">עבודה</string>

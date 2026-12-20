@@ -7,6 +7,8 @@
     <string name="folder_games">Games</string>
     <string name="folder_media">Media</string>
     <string name="folder_social">Social</string>
+    <string name="folder_news">News</string>
+    <string name="folder_productivity">Productivity</string>
     <string name="folder_utility">Utilities</string>
     <string name="folder_other">Other</string>
     <!-- Name of the folder work apps start in. -->
