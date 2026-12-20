@@ -3,6 +3,8 @@
     <string name="folder_games">游戏</string>
     <string name="folder_media">媒体</string>
     <string name="folder_social">社交</string>
+    <string name="folder_news">新闻</string>
+    <string name="folder_productivity">效率</string>
     <string name="folder_utility">工具</string>
     <string name="folder_other">其他</string>
     <string name="work">工作</string>

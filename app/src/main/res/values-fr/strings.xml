@@ -3,6 +3,8 @@
     <string name="folder_games">Jeux</string>
     <string name="folder_media">Multimédia</string>
     <string name="folder_social">Réseaux sociaux</string>
+    <string name="folder_news">Actualités</string>
+    <string name="folder_productivity">Productivité</string>
     <string name="folder_utility">Utilitaires</string>
     <string name="folder_other">Autres</string>
     <string name="work">Travail</string>

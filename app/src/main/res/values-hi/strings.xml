@@ -3,6 +3,8 @@
     <string name="folder_games">गेम</string>
     <string name="folder_media">मीडिया</string>
     <string name="folder_social">सोशल मीडिया</string>
+    <string name="folder_news">समाचार</string>
+    <string name="folder_productivity">प्रॉडक्टिविटी</string>
     <string name="folder_utility">टूल</string>
     <string name="folder_other">अन्य</string>
     <string name="work">वर्क</string>

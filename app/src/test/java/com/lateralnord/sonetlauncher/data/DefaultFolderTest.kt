@@ -42,7 +42,7 @@ class DefaultFolderTest {
             assertNull(folderOf(it, roles = samsung))
             assertEquals(DefaultFolder.Samsung, folderOf(it, roles = pixel))
         }
-        assertEquals(DefaultFolder.Other, folderOf(chrome, roles = samsung))
+        assertEquals(DefaultFolder.Google, folderOf(chrome, roles = samsung))
         assertEquals(DefaultFolder.Google, folderOf(photos, roles = samsung))
         assertEquals(DefaultFolder.Google, folderOf(calendar, roles = samsung))
     }
@@ -65,9 +65,22 @@ class DefaultFolderTest {
     }
 
     @Test
+    fun otherGoogleAppsGoByTheirPackageName() {
+        assertEquals(DefaultFolder.Google, folderOf("com.google.android.apps.playconsole", ApplicationInfo.CATEGORY_PRODUCTIVITY))
+        assertEquals(DefaultFolder.Google, folderOf("com.google.android.apps.magazines", ApplicationInfo.CATEGORY_NEWS))
+        assertEquals(DefaultFolder.Google, folderOf("com.chrome.beta"))
+        assertEquals(DefaultFolder.Other, folderOf("com.googleish.example"))
+        // Those with a place of their own keep it.
+        assertEquals(DefaultFolder.Media, folderOf("com.google.android.videos"))
+        assertEquals(DefaultFolder.Games, folderOf("com.google.android.play.games"))
+        assertNull(folderOf("com.google.android.apps.messaging"))
+    }
+
+    @Test
     fun samsungAppsGoByTheirPackageName() {
         assertEquals(DefaultFolder.Samsung, folderOf("com.samsung.android.app.notes"))
         assertEquals(DefaultFolder.Samsung, folderOf("com.sec.android.app.music", ApplicationInfo.CATEGORY_AUDIO))
+        assertEquals(DefaultFolder.Samsung, folderOf("com.samsung.android.app.reminder", ApplicationInfo.CATEGORY_PRODUCTIVITY))
         assertEquals(DefaultFolder.Other, folderOf("com.section.example"))
     }
 
@@ -77,6 +90,8 @@ class DefaultFolderTest {
         assertEquals(DefaultFolder.Media, folderOf("com.example", ApplicationInfo.CATEGORY_AUDIO))
         assertEquals(DefaultFolder.Media, folderOf("com.example", ApplicationInfo.CATEGORY_VIDEO))
         assertEquals(DefaultFolder.Social, folderOf("com.example", ApplicationInfo.CATEGORY_SOCIAL))
+        assertEquals(DefaultFolder.News, folderOf("com.example", ApplicationInfo.CATEGORY_NEWS))
+        assertEquals(DefaultFolder.Productivity, folderOf("com.example", ApplicationInfo.CATEGORY_PRODUCTIVITY))
         val musicPlayer = AppRoles(musicPlayers = setOf("com.example"))
         assertEquals(DefaultFolder.Media, folderOf("com.example", roles = musicPlayer))
         assertEquals(DefaultFolder.Games, folderOf("com.example", ApplicationInfo.CATEGORY_GAME, musicPlayer))
@@ -85,7 +100,7 @@ class DefaultFolderTest {
     @Test
     fun everythingElseGoesInOther() {
         assertEquals(DefaultFolder.Other, folderOf("com.example"))
-        assertEquals(DefaultFolder.Other, folderOf("com.example", ApplicationInfo.CATEGORY_NEWS))
+        assertEquals(DefaultFolder.Other, folderOf("com.example", ApplicationInfo.CATEGORY_MAPS))
     }
 
     private fun sort(vararg apps: String) = sortIntoFolders(apps.toList()) {
@@ -108,6 +123,21 @@ class DefaultFolderTest {
     @Test
     fun aSingleLeftoverStaysInTheMainList() {
         assertEquals(emptyMap<DefaultFolder, List<String>>(), sort("m1", "x"))
+    }
+
+    @Test
+    fun longFoldersStartInEvenSections() {
+        fun sizes(apps: Int) = evenSections(List(apps) { it }).map { it.size }
+        assertEquals(listOf(2), sizes(2))
+        assertEquals(listOf(7), sizes(7))
+        assertEquals(listOf(4, 4), sizes(8))
+        assertEquals(listOf(5, 4, 4), sizes(13))
+        assertEquals(listOf(5, 5, 5, 4, 4), sizes(23))
+        for (n in 2..200) {
+            val apps = List(n) { it }
+            assertEquals(apps, evenSections(apps).flatten())
+            if (n >= 8) assertTrue("$n: ${sizes(n)}", sizes(n).all { it in 4..6 })
+        }
     }
 
     @Test

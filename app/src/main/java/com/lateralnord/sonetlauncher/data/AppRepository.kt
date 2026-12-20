@@ -382,7 +382,7 @@ class AppRepository(
         return resolvePackage(intent)?.takeIf { default -> apps.any { it.packageName == default } }
             ?: apps.filter { it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
                 .map { it.packageName }
-                .minByOrNull { it in DefaultApps.GOOGLE_GROUP_PACKAGES }
+                .minByOrNull(DefaultApps::isGoogle)
     }
 
     /** Clock and weather apps, by what they say they do. */

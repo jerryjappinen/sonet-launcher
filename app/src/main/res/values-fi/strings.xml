@@ -3,6 +3,8 @@
     <string name="folder_games">Pelit</string>
     <string name="folder_media">Media</string>
     <string name="folder_social">Some</string>
+    <string name="folder_news">Uutiset</string>
+    <string name="folder_productivity">Tuottavuus</string>
     <string name="folder_utility">Työkalut</string>
     <string name="folder_other">Muut</string>
     <string name="work">Työ</string>

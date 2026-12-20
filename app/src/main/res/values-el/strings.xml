@@ -3,6 +3,8 @@
     <string name="folder_games">Παιχνίδια</string>
     <string name="folder_media">Πολυμέσα</string>
     <string name="folder_social">Κοινωνικά δίκτυα</string>
+    <string name="folder_news">Ειδήσεις</string>
+    <string name="folder_productivity">Παραγωγικότητα</string>
     <string name="folder_utility">Εργαλεία</string>
     <string name="folder_other">Άλλα</string>
     <string name="work">Εργασία</string>

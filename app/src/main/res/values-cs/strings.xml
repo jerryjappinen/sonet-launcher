@@ -3,6 +3,8 @@
     <string name="folder_games">Hry</string>
     <string name="folder_media">Média</string>
     <string name="folder_social">Sociální sítě</string>
+    <string name="folder_news">Zpravodajství</string>
+    <string name="folder_productivity">Produktivita</string>
     <string name="folder_utility">Nástroje</string>
     <string name="folder_other">Ostatní</string>
     <string name="work">Pracovní</string>

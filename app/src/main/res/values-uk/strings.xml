@@ -3,6 +3,8 @@
     <string name="folder_games">Ігри</string>
     <string name="folder_media">Медіа</string>
     <string name="folder_social">Соцмережі</string>
+    <string name="folder_news">Новини</string>
+    <string name="folder_productivity">Продуктивність</string>
     <string name="folder_utility">Інструменти</string>
     <string name="folder_other">Інше</string>
     <string name="work">Робота</string>
