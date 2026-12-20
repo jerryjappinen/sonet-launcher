@@ -218,7 +218,7 @@ internal fun QuickMenuLayer(
         ) {
             if (onButton) button(shown.app)
             else Row(
-                Modifier.clickable(
+                Modifier.focusItem(color = style.text, outset = 8.dp, first = false).clickable(
                     interactionSource = null,
                     indication = null,
                     enabled = menu.isOpen,
@@ -330,6 +330,7 @@ private fun ActionRow(
     }
     Row(
         modifier
+            .focusItem(color = style.text, outset = (-2).dp)
             .clickable(interactionSource = null, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .pressStage { touch = it }
             .heightIn(min = ActionHeight)

@@ -962,6 +962,7 @@ fun LauncherScreen(
         LocalLocked provides locked,
         LocalDottedApps provides if (notificationDots) dottedApps else emptySet(),
         LocalPressRipples provides pressRipples,
+        LocalFocusLayer provides rememberFocusLayer(openFolder == null && !quickMenu.isOpen && sheetWidgetSlot == null),
     ) {
         Box(
             Modifier
@@ -1485,6 +1486,8 @@ fun LauncherScreen(
                     val inFront = place == folderPlace
                     val folder = if (inFront) openFolder else folderBehind
                     fun close() { if (place == folderPlace) openFolder = null else folderBehind = null }
+                    val focusLayer = rememberFocusLayer(inFront && folder != null && !quickMenu.isOpen && sheetWidgetSlot == null)
+                    CompositionLocalProvider(LocalFocusLayer provides focusLayer) {
                     FolderPopupHost(
                         sections = sections,
                         openFolder = folder,
@@ -1517,6 +1520,7 @@ fun LauncherScreen(
                         appActions = { app -> folderAppActions(app, folder.takeIf { it != HIDDEN_APPS }) },
                         onDraggingInside = { draggingInFolder = it },
                     )
+                    }
                 }
             }
 
@@ -1527,6 +1531,7 @@ fun LauncherScreen(
                 Modifier.matchParentSize().graphicsLayer { alpha = quickMenu.fade.value },
                 fadeY = FolderScrimFadeY,
             )
+            CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(quickMenu.isOpen)) {
             QuickMenuLayer(
                 menu = quickMenu,
                 style = wallpaperStyle,
@@ -1545,6 +1550,7 @@ fun LauncherScreen(
                 onOpenApp = { app -> quickMenu.close(); openFolder = null; launchApp(context, app) },
                 onPick = { app, action -> quickMenu.close(); openFolder = null; launchQuickAction(context, app, action) },
             )
+            }
 
             // Where a dragged app can be dropped to hide or uninstall it: above an open folder
             // too, and in line with the round buttons.

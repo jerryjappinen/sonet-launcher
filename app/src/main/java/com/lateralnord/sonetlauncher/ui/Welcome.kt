@@ -10,6 +10,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
@@ -216,6 +217,7 @@ fun WelcomeItem(
                         style = textStyle.copy(fontWeight = ButtonWeight),
                         color = style.accent,
                         modifier = Modifier
+                            .focusItem(RoundedCornerShape(8.dp), color = style.accent, first = false)
                             .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onDismiss)
                             // Easier to hit than just the words.
                             .padding(end = if (centered) 0.dp else 32.dp, bottom = 24.dp),
@@ -225,6 +227,7 @@ fun WelcomeItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
+                        .focusItem(color = buttonFill, first = false)
                         .clip(CircleShape)
                         .background(buttonFill)
                         .clickable(role = Role.Button, onClick = onSetAsHome)

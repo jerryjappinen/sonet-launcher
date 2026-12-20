@@ -215,6 +215,7 @@ fun LauncherPreferencesSheet(
             contentCoords?.takeIf { it.isAttached }?.let { popoverPills[popover] = it.localBoundingBoxOf(pill) }
         }
         Box(Modifier.onGloballyPositioned { contentCoords = it }) {
+            CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(openPanel == null && openPopover == null)) {
             // Still laid out while a panel is there, so the sheet stays as tall.
             Column(
                 Modifier
@@ -293,6 +294,8 @@ fun LauncherPreferencesSheet(
                                         val panelText = MaterialTheme.typography.bodyLarge
                                         CompositionLocalProvider(
                                             LocalDensity provides Density(density.density * optionsScale, density.fontScale),
+                                            // Out of reach too, while there's a wallpaper to choose about.
+                                            LocalFocusLayer provides if (previewWallpaper == null) LocalFocusLayer.current else remember { FocusLayer().apply { setOnTop(false) } },
                                             LocalPillText provides panelText.copy(
                                                 fontSize = panelText.fontSize / optionsScale,
                                                 lineHeight = panelText.lineHeight / optionsScale,
@@ -399,7 +402,8 @@ fun LauncherPreferencesSheet(
                     if (withWidgets) PageDots(pages, Modifier.align(Alignment.BottomCenter).padding(bottom = PageDotsGap + navigationBar))
                 }
             }
-            if (openPopover != null || popover > 0f) {
+            }
+            if (openPopover != null || popover > 0f) CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(openPopover != null)) {
                 // A tap beside the popover only closes the popover.
                 Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { openPopover = null } })
                 shownPopover?.let { shown ->
@@ -474,7 +478,7 @@ fun LauncherPreferencesSheet(
                     }
                 }
             }
-            if (openPanel != null || panel > 0f) {
+            if (openPanel != null || panel > 0f) CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(openPanel != null)) {
                 val panelModifier = Modifier.matchParentSize().padding(bottom = navigationBar).graphicsLayer {
                     alpha = (2f * panel - 1f).coerceAtLeast(0f) * (1f - BackFade * panelBack.progress)
                     scaleX = 1f - BackShrink * panelBack.progress
@@ -546,6 +550,7 @@ private fun PageDots(pages: PagerState, modifier: Modifier = Modifier) {
     Row(
         modifier
             .clearAndSetSemantics {}
+            .focusItem(first = false, over = ListEdge.Bottom)
             .clip(CircleShape)
             .background(background)
             .clickable {

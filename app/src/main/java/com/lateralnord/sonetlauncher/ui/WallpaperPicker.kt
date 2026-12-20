@@ -160,6 +160,7 @@ internal fun WallpaperColors(current: Wallpaper?, onPick: (WallpaperColor) -> Un
                         Box(
                             Modifier
                                 .size(size)
+                                .focusItem()
                                 .currentRing(wallpaper == current, cornerRadius = size / 2)
                                 .clip(CircleShape)
                                 .background(fill)
@@ -186,6 +187,7 @@ private fun MoreWallpapersButton(onClick: () -> Unit) {
     Box(
         Modifier
             .size(WallpaperSize)
+            .focusItem(RoundedCornerShape(WallpaperCornerRadius + FocusRingOutset))
             .clip(RoundedCornerShape(WallpaperCornerRadius))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .clickable(role = Role.Button, onClick = onClick)
@@ -231,6 +233,7 @@ private fun WallpaperButton(wallpaper: WallpaperPicture, selected: Boolean, onCl
     Box(
         Modifier
             .size(WallpaperSize)
+            .focusItem(RoundedCornerShape(WallpaperCornerRadius + FocusRingOutset))
             .currentRing(selected, WallpaperCornerRadius)
             .clip(RoundedCornerShape(WallpaperCornerRadius))
             .background(MaterialTheme.colorScheme.surfaceVariant)

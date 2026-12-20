@@ -31,11 +31,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Sonet">
         <!-- New theme colors (assetsPaths), as after a change of wallpaper, show in place: otherwise
-             Android would start the home screen over. -->
+             Android would start the home screen over. So does a keyboard or gamepad that connects. -->
         <activity
             android:name=".MainActivity"
             android:clearTaskOnLaunch="true"
-            android:configChanges="assetsPaths"
+            android:configChanges="assetsPaths|keyboard|keyboardHidden|navigation"
             android:excludeFromRecents="true"
             android:exported="true"
             android:launchMode="singleTask"

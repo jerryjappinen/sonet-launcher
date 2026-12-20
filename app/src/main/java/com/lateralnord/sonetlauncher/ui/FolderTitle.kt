@@ -75,7 +75,7 @@ fun FolderTitle(
                 // Not clipped, as the shadow reaches outside.
                 .then(
                     if (input != null) Modifier.background(style.text.copy(alpha = HighlightAlpha), CircleShape)
-                    else if (onClick != null) Modifier.clickable(
+                    else if (onClick != null) Modifier.focusItem(color = style.text, outset = 0.dp, first = false).clickable(
                         interactionSource = null,
                         indication = null,
                         onClickLabel = stringResource(R.string.rename),

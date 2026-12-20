@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import android.os.SystemClock
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -231,6 +232,13 @@ class MainActivity : ComponentActivity() {
         viewModel.checkNotificationAccess()
         viewModel.checkWallpaper()
         viewModel.checkDefaultHome()
+    }
+
+    /** Escape closes what's open, as Back does. Android only does that for Back itself, and a gamepad's B. */
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode != KeyEvent.KEYCODE_ESCAPE || !event.hasNoModifiers() || event.isCanceled) return super.onKeyUp(keyCode, event)
+        onBackPressedDispatcher.onBackPressed()
+        return true
     }
 
     override fun onStart() {

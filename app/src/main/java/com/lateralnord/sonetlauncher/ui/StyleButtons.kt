@@ -71,6 +71,7 @@ internal fun StyleButton(
     Box(
         modifier
             .size(StyleButtonSize)
+            .focusItem()
             .clip(CircleShape)
             .background(container)
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
@@ -155,6 +156,7 @@ internal fun IconShapeButton(current: IconShape, onClick: () -> Unit) {
     Column(
         Modifier
             .size(StyleButtonSize)
+            .focusItem(RoundedCornerShape(21.dp))
             // Less round than the buttons beside it, which leaves more room in the corners.
             .clip(RoundedCornerShape(18.dp))
             .background(colors.surfaceContainerHighest)
