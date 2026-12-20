@@ -39,6 +39,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -171,8 +172,8 @@ fun RowStyle.forFolder(listStyle: AppListStyle): RowStyle =
 
 private const val TouchedScale = 0.95f
 private const val TouchedAlpha = 0.85f
-private const val HeldScale = 0.92f
-private const val HeldAlpha = 0.7f
+internal const val HeldScale = 0.92f
+internal const val HeldAlpha = 0.7f
 /** How long a quick tap's press is kept. */
 private const val PressMillis = 120
 private const val PressFadeMillis = 60
@@ -180,7 +181,7 @@ private const val ReleaseFadeMillis = 200
 private const val TouchDelayMillis = 30L
 
 /** How a row is being pressed: each shrinks and fades it a little more than the one before. */
-private enum class PressStage(val scale: Float, val alpha: Float) {
+internal enum class PressStage(val scale: Float, val alpha: Float) {
     None(1f, 1f),
     Touched(TouchedScale, TouchedAlpha),
     /** Long-pressed, not (yet) dragged. */
@@ -194,7 +195,7 @@ private enum class PressStage(val scale: Float, val alpha: Float) {
  * be seen. Goes after a row's other gestures, which consume the touch.
  */
 @Composable
-private fun Modifier.pressStage(onChange: (PressStage) -> Unit): Modifier {
+internal fun Modifier.pressStage(onChange: (PressStage) -> Unit): Modifier {
     val scope = rememberCoroutineScope()
     val currentOnChange by rememberUpdatedState(onChange)
     return pointerInput(Unit) {
@@ -347,6 +348,7 @@ fun ListRow(
                 .padding(vertical = verticalPadding)
                 .listContent()
                 .then(visibleModifier)
+                .quickMenuPlace(landingPlace.takeIf { it is LandingPlace.InList || it is LandingPlace.InFolder })
                 .graphicsLayer {
                     scaleX = pressScale
                     scaleY = pressScale
@@ -355,32 +357,49 @@ fun ListRow(
             horizontalArrangement = if (centered) Arrangement.Center else Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val showsIcon = listStyle.showsIcons && leading != null
-            if (showsIcon) {
-                Box(Modifier.landingPlace(landingPlace)) {
-                    CompositionLocalProvider(LocalIconTint provides style.text) { leading() }
-                }
-                Spacer(Modifier.width(16.dp))
-            }
-            Text(
-                text = title,
-                style = rowTitleStyle(style).copy(
-                    shadow = style.textShadow,
-                    textMotion = if (landingPlace is LandingPlace.Folder) FolderNameMotion else null,
-                ),
-                textAlign = if (centered) TextAlign.Center else TextAlign.Start,
-                color = style.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .landingPlace(landingPlace.takeIf { !showsIcon })
-                    .titleDot(dot, style),
-            )
-            trailing()
+            RowContents(title, style, leading, landingPlace, dot, trailing)
         }
     }
 }
+
+/** What can be seen of a [ListRow]: see there. */
+@Composable
+internal fun RowScope.RowContents(
+    title: String,
+    style: RowStyle,
+    leading: (@Composable () -> Unit)?,
+    landingPlace: LandingPlace? = null,
+    dot: Boolean = false,
+    trailing: @Composable () -> Unit = {},
+) {
+    val listStyle = LocalAppListStyle.current
+    val showsIcon = listStyle.showsIcons && leading != null
+    if (showsIcon) {
+        Box(Modifier.landingPlace(landingPlace)) {
+            CompositionLocalProvider(LocalIconTint provides style.text) { leading() }
+        }
+        Spacer(Modifier.width(RowIconGap))
+    }
+    Text(
+        text = title,
+        style = rowTitleStyle(style).copy(
+            shadow = style.textShadow,
+            textMotion = if (landingPlace is LandingPlace.Folder) FolderNameMotion else null,
+        ),
+        textAlign = if (listStyle == AppListStyle.Centered) TextAlign.Center else TextAlign.Start,
+        color = style.text,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .weight(1f, fill = false)
+            .landingPlace(landingPlace.takeIf { !showsIcon })
+            .titleDot(dot, style),
+    )
+    trailing()
+}
+
+/** Between a row's icon and its title. */
+internal val RowIconGap = 16.dp
 
 /** Slightly taller than the gap before the folders, so sections read as clearly separate. */
 val DividerHeight = 36.dp

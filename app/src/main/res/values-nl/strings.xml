@@ -36,6 +36,7 @@
     <string name="swipe_down">Snelle instellingen via swipe</string>
     <string name="last_folder_swipe">Laatste map via swipe</string>
     <string name="folder_swipe">Mappen via swipe</string>
+    <string name="long_press_actions">Acties via vasthouden</string>
     <string name="notification_access_title">Meldingsstipjes</string>
     <string name="notification_access_reason">Sonet heeft toegang tot meldingen nodig om stipjes te tonen. De inhoud van meldingen verlaat je apparaat niet.</string>
     <string name="notification_access_continue">Doorgaan</string>
@@ -117,6 +118,8 @@
     <string name="a11y_remove_from_buttons">Uit ronde knoppen verwijderen</string>
     <string name="a11y_move_button_up">Omhoog verplaatsen</string>
     <string name="a11y_move_button_down">Omlaag verplaatsen</string>
+    <string name="a11y_quick_actions">Snelle acties</string>
+    <string name="a11y_no_quick_actions">Geen snelle acties</string>
     <string name="a11y_moved">%1$s verplaatst</string>
     <string name="a11y_added_to_folder">%1$s toegevoegd aan %2$s</string>
     <string name="a11y_removed_from_folder">%1$s uit map verwijderd</string>

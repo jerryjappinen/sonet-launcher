@@ -36,6 +36,7 @@
     <string name="swipe_down">Socruithe tapa le svaidhpeáil</string>
     <string name="last_folder_swipe">An fillteán deireanach le svaidhpeáil</string>
     <string name="folder_swipe">Fillteáin le svaidhpeáil</string>
+    <string name="long_press_actions">Gníomhartha le brú fada</string>
     <string name="notification_access_title">Poncanna fógra</string>
     <string name="notification_access_reason">Teastaíonn rochtain ar fhógraí ó Sonet chun poncanna a thaispeáint. Ní fhágfaidh ábhar na bhfógraí do ghléas.</string>
     <string name="notification_access_continue">Lean ar aghaidh</string>
@@ -120,6 +121,8 @@
     <string name="a11y_remove_from_buttons">Bain de na cnaipí cruinne</string>
     <string name="a11y_move_button_up">Bog suas</string>
     <string name="a11y_move_button_down">Bog síos</string>
+    <string name="a11y_quick_actions">Gníomhartha tapa</string>
+    <string name="a11y_no_quick_actions">Gan gníomhartha tapa</string>
     <string name="a11y_moved">%1$s: bogtha</string>
     <string name="a11y_added_to_folder">%1$s: curtha leis an bhfillteán %2$s</string>
     <string name="a11y_removed_from_folder">%1$s: bainte as an bhfillteán</string>

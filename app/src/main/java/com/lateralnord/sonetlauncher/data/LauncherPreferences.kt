@@ -142,6 +142,15 @@ class LauncherPreferencesStore(context: Context) {
         _folderSwipe.value = on
     }
 
+    /** Whether holding an app shows what it offers to do: see [QuickAction]. */
+    private val _quickActions = MutableStateFlow(prefs.getBoolean(KEY_QUICK_ACTIONS, false))
+    val quickActions: StateFlow<Boolean> = _quickActions.asStateFlow()
+
+    fun setQuickActions(on: Boolean) {
+        prefs.edit { putBoolean(KEY_QUICK_ACTIONS, on) }
+        _quickActions.value = on
+    }
+
     /** Whether the list's text and one-color icons are in the palette's most extreme tones. */
     private val _highContrastText = MutableStateFlow(prefs.getBoolean(KEY_HIGH_CONTRAST_TEXT, false))
     val highContrastText: StateFlow<Boolean> = _highContrastText.asStateFlow()
@@ -171,6 +180,7 @@ class LauncherPreferencesStore(context: Context) {
         const val KEY_LAST_FOLDER_SWIPE = "last_folder_swipe"
         // From when it was only for closing.
         const val KEY_FOLDER_SWIPE = "close_folder_swipe"
+        const val KEY_QUICK_ACTIONS = "quick_actions"
         const val KEY_NOTIFICATION_DOTS = "notification_dots"
         const val KEY_COLORED_ICONS = "colored_icons"
         const val KEY_HIDE_STATUS_BAR = "hide_status_bar"

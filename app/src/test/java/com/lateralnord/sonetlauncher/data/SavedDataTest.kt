@@ -88,6 +88,7 @@ class SavedDataTest {
         // Never changed, so they're what they are for anyone.
         assertTrue(preferences.folderSwipe.value)
         assertTrue(preferences.swipeDown.value)
+        assertFalse(preferences.quickActions.value)
         assertFalse(preferences.strongOverlay.value)
         assertFalse(preferences.locked.value)
         assertEquals(IconShape.Circle, preferences.iconShape.value)

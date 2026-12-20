@@ -36,6 +36,7 @@
     <string name="swipe_down">Réglages rapides par balayage</string>
     <string name="last_folder_swipe">Dernier dossier par balayage</string>
     <string name="folder_swipe">Dossiers par balayage</string>
+    <string name="long_press_actions">Actions par appui prolongé</string>
     <string name="notification_access_title">Pastilles de notification</string>
     <string name="notification_access_reason">Sonet a besoin d\'accéder aux notifications pour afficher les pastilles. Le contenu des notifications ne quittera pas votre appareil.</string>
     <string name="notification_access_continue">Continuer</string>
@@ -118,6 +119,8 @@
     <string name="a11y_remove_from_buttons">Retirer des boutons ronds</string>
     <string name="a11y_move_button_up">Déplacer vers le haut</string>
     <string name="a11y_move_button_down">Déplacer vers le bas</string>
+    <string name="a11y_quick_actions">Actions rapides</string>
+    <string name="a11y_no_quick_actions">Aucune action rapide</string>
     <string name="a11y_moved">Élément déplacé : %1$s</string>
     <string name="a11y_added_to_folder">Élément ajouté à %2$s : %1$s</string>
     <string name="a11y_removed_from_folder">Élément retiré du dossier : %1$s</string>

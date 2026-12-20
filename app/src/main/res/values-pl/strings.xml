@@ -36,6 +36,7 @@
     <string name="swipe_down">Szybkie ustawienia przesunięciem</string>
     <string name="last_folder_swipe">Ostatni folder przesunięciem</string>
     <string name="folder_swipe">Foldery przesunięciem</string>
+    <string name="long_press_actions">Działania przytrzymaniem</string>
     <string name="notification_access_title">Kropki powiadomień</string>
     <string name="notification_access_reason">Sonet potrzebuje dostępu do powiadomień, aby wyświetlać kropki. Treść powiadomień nie opuści Twojego urządzenia.</string>
     <string name="notification_access_continue">Dalej</string>
@@ -119,6 +120,8 @@
     <string name="a11y_remove_from_buttons">Usuń z okrągłych przycisków</string>
     <string name="a11y_move_button_up">Przenieś w górę</string>
     <string name="a11y_move_button_down">Przenieś w dół</string>
+    <string name="a11y_quick_actions">Szybkie działania</string>
+    <string name="a11y_no_quick_actions">Brak szybkich działań</string>
     <string name="a11y_moved">%1$s: przeniesiono</string>
     <string name="a11y_added_to_folder">%1$s: dodano do folderu %2$s</string>
     <string name="a11y_removed_from_folder">%1$s: usunięto z folderu</string>

@@ -1,0 +1,368 @@
+package com.lateralnord.sonetlauncher.ui
+
+// What an app offers to do ("Quick actions"), above it while it's held and after that.
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.lateralnord.sonetlauncher.R
+import com.lateralnord.sonetlauncher.data.AppEntry
+import com.lateralnord.sonetlauncher.data.AppListStyle
+import com.lateralnord.sonetlauncher.data.QuickAction
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+
+/**
+ * The menu with an app's quick actions, which [load] finds. While it's open, the app stays as it is, and
+ * the rest of what it's in (the home screen, or a folder) makes way, as it does for a folder.
+ */
+@Stable
+class QuickMenu(private val scope: CoroutineScope, private val load: suspend (AppEntry) -> List<QuickAction>) {
+    internal class Shown(val app: AppEntry, val place: LandingPlace, val bounds: Rect, val actions: List<QuickAction>)
+
+    /** What's on the screen, also as it goes away. */
+    internal var shown by mutableStateOf<Shown?>(null)
+        private set
+    var isOpen by mutableStateOf(false)
+        private set
+    /** Whether the app is drawn by the menu, over the blurred list, and not in its own place there. */
+    private var hasApp by mutableStateOf(false)
+    /** From 0 (closed) to 1 (open): how much the rest has faded and shrunk, and the menu has spread out. */
+    internal val fade = Animatable(0f)
+    internal val shrink = Animatable(0f)
+    internal val spread = Animatable(0f)
+    private val places = HashMap<LandingPlace, LayoutCoordinates>()
+    private var job: Job? = null
+
+    /** Opens for [app], which is at [place], if it has any actions. If not, [onNone]. */
+    fun open(app: AppEntry, place: LandingPlace, onNone: () -> Unit = {}) {
+        job?.cancel()
+        job = scope.launch {
+            val actions = load(app)
+            if (actions.isEmpty()) return@launch onNone()
+            shown = Shown(app, place, boundsOf(place) ?: return@launch, actions)
+            isOpen = true
+            hasApp = true
+            spread.snapTo(0f)
+            coroutineScope {
+                launch { fade.animateTo(1f, tween(FolderFadeOutMillis)) }
+                launch { shrink.animateTo(1f, Motion.Large) }
+                launch { spread.animateTo(1f, Motion.Large) }
+            }
+        }
+    }
+
+    /** Closes, or doesn't open after all. If the app is [dragged] away, its own place in the list shows at once. */
+    fun close(dragged: Boolean = false) {
+        if (dragged) hasApp = false
+        // Already closing, or never open.
+        if (!isOpen && shown != null) return
+        job?.cancel()
+        if (shown == null) return
+        isOpen = false
+        job = scope.launch {
+            coroutineScope {
+                launch { fade.animateTo(0f, tween(FolderCloseFadeInMillis)) }
+                launch { shrink.animateTo(0f, Motion.LargeBack) }
+            }
+            shown = null
+            hasApp = false
+        }
+    }
+
+    /** Whether the app at [place] is drawn by the menu. */
+    internal fun draws(place: LandingPlace) = hasApp && shown?.place == place
+    internal val drawsApp get() = hasApp
+    /** Whether it's for an app in a folder, or else on the home screen. Null if it isn't there. */
+    internal val inFolder get() = shown?.let { it.place is LandingPlace.InFolder }
+
+    private fun boundsOf(place: LandingPlace): Rect? = places[place]?.takeIf { it.isAttached }
+        ?.let { it.findRootCoordinates().localBoundingBoxOf(it, clipBounds = false) }
+
+    internal fun register(place: LandingPlace, coordinates: LayoutCoordinates) { places[place] = coordinates }
+    internal fun unregister(place: LandingPlace) { places.remove(place) }
+}
+
+val LocalQuickMenu = staticCompositionLocalOf<QuickMenu?> { null }
+
+/** Where an app is, that a [QuickMenu] can open for. Goes on just what can be seen of it. */
+@Composable
+internal fun Modifier.quickMenuPlace(place: LandingPlace?): Modifier {
+    val menu = LocalQuickMenu.current
+    if (menu == null || place == null) return this
+    DisposableEffect(menu, place) { onDispose { menu.unregister(place) } }
+    return onPlaced { menu.register(place, it) }.graphicsLayer { alpha = if (menu.draws(place)) 0f else 1f }
+}
+
+/**
+ * A part of the home screen, or a folder's apps ([inFolder]), which makes way for a [QuickMenu] that's open
+ * over it as the home screen does for a folder: see [homeContent].
+ */
+@Composable
+internal fun Modifier.behindQuickMenu(inFolder: Boolean, shrink: Float): Modifier {
+    val menu = LocalQuickMenu.current ?: return this
+    return graphicsLayer {
+        if (menu.inFolder != inFolder) return@graphicsLayer
+        val fade = menu.fade.value
+        scaleX = 1f - shrink * menu.shrink.value
+        scaleY = scaleX
+        alpha = 1f - (1f - HomeTraceAlpha) * fade
+        val blur = HomeBlur.toPx() * fade
+        renderEffect = if (blur > 0f) BlurEffect(blur, blur, TileMode.Decal) else null
+    }.then(if (menu.isOpen && menu.inFolder == inFolder) Modifier.clearAndSetSemantics { } else Modifier)
+}
+
+/**
+ * The [menu], over everything else: the app it's for, right where it is, and its actions above it, the first
+ * one nearest. They're below it if there's no room above, up to [topInset] from the top of the screen.
+ * They look like the apps in the list ([style]), as small as a folder's title. An app on a round
+ * button is drawn by [button], and its actions' icons are in line with it. Tapping an action
+ * calls [onPick], the app [onOpenApp], and anything else closes the menu.
+ */
+@Composable
+internal fun QuickMenuLayer(
+    menu: QuickMenu,
+    style: RowStyle,
+    topInset: Dp,
+    button: @Composable (AppEntry) -> Unit,
+    onOpenApp: (AppEntry) -> Unit,
+    onPick: (AppEntry, QuickAction) -> Unit,
+) {
+    val shown = menu.shown ?: return
+    val title = stringResource(R.string.a11y_quick_actions)
+    val onButton = shown.place is LandingPlace.OnButton
+    BackHandler(enabled = menu.isOpen) { menu.close() }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .then(
+                if (!menu.isOpen) Modifier else Modifier
+                    .semantics { paneTitle = title }
+                    .pointerInput(menu) {
+                        awaitEachGesture {
+                            // Not on an action or the app, which take their own touches.
+                            awaitFirstDown().consume()
+                            menu.close()
+                        }
+                    }
+            ),
+    ) {
+        val bounds = shown.bounds
+        if (menu.drawsApp) Box(
+            Modifier
+                .fromTopLeft()
+                .layout { measurable, _ ->
+                    val placeable = measurable.measure(Constraints(maxWidth = bounds.width.roundToInt() + 1))
+                    layout(0, 0) { placeable.place(bounds.left.roundToInt(), bounds.top.roundToInt()) }
+                }
+                // It was held: from that to its usual size.
+                .graphicsLayer {
+                    val lifted = menu.spread.value
+                    scaleX = HeldScale + (1f - HeldScale) * lifted
+                    scaleY = scaleX
+                    alpha = (HeldAlpha + (1f - HeldAlpha) * lifted).coerceAtMost(1f)
+                    // A notification dot is partly outside, and would be cut off.
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                },
+        ) {
+            if (onButton) button(shown.app)
+            else Row(
+                Modifier.clickable(
+                    interactionSource = null,
+                    indication = null,
+                    enabled = menu.isOpen,
+                    onClickLabel = stringResource(R.string.a11y_open),
+                    role = Role.Button,
+                ) { onOpenApp(shown.app) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RowContents(
+                    title = shown.app.name,
+                    style = style,
+                    leading = { AppIcon(shown.app) },
+                    dot = hasDot(shown.app),
+                    trailing = { AppMark(shown.app, style) },
+                )
+            }
+        }
+
+        val listStyle = LocalAppListStyle.current
+        val centered = listStyle == AppListStyle.Centered && !onButton
+        val direction = LocalLayoutDirection.current
+        // Whether the actions are above the app: known once they're laid out.
+        val place = remember(shown) { object { var above = true } }
+        Layout(
+            modifier = Modifier.fromTopLeft(),
+            content = {
+                shown.actions.forEachIndexed { index, action ->
+                    ActionRow(
+                        action = action,
+                        style = style,
+                        showIcon = onButton || listStyle.showsIcons,
+                        iconLast = onButton,
+                        enabled = menu.isOpen,
+                        onClick = { onPick(shown.app, action) },
+                        // They spread out from the app.
+                        modifier = Modifier.graphicsLayer {
+                            alpha = menu.fade.value
+                            val gathered = ActionGather.toPx() * (index + 1) * (1f - menu.spread.value)
+                            translationY = if (place.above) gathered else -gathered
+                        },
+                    )
+                }
+            },
+        ) { measurables, constraints ->
+            val padding = ActionPadding.roundToPx()
+            val margin = ActionScreenMargin.roundToPx()
+            val ltr = direction == LayoutDirection.Ltr
+            // The side the icons, or the names without them, are lined up on.
+            val iconSide = if (onButton) IconSize.roundToPx() / 2 else 0
+            val fromLeft = if (onButton) !ltr else ltr
+            val edge = when {
+                onButton -> bounds.center.x.roundToInt() + if (fromLeft) -iconSide else iconSide
+                fromLeft -> bounds.left.roundToInt()
+                else -> bounds.right.roundToInt()
+            }
+            val room = when {
+                centered -> constraints.maxWidth - 2 * margin
+                fromLeft -> constraints.maxWidth - margin - edge + padding
+                else -> edge + padding - margin
+            }.coerceAtLeast(0)
+            val rows = measurables.map { it.measure(Constraints(maxWidth = room)) }
+            val height = rows.sumOf { it.height }
+            val gap = ActionsGap.roundToPx()
+            val above = bounds.top - gap - height >= topInset.toPx()
+            place.above = above
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                var y = if (above) bounds.top.roundToInt() - gap else bounds.bottom.roundToInt() + gap
+                rows.forEach { row ->
+                    if (above) y -= row.height
+                    val x = when {
+                        centered -> bounds.center.x.roundToInt() - row.width / 2
+                        fromLeft -> edge - padding
+                        else -> edge + padding - row.width
+                    }
+                    row.place(x, y)
+                    if (!above) y += row.height
+                }
+            }
+        }
+    }
+}
+
+/** One of an app's actions, which looks like an app in the list. On a round button, its icon comes last. */
+@Composable
+private fun ActionRow(
+    action: QuickAction,
+    style: RowStyle,
+    showIcon: Boolean,
+    iconLast: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    var touch by remember { mutableStateOf(PressStage.None) }
+    val scale by animateFloatAsState(touch.scale, if (touch == PressStage.None) Motion.Release else Motion.Press, label = "actionScale")
+    val small = style.copy(titleSize = FolderTitleSize, largerWithoutIcon = false)
+    val icon = @Composable {
+        // As wide as the apps' icons, so that they're all in line, but smaller, like the text.
+        Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) {
+            action.icon?.let {
+                Image(
+                    bitmap = it,
+                    contentDescription = null,
+                    modifier = Modifier.size(ActionIconSize).then(if (action.inColor) Modifier.clip(LocalIconShape.current.toShape()) else Modifier),
+                    colorFilter = if (action.inColor) null else ColorFilter.tint(style.text),
+                )
+            }
+        }
+    }
+    Row(
+        modifier
+            .clickable(interactionSource = null, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .pressStage { touch = it }
+            .heightIn(min = ActionHeight)
+            .padding(horizontal = ActionPadding)
+            .graphicsLayer { scaleX = scale; scaleY = scale },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showIcon && !iconLast) {
+            icon()
+            Spacer(Modifier.width(RowIconGap))
+        }
+        Text(
+            text = action.label,
+            style = rowTitleStyle(small).copy(shadow = style.textShadow),
+            color = style.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (showIcon && iconLast) {
+            Spacer(Modifier.width(RowIconGap))
+            icon()
+        }
+    }
+}
+
+/** Easy to hit, and a little closer together than apps. */
+private val ActionHeight = 48.dp
+private val ActionIconSize = 26.dp
+/** Room to touch on either side of an action. */
+private val ActionPadding = 16.dp
+/** Between the app and the action next to it. */
+private val ActionsGap = 8.dp
+private val ActionScreenMargin = 16.dp
+/** How much closer to the app each action starts than the one before it. */
+private val ActionGather = 10.dp

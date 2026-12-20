@@ -36,6 +36,7 @@
     <string name="swipe_down">Rychlé nastavení přejetím</string>
     <string name="last_folder_swipe">Poslední složka přejetím</string>
     <string name="folder_swipe">Složky přejetím</string>
+    <string name="long_press_actions">Akce podržením</string>
     <string name="notification_access_title">Puntíky s oznámením</string>
     <string name="notification_access_reason">Sonet potřebuje přístup k\u00A0oznámením, aby mohl zobrazovat puntíky. Obsah oznámení neopustí vaše zařízení.</string>
     <string name="notification_access_continue">Pokračovat</string>
@@ -119,6 +120,8 @@
     <string name="a11y_remove_from_buttons">Odebrat z kulatých tlačítek</string>
     <string name="a11y_move_button_up">Přesunout nahoru</string>
     <string name="a11y_move_button_down">Přesunout dolů</string>
+    <string name="a11y_quick_actions">Rychlé akce</string>
+    <string name="a11y_no_quick_actions">Žádné rychlé akce</string>
     <string name="a11y_moved">%1$s: přesunuto</string>
     <string name="a11y_added_to_folder">%1$s: přidáno do složky %2$s</string>
     <string name="a11y_removed_from_folder">%1$s: odebráno ze složky</string>

@@ -36,6 +36,7 @@
     <string name="swipe_down">Snabbinställningar med svep</string>
     <string name="last_folder_swipe">Sista mappen med svep</string>
     <string name="folder_swipe">Mappar med svep</string>
+    <string name="long_press_actions">Åtgärder med långt tryck</string>
     <string name="notification_access_title">Aviseringsprickar</string>
     <string name="notification_access_reason">Sonet behöver åtkomst till aviseringar för att visa prickar. Innehållet i aviseringarna lämnar inte din enhet.</string>
     <string name="notification_access_continue">Fortsätt</string>
@@ -117,6 +118,8 @@
     <string name="a11y_remove_from_buttons">Ta bort från de runda knapparna</string>
     <string name="a11y_move_button_up">Flytta uppåt</string>
     <string name="a11y_move_button_down">Flytta nedåt</string>
+    <string name="a11y_quick_actions">Snabbåtgärder</string>
+    <string name="a11y_no_quick_actions">Inga snabbåtgärder</string>
     <string name="a11y_moved">%1$s har flyttats</string>
     <string name="a11y_added_to_folder">%1$s har lagts till i %2$s</string>
     <string name="a11y_removed_from_folder">%1$s har tagits bort från mappen</string>

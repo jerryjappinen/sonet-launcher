@@ -5,6 +5,7 @@ import com.lateralnord.sonetlauncher.data.AppListStyle
 import com.lateralnord.sonetlauncher.data.IconShape
 import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.PlacedWidget
+import com.lateralnord.sonetlauncher.data.QuickAction
 import com.lateralnord.sonetlauncher.data.Wallpaper
 
 /** Everything the home screen can change. Implemented by the ViewModel. */
@@ -25,6 +26,9 @@ interface LauncherActions {
     fun setSwipeDown(on: Boolean)
     fun setLastFolderSwipe(on: Boolean)
     fun setFolderSwipe(on: Boolean)
+    fun setQuickActions(on: Boolean)
+    /** What [app] offers to do, the most important first: often nothing. */
+    suspend fun quickActions(app: AppEntry): List<QuickAction>
     fun setHighContrastText(on: Boolean)
     fun setLocked(on: Boolean)
     fun setHideStatusBar(hide: Boolean)

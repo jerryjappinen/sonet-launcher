@@ -109,6 +109,9 @@ import com.lateralnord.sonetlauncher.data.withAppIn
 import com.lateralnord.sonetlauncher.system.appVersion
 import com.lateralnord.sonetlauncher.system.expandNotificationShade
 import com.lateralnord.sonetlauncher.system.launchApp
+import com.lateralnord.sonetlauncher.system.launchQuickAction
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.lateralnord.sonetlauncher.system.openAppInfo
 import com.lateralnord.sonetlauncher.system.openOwnAppInfo
 import com.lateralnord.sonetlauncher.system.openFontSizeSettings
@@ -196,6 +199,8 @@ fun LauncherScreen(
     lastFolderSwipe: Boolean,
     // Chosen in Launcher preferences: swiping up from a folder's name opens it, and down on an open one closes it.
     folderSwipe: Boolean,
+    // Chosen in Launcher preferences: holding an app shows what it offers to do, above it.
+    quickActions: Boolean,
     // Chosen in Launcher preferences: even lighter (or darker) text and one-color icons in the list.
     highContrastText: Boolean,
     // Which of Sonet's own wallpapers is in use, if any.
@@ -296,6 +301,11 @@ fun LauncherScreen(
     val landing = remember(scope, haptics, density) {
         Landing(scope, with(density) { NudgeVelocity.toPx() }) { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
     }
+    // What the app being held offers to do, if that's on: stays after the finger lifts, unless the app is dragged.
+    val currentActions by rememberUpdatedState(actions)
+    val quickMenu = remember(scope) { QuickMenu(scope) { currentActions.quickActions(it) } }
+    fun openQuickMenu(app: AppEntry, place: LandingPlace) { if (quickActions && !app.isShortcut) quickMenu.open(app, place) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { quickMenu.close() }
     // An app is being dragged inside the open folder; outside it, [drag] takes over.
     var draggingInFolder by remember { mutableStateOf(false) }
     // The folder just made by dropping an app on another, until it's open and being named.
@@ -303,6 +313,8 @@ fun LauncherScreen(
     val newFolderName = stringResource(R.string.new_folder)
     var screenHeight by remember { mutableIntStateOf(0) }
     var screenWidth by remember { mutableIntStateOf(0) }
+    // The menu is placed for the screen as it was.
+    LaunchedEffect(screenWidth, screenHeight) { quickMenu.close() }
     // The home screen's sheet (widgets and preferences), from a long press on empty space or a
     // divider; open while this is set: where a widget picked in it goes (a WidgetSlot).
     var sheetWidgetSlot by rememberSaveable { mutableStateOf<String?>(null) }
@@ -450,6 +462,7 @@ fun LauncherScreen(
     fun resetToTop() {
         // First, as it may bring back the folder the app came from.
         drag.cancel()
+        quickMenu.close()
         openFolder = null
         folderBehind = null
         trashedApp = null
@@ -628,6 +641,15 @@ fun LauncherScreen(
             }
         }
     }
+    /**
+     * Opens the menu that holding [app] does, also when that's off: the setting is only for touch, as
+     * locking is. Screen readers then have only the menu to go through.
+     */
+    fun quickMenuActions(app: AppEntry, place: LandingPlace) = if (app.isShortcut) emptyList() else listOf(
+        a11yAction(resources.getString(R.string.a11y_quick_actions)) {
+            quickMenu.open(app, place, onNone = { announce(resources.getString(R.string.a11y_no_quick_actions)) })
+        },
+    )
     /** What dropping [app] on the trash offers. */
     fun trashActions(app: AppEntry) = listOf(
         a11yAction(resources.getString(hideLabel(app, hidden = sections.hidden.any { it.key == app.key }))) {
@@ -654,6 +676,7 @@ fun LauncherScreen(
     }
     /** For an app in the main list's section [sectionIndex] of [mainSections]. */
     fun mainAppActions(app: AppEntry, sectionIndex: Int, mainSections: List<MainSection>) = buildList {
+        addAll(quickMenuActions(app, LandingPlace.InList(app.key)))
         addAll(sectionActions(app, sectionIndex, mainSections) { onDrop(app, it) })
         sections.groups.forEach { section ->
             val group = section.group
@@ -668,6 +691,7 @@ fun LauncherScreen(
     }
     /** For an app in the open folder [groupId] (null: the hidden apps). */
     fun folderAppActions(app: AppEntry, groupId: String?) = buildList {
+        addAll(quickMenuActions(app, LandingPlace.InFolder(groupId ?: HIDDEN_APPS, app.key)))
         if (groupId != null) {
             val folder = sections.group(groupId)?.sections.orEmpty()
             val index = folder.indexOfFirst { section -> section.apps.any { it.key == app.key } }
@@ -685,6 +709,7 @@ fun LauncherScreen(
     }
     /** For the round button in [slot] (0 is the bottom), showing [app]. */
     fun roundButtonActions(app: AppEntry, slot: Int) = buildList {
+        addAll(quickMenuActions(app, LandingPlace.OnButton(app.key)))
         add(a11yAction(resources.getString(R.string.a11y_remove_from_buttons)) {
             actions.removeFromSlots(app)
             announce(resources.getString(R.string.a11y_removed_from_buttons, app.name))
@@ -933,6 +958,7 @@ fun LauncherScreen(
         LocalSectionLineColor provides wallpaperStyle.text,
         LocalListContents provides listContents,
         LocalLanding provides landing,
+        LocalQuickMenu provides quickMenu,
         LocalLocked provides locked,
         LocalDottedApps provides if (notificationDots) dottedApps else emptySet(),
         LocalPressRipples provides pressRipples,
@@ -973,7 +999,8 @@ fun LauncherScreen(
                         } else Modifier
                     )
                     // A subtler shrink than the round buttons': the list is much bigger.
-                    .homeContent(folderShown, homeFade, homeShrink, shrink = 0.04f)
+                    .homeContent(folderShown, homeFade, homeShrink, shrink = HomeListShrink)
+                    .behindQuickMenu(inFolder = false, shrink = HomeListShrink)
                     .graphicsLayer {
                         val scale = 1f - SheetListShrink * sheetShrink.value
                         scaleX = scale
@@ -1206,16 +1233,20 @@ fun LauncherScreen(
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                     landing.cancel()
                                     drag.start(app, it, sectionTarget)
+                                    openQuickMenu(app, LandingPlace.InList(app.key))
                                 },
-                                onDrag = { drag.move(it) },
-                                // Dragged: drop it. Held still: nothing happens.
+                                onDrag = {
+                                    drag.move(it)
+                                    if (drag.moved) quickMenu.close(dragged = true)
+                                },
+                                // Dragged: drop it. Held still: nothing happens, and its quick actions stay.
                                 onRelease = {
                                     drag.finish()?.let { (dropped, target) ->
                                         land(dropped, drag.pointer, target)
                                         onDrop(dropped, target)
                                     }
                                 },
-                                onCancel = { cancelDrag(LandingPlace.InList(app.key)) },
+                                onCancel = { quickMenu.close(); cancelDrag(LandingPlace.InList(app.key)) },
                             ),
                             leading = { AppIcon(app) },
                             landingPlace = LandingPlace.InList(app.key),
@@ -1386,6 +1417,8 @@ fun LauncherScreen(
                     val target = DropTarget.Slot(slot)
                     val slotModifier = Modifier
                         .homeContent(folderShown, homeFade, homeShrink)
+                        .behindQuickMenu(inFolder = false, shrink = HomeButtonShrink)
+                        .quickMenuPlace(app?.let { LandingPlace.OnButton(it.key) })
                         .then(if (app == null) Modifier else Modifier.entrance(entrance, "button:" + app.key))
                         .dropTarget(drag, target)
                     if (app == null) {
@@ -1412,15 +1445,19 @@ fun LauncherScreen(
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                         landing.cancel()
                                         drag.start(app, it, section = null)
+                                        openQuickMenu(app, LandingPlace.OnButton(app.key))
                                     },
-                                    onDrag = { drag.move(it) },
+                                    onDrag = {
+                                        drag.move(it)
+                                        if (drag.moved) quickMenu.close(dragged = true)
+                                    },
                                     onRelease = {
                                         drag.finish()?.let { (dropped, target) ->
                                             land(dropped, drag.pointer, target)
                                             onDropFromButton(dropped, target)
                                         }
                                     },
-                                    onCancel = { cancelDrag(LandingPlace.OnButton(app.key)) },
+                                    onCancel = { quickMenu.close(); cancelDrag(LandingPlace.OnButton(app.key)) },
                                 ),
                                 modifier = slotModifier,
                                 accessibilityActions = roundButtonActions(app, slot),
@@ -1471,6 +1508,7 @@ fun LauncherScreen(
                         onLongPressEnd = ::close,
                         inside = folderDrags[place],
                         droppedSections = settlingFolder?.takeIf { it.first == folder }?.second,
+                        onHold = ::openQuickMenu,
                         drag = drag,
                         onDropOut = { app, groupId, target ->
                             land(app, drag.pointer, target)
@@ -1481,6 +1519,32 @@ fun LauncherScreen(
                     )
                 }
             }
+
+            // What's behind it is as behind a folder, which has its own already.
+            if (quickMenu.inFolder == false) WallpaperScrim(
+                contrast.folderScrim,
+                centered = appListStyle == AppListStyle.Centered,
+                Modifier.matchParentSize().graphicsLayer { alpha = quickMenu.fade.value },
+                fadeY = FolderScrimFadeY,
+            )
+            QuickMenuLayer(
+                menu = quickMenu,
+                style = wallpaperStyle,
+                topInset = statusBarPadding.calculateTopPadding(),
+                button = { app ->
+                    AppButton(
+                        app = app,
+                        buttonColors = buttonColors,
+                        dotColor = contrast.dot,
+                        glow = scrim,
+                        highlighted = false,
+                        dimmed = false,
+                        gestures = Modifier,
+                    ) { quickMenu.close(); launchApp(context, app) }
+                },
+                onOpenApp = { app -> quickMenu.close(); openFolder = null; launchApp(context, app) },
+                onPick = { app, action -> quickMenu.close(); openFolder = null; launchQuickAction(context, app, action) },
+            )
 
             // Where a dragged app can be dropped to hide or uninstall it: above an open folder
             // too, and in line with the round buttons.
@@ -1555,6 +1619,8 @@ fun LauncherScreen(
             onLastFolderSwipeChange = actions::setLastFolderSwipe,
             folderSwipe = folderSwipe,
             onFolderSwipeChange = actions::setFolderSwipe,
+            quickActions = quickActions,
+            onQuickActionsChange = actions::setQuickActions,
             highContrastText = highContrastText,
             onHighContrastTextChange = actions::setHighContrastText,
             locked = locked,

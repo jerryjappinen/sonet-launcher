@@ -36,6 +36,7 @@
     <string name="swipe_down">Pika-asetukset pyyhkäisyllä</string>
     <string name="last_folder_swipe">Viimeinen kansio pyyhkäisyllä</string>
     <string name="folder_swipe">Kansiot pyyhkäisyllä</string>
+    <string name="long_press_actions">Toiminnot pitkällä painalluksella</string>
     <string name="notification_access_title">Ilmoitusten pistemerkit</string>
     <string name="notification_access_reason">Sonet tarvitsee ilmoitusten käyttöoikeuden näyttääkseen pistemerkit. Ilmoitusten sisältö ei poistu laitteeltasi.</string>
     <string name="notification_access_continue">Jatka</string>
@@ -117,6 +118,8 @@
     <string name="a11y_remove_from_buttons">Poista pyöreistä painikkeista</string>
     <string name="a11y_move_button_up">Siirrä ylös</string>
     <string name="a11y_move_button_down">Siirrä alas</string>
+    <string name="a11y_quick_actions">Pikatoiminnot</string>
+    <string name="a11y_no_quick_actions">Ei pikatoimintoja</string>
     <string name="a11y_moved">%1$s siirretty</string>
     <string name="a11y_added_to_folder">%1$s lisätty kansioon %2$s</string>
     <string name="a11y_removed_from_folder">%1$s poistettu kansiosta</string>

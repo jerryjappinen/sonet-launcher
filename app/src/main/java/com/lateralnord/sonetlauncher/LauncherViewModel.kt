@@ -97,6 +97,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val swipeDown: StateFlow<Boolean> = preferencesStore.swipeDown
     val lastFolderSwipe: StateFlow<Boolean> = preferencesStore.lastFolderSwipe
     val folderSwipe: StateFlow<Boolean> = preferencesStore.folderSwipe
+    val quickActions: StateFlow<Boolean> = preferencesStore.quickActions
     val highContrastText: StateFlow<Boolean> = preferencesStore.highContrastText
     val locked: StateFlow<Boolean> = preferencesStore.locked
     val hideStatusBar: StateFlow<Boolean> = preferencesStore.hideStatusBar
@@ -361,6 +362,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     override fun setLastFolderSwipe(on: Boolean) = preferencesStore.setLastFolderSwipe(on)
     override fun setFolderSwipe(on: Boolean) = preferencesStore.setFolderSwipe(on)
+
+    override fun setQuickActions(on: Boolean) = preferencesStore.setQuickActions(on)
+
+    override suspend fun quickActions(app: AppEntry) = repository.quickActions(app, colored = coloredIcons.value)
 
     override fun setHighContrastText(on: Boolean) = preferencesStore.setHighContrastText(on)
 

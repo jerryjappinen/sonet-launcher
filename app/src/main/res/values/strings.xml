@@ -50,6 +50,8 @@
     <string name="last_folder_swipe">Last folder swipe</string>
     <!-- A setting: swiping up from a folder's name on the home screen opens it, and swiping down on an open folder closes it. -->
     <string name="folder_swipe">Folder swipe</string>
+    <!-- A setting: holding an app shows what it offers to do, such as "New message", above it. Named for the gesture, like the swipes above. -->
+    <string name="long_press_actions">Long press actions</string>
     <!-- Shown before Android's settings open, where the user gives Sonet notification access. -->
     <string name="notification_access_title">Notification dots</string>
     <string name="notification_access_reason">Sonet needs notification access to show dots. Notification content will not leave your device.</string>
@@ -151,6 +153,10 @@
     <string name="a11y_remove_from_buttons">Remove from round buttons</string>
     <string name="a11y_move_button_up">Move up</string>
     <string name="a11y_move_button_down">Move down</string>
+    <!-- What an app offers to do, such as "New message": opens the menu with them, and is its name. Not long_press_actions, as it opens without a long press. -->
+    <string name="a11y_quick_actions">Quick actions</string>
+    <!-- Said when an app has none. -->
+    <string name="a11y_no_quick_actions">No quick actions</string>
     <string name="a11y_moved">%1$s moved</string>
     <string name="a11y_added_to_folder">%1$s added to %2$s</string>
     <string name="a11y_removed_from_folder">%1$s removed from folder</string>

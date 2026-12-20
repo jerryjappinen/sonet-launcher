@@ -36,6 +36,7 @@
     <string name="swipe_down">スワイプでクイック設定</string>
     <string name="last_folder_swipe">スワイプで最後のフォルダ</string>
     <string name="folder_swipe">スワイプでフォルダ</string>
+    <string name="long_press_actions">長押しで操作</string>
     <string name="notification_access_title">通知ドット</string>
     <string name="notification_access_reason">Sonet でドットを表示するには、通知へのアクセスが必要です。通知の内容がデバイスの外に出ることはありません。</string>
     <string name="notification_access_continue">続行</string>
@@ -116,6 +117,8 @@
     <string name="a11y_remove_from_buttons">丸いボタンから削除</string>
     <string name="a11y_move_button_up">上に移動</string>
     <string name="a11y_move_button_down">下に移動</string>
+    <string name="a11y_quick_actions">クイック操作</string>
+    <string name="a11y_no_quick_actions">クイック操作はありません</string>
     <string name="a11y_moved">%1$s を移動しました</string>
     <string name="a11y_added_to_folder">%1$s を「%2$s」に追加しました</string>
     <string name="a11y_removed_from_folder">%1$s をフォルダから削除しました</string>
