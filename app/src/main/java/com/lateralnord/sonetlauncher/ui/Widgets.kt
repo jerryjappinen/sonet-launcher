@@ -464,11 +464,11 @@ fun WidgetRow(
                     }
                     ResizeHandle(frameColor, Modifier.align(Alignment.CenterEnd).offset(x = edge), onDrag = { dx, _ -> dragHorizontally(dx) }, onEnd = end)
                 }
-                // On the frame's top edge, near the corner at its end.
+                // At the frame's top corner, as far outside of it at the top as at the side.
                 RemoveButton(
                     color = frameColor,
                     onClick = onRemove,
-                    modifier = Modifier.align(Alignment.TopEnd).offset(x = HandleTouchSize / 2 + FrameInset - RemoveButtonInset, y = -(HandleTouchSize / 2 + FrameInset)),
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = edge - RemoveButtonInset, y = RemoveButtonInset - edge),
                 )
             }
         }
@@ -480,8 +480,8 @@ private val FrameWidth = 2.dp
 private val HandleTouchSize = 48.dp
 private val HandleSize = 16.dp
 private val RemoveButtonSize = 28.dp
-/** How far the remove button is from the frame's corner, along its top edge. */
-private val RemoveButtonInset = 12.dp
+/** How far in the remove button is from the frame's corner, both ways: right at it, it would touch the edge of the screen. */
+private val RemoveButtonInset = 4.dp
 
 /** A round X button on the resize frame: removes the widget. */
 @Composable
