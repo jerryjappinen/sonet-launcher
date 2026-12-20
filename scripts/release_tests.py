@@ -585,6 +585,41 @@ def lock():
 
 
 @test
+def wallpaper_row():
+    """Swiping the wallpapers back to their start, which doesn't change the page, and on from there, which does"""
+    preferences()
+    first, x_start = element("Blue"), element("Blue").left
+    y = (first.top + first.bottom) // 2
+
+    def hold(*xs):
+        """Moves through [xs], and stays down at the last."""
+        sh(f"input motionevent DOWN {xs[0]} {y}; " + "; ".join(f"input motionevent MOVE {x} {y}" for x in (*xs[1:], xs[-1])) + "; sleep .3")
+
+    def let_go(x):
+        sh(f"input motionevent UP {x} {y}")
+        time.sleep(1)
+
+    swipe(900, y, 500, y, 0.4)
+    check("the wallpapers scroll", element("Violet").left < 500 and not any(e.name == "Blue" and e.left == x_start for e in screen()))
+    hold(150, 300, 500, 700, 850, 1000)
+    held = element("Blue").left
+    picture("wallpaper-row")
+    let_go(1000)
+    check("the page stays put as they get back to their start", held == x_start)
+    check("the page is the same after that", has(text("more_settings")))
+    hold(800, 650, 500, 700, 900, 1050)
+    held = element("Blue").left
+    let_go(1050)
+    check("the page stays put for a swipe there and back", held == x_start and has(text("more_settings")))
+    for seconds in (0.12, 0.3):
+        swipe(900, y, 500, y, 0.4)
+        swipe(150, y, 1000, y, seconds)
+        check(f"a flick of {seconds} s back to their start leaves the page", has(text("more_settings")))
+    swipe(300, y, 900, y)
+    check("a swipe from their start goes to the widgets", has(WIDGET))
+
+
+@test
 def preferences_kept():
     """Every launcher preference: it changes, and is kept after a restart"""
     def value(key):

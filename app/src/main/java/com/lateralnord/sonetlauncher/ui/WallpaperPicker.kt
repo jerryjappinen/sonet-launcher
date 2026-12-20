@@ -1,5 +1,7 @@
 package com.lateralnord.sonetlauncher.ui
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,6 +44,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -52,6 +57,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.Wallpaper
@@ -69,10 +75,12 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) -> Unit, onMore: () -> Unit) {
     val index = WallpaperPicture.entries.indexOf(current as? WallpaperPicture)
+    val scroll = rememberScrollState(centeredScroll(index, WallpaperSize.width))
     Row(
         Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState(centeredScroll(index, WallpaperSize.width)))
+            .nestedScroll(remember(scroll) { StopAtStart(scroll) })
+            .horizontalScroll(scroll)
             .selectableGroup()
             // Room above for the ring, which the scrolling would cut off.
             .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 8.dp),
@@ -81,6 +89,39 @@ internal fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) -
         WallpaperPicture.entries.forEach { WallpaperButton(it, selected = it == current, onClick = { onPick(it) }) }
         MoreWallpapersButton(onMore)
     }
+}
+
+/**
+ * Nested-scroll hook for a row that scrolls sideways, in a pager: a swipe that has scrolled the row ends
+ * at the row's start, rather than going on to the page before. One that starts there does change the page.
+ */
+private class StopAtStart(private val scroll: ScrollState) : NestedScrollConnection {
+    private var gestureActive = false
+    private var scrolled = false
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (source == NestedScrollSource.UserInput && !gestureActive) {
+            gestureActive = true
+            scrolled = false
+        }
+        return Offset.Zero
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (consumed.x != 0f) scrolled = true
+        return if (stops) Offset(available.x, 0f) else Offset.Zero
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        gestureActive = false
+        return Velocity.Zero
+    }
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
+        if (stops) Velocity(available.x, 0f) else Velocity.Zero
+
+    /** Not at the other end, where the row stretches. */
+    private val stops get() = scrolled && !scroll.canScrollBackward
 }
 
 /**
