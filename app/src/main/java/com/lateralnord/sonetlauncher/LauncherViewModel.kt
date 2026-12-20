@@ -78,7 +78,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val workName = application.getString(R.string.work)
     private val dividerStore = DividerStore(application)
     private val hiddenStore = HiddenAppsStore(application)
-    private val preferencesStore = LauncherPreferencesStore(application)
+    private val preferencesStore = LauncherPreferencesStore(application, newUser = !groupStore.defaultsSeeded)
     private val widgetStore = WidgetStore(application)
     private val slotsStore = ButtonSlotsStore(application)
     val widgetHost = WidgetHost(application, onRemoved = ::removeWidget)
