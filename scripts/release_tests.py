@@ -337,6 +337,40 @@ def renaming():
     check("the new name is kept after a restart", has("Things") and not has("Google"))
 
 
+def lit(left, top, right, bottom):
+    """Whether text or an icon shows in that part of the screen, for what isn't read from it: it stands out from any wallpaper."""
+    data = adb("exec-out", "screencap")
+    width = int.from_bytes(data[:4], "little")
+    # After a header of four numbers, four bytes for each pixel.
+    greens = [data[16 + 4 * (y * width + x) + 1] for y in range(top, bottom, 3) for x in range(left, right, 3)]
+    return max(greens) - min(greens) > 100
+
+
+@test
+def reopening():
+    """Swiping a folder open again right after closing it: its name comes along"""
+    more_settings()
+    tap(text("last_folder_swipe"))
+    home()
+    folder_at("Google")
+    row = next(e for e in screen() if e.name == "Google" and not e.clickable and e.left < 200)
+    # Only the start of the name: an app in the open folder could be beside it.
+    start_of_name = (row.left, row.top, row.left + 30, row.bottom)
+    check("the name is in its row", lit(*start_of_name))
+    # Its name takes about 0.3 seconds to get back to its row, and the folder is gone a little before.
+    # Both swipes take as long to start, so what counts is the time between them.
+    for gap in (0.28, 0.32, 0.36, 0.4):
+        swipe_up(EMPTY_X, 1500)
+        # The second one is slow, so that it's still on its way for the screenshot.
+        sh(f"(input swipe 700 1300 700 1720 60 &); sleep {gap}; (input swipe {EMPTY_X} 1600 {EMPTY_X} 1100 1500 &); sleep 1")
+        shown = lit(*start_of_name)
+        picture(f"reopening-{gap}")
+        time.sleep(1.2)
+        check(f"it opens again after {gap} s", has("Gmail", "Maps"))
+        check(f"its name isn't left behind after {gap} s", not shown)
+        home()
+
+
 @test
 def folder_swipes():
     """Swiping up from a folder's name, and from anywhere for the last folder"""
@@ -673,14 +707,6 @@ def languages():
         picture(f"language-{tag}")
         back()
         back()
-
-
-def lit(left, top, right, bottom):
-    """Whether something bright shows in that part of the screen, for what isn't read from it."""
-    data = adb("exec-out", "screencap")
-    width = int.from_bytes(data[:4], "little")
-    # After a header of four numbers, four bytes for each pixel.
-    return any(min(data[(at := 16 + 4 * (y * width + x)):at + 3]) > 200 for y in range(top, bottom, 3) for x in range(left, right, 3))
 
 
 @test
