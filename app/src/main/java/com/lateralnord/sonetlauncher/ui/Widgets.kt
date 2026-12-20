@@ -103,6 +103,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.viewinterop.AndroidView
+import android.view.ViewGroup
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -420,10 +421,13 @@ fun WidgetRow(
                     }
                 }
         ) {
+            val focusLayer = LocalFocusLayer.current
             // A new view needs a new place.
             key(view) {
                 AndroidView(
                     factory = { view.also { (it.parent as? android.view.ViewGroup)?.removeView(it) } },
+                    // Out of reach behind a folder or the preferences.
+                    update = { it.descendantFocusability = if (focusLayer.onTop) ViewGroup.FOCUS_BEFORE_DESCENDANTS else ViewGroup.FOCUS_BLOCK_DESCENDANTS },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(height)
@@ -493,6 +497,7 @@ private fun RemoveButton(color: Color, onClick: () -> Unit, modifier: Modifier) 
         modifier
             .size(HandleTouchSize)
             .systemGestureExclusion()
+            .focusItem(color = color, outset = (-10).dp, first = false)
             .clickable(
                 interactionSource = null,
                 indication = null,
@@ -784,6 +789,7 @@ private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, drag: Shel
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
+            .focusItem(RoundedCornerShape(ShelfCellCornerRadius - 4.dp), outset = (-4).dp)
             .clickable(onClick = onClick)
             .longPressDrag(
                 key = choice,
@@ -850,7 +856,7 @@ private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, drag: Shel
                         .graphicsLayer { scaleX = scale; scaleY = scale }
                         .clip(RoundedCornerShape(corner))
                 ) {
-                    key(hostView) { AndroidView(factory = { hostView!! }, modifier = Modifier.fillMaxSize()) }
+                    key(hostView) { AndroidView(factory = { hostView!!.also { it.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS } }, modifier = Modifier.fillMaxSize()) }
                 }
                 // Above the widget's own views, so a tap picks the widget instead of reaching them.
                 Box(Modifier.matchParentSize().pointerInput(Unit) {})

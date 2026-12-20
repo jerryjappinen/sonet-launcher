@@ -102,6 +102,7 @@ internal fun TopTapArea(
         modifier
             .fillMaxWidth()
             .height(maxOf(statusBarHeight, MinTouchHeight))
+            .focusItem(color = style.text, outset = (-2).dp, first = false)
             .clickable(
                 interactionSource = null,
                 indication = null,

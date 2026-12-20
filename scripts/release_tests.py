@@ -156,6 +156,32 @@ def drag(x1, y1, x2, y2, hold=0.9):
     time.sleep(1.2)
 
 
+def press(*keys, source="keyboard"):
+    """One after another, as from a keyboard or a "gamepad"."""
+    for key in keys:
+        sh(f"input {source} keyevent KEYCODE_{key}")
+        time.sleep(0.25)
+    time.sleep(0.5)
+
+
+def selected():
+    """The name of what's selected with the keys."""
+    dump = adb("exec-out", "uiautomator dump /dev/tty").decode(errors="replace")
+    if "</hierarchy>" not in dump:
+        return None
+    for node in ET.fromstring(dump[dump.index("<?xml"):dump.index("</hierarchy>") + 12]).iter("node"):
+        if node.get("focused") == "true" and node.get("package") == APP:
+            return next((n.get("content-desc") or n.get("text") for n in node.iter("node") if n.get("content-desc") or n.get("text")), None)
+    return None
+
+
+def selects(name):
+    end = time.time() + 5
+    while (now := selected()) != name:
+        if time.time() > end:
+            raise Failed(f"{name!r} is selected, and not {now!r}")
+
+
 def press_empty(seconds=0.9):
     sh(f"input swipe {EMPTY_X} 250 {EMPTY_X} 250 {int(seconds * 1000)}")
     time.sleep(0.8)
@@ -539,6 +565,123 @@ def quick_actions():
 
 
 @test
+def keys():
+    """Going around with a keyboard and a gamepad: the list, a round button, a folder and the preferences"""
+    def lights_up(name):
+        """The ring around it, which is left of the icon."""
+        e = element(name)
+        y = (e.top + e.bottom) // 2
+        return lit(e.left + 12, y - 10, e.left + 32, y + 10)
+
+    # The tests open Sonet as any other app. Right after it's installed, really going home starts another
+    # home screen, where nothing is selected yet.
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(1.5)
+    tap_at(EMPTY_X, 400)
+    check("nothing is selected with touch", selected() is None and not lights_up("Messages"))
+    # The first key only says that there are keys.
+    press("DPAD_DOWN")
+    for _ in range(3):
+        if selected() == "Contacts":
+            break
+        press("DPAD_DOWN" if selected() is None else "DPAD_UP")
+    selects("Contacts")
+    press("DPAD_DOWN")
+    selects("Messages")
+    check("what's selected has a ring", lights_up("Messages"))
+    picture("keys-selected")
+
+    press("DPAD_RIGHT", source="gamepad")
+    selects("Camera")
+    press("DPAD_LEFT", source="gamepad")
+    selects("Messages")
+    # Phone, Calendar, Chrome, Clock, Files, Photos, Google.
+    press(*["DPAD_DOWN"] * 7, source="gamepad")
+    selects("Google")
+
+    press("BUTTON_A", source="gamepad")
+    selects("Drive")
+    press(*["DPAD_DOWN"] * 9, source="gamepad")
+    selects("YT Music")
+    picture("keys-folder")
+    press("BUTTON_B", source="gamepad")
+    check("B closes the folder", has("Contacts"))
+    selects("Google")
+    press("ENTER")
+    selects("Drive")
+    press("ESCAPE")
+    check("Escape closes the folder", has("Contacts"))
+    selects("Google")
+
+    preferences()
+    selects(text("color_white"))
+    press("ESCAPE")
+    check("Escape closes the preferences", at_home())
+    selects("Google")
+    press("DPAD_UP", "DPAD_UP", "DPAD_UP", "ENTER")
+    wait_for("Enter opens an app", lambda: "deskclock" in in_front(), 5)
+    home()
+
+
+@test
+def menu_key():
+    """An app's quick actions with the Menu key or a gamepad's Y, also when holding apps doesn't show them"""
+    def go_to(name, key="DPAD_DOWN", sure=0):
+        """[sure] of the steps are taken without looking, which is slow."""
+        press(*[key] * sure)
+        for _ in range(12):
+            if selected() == name:
+                return
+            press(key)
+        selects(name)
+
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(1.5)
+    check("holding apps doesn't show them", saved("long_press_actions") != "true")
+    go_to("Clock", sure=5)
+    press("MENU")
+    wait_for("Menu shows them", lambda: has("Clock", "Create timer") and not has("Photos"), 3)
+    first = selected()
+    check("one of them is selected", first not in (None, "Clock"))
+    picture("menu-key")
+    press("DPAD_DOWN")
+    check("the arrows go to another", selected() not in (None, first))
+    press("ESCAPE")
+    check("Escape closes them", has("Photos") and not has("Create timer"))
+    selects("Clock")
+    press("BUTTON_Y", source="gamepad")
+    wait_for("Y shows them", lambda: has("Create timer") and not has("Photos"), 3)
+    press("BUTTON_Y", source="gamepad")
+    check("Y again closes them", has("Photos") and not has("Create timer"))
+    selects("Clock")
+
+    press("DPAD_RIGHT")
+    selects("Camera")
+    press("BUTTON_Y", source="gamepad")
+    check("Y does nothing for an app without any", has("Photos"))
+    selects("Camera")
+    press("DPAD_LEFT")
+
+    go_to("Google", sure=3)
+    press("ENTER")
+    go_to("YouTube")
+    press("BUTTON_Y", source="gamepad")
+    wait_for("Y shows them in a folder", lambda: has("YouTube", "Search") and not has("Maps"), 3)
+    picture("menu-key-folder")
+    press("BUTTON_B", source="gamepad")
+    check("B only closes them, not the folder", has("YouTube", "Maps"))
+    selects("YouTube")
+    home()
+
+    go_to("Clock", "DPAD_UP", sure=3)
+    press("MENU")
+    go_to("Create timer")
+    press("ENTER")
+    wait_for("Enter does the action", lambda: "deskclock" in in_front(), 5)
+    home()
+
+
+@test
 def hiding():
     """Hiding an app by dragging it to the trash, and bringing it back"""
     def to_trash(name):
@@ -853,6 +996,17 @@ def right_to_left():
     picture("right-to-left-widget")
     home()
     check("dragging its left edge inwards makes it narrower", '&quot;width&quot;' in saved("widgets") and element(WIDGET).left > widget.left + 150)
+
+    home()
+    for _ in range(4):
+        press("DPAD_DOWN")
+        if selected():
+            break
+    row = selected()
+    press("DPAD_LEFT")
+    check("the left arrow goes to the round buttons, and the right one back", selected() not in (None, row))
+    press("DPAD_RIGHT")
+    selects(row)
 
 
 @test

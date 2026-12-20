@@ -58,6 +58,7 @@ internal fun AppButton(
     gestures: Modifier,
     // For screen readers, standing in for dragging the button (see roundButtonActions).
     accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
+    onMenuKey: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val scale by animateFloatAsState(if (highlighted) SlotHoverScale else 1f, label = "buttonScale")
@@ -83,6 +84,8 @@ internal fun AppButton(
             Modifier
                 .wallpaperGlow(glow, size * 0.85f)
                 .size(size)
+                .onMenuKey(onMenuKey)
+                .focusItem(shape.toShape(), color = fill, first = false, over = ListEdge.End)
                 .clip(shape.toShape())
                 .then(if (colored != null) Modifier else Modifier.background(fill))
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.a11y_open), onClick = onClick)

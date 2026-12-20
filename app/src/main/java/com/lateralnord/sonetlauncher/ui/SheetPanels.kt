@@ -75,6 +75,7 @@ internal fun AboutPanel(
     SheetPanel(stringResource(R.string.about), onClose, modifier) {
         Column(
             Modifier
+                .focusItem(RoundedCornerShape(24.dp), outset = 0.dp, first = false)
                 .clip(RoundedCornerShape(24.dp))
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.app_info), onClick = onOpenAppInfo)
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
@@ -111,6 +112,7 @@ private fun AboutLink(label: Int, onClick: () -> Unit) = Text(
     color = MaterialTheme.colorScheme.primary,
     textAlign = TextAlign.Center,
     modifier = Modifier
+        .focusItem(outset = 0.dp)
         .clip(CircleShape)
         .clickable(role = Role.Button, onClick = onClick)
         .padding(horizontal = 16.dp, vertical = 4.dp),
@@ -187,6 +189,7 @@ internal fun BigButton(label: String, modifier: Modifier = Modifier, accented: B
     val colors = MaterialTheme.colorScheme
     Box(
         modifier
+            .focusItem()
             .clip(CircleShape)
             .background(if (accented) colors.primary else colors.surfaceContainerHighest)
             .clickable(role = Role.Button, onClick = onClick)
@@ -235,6 +238,7 @@ private fun SheetPanel(
                 .bringIntoViewRequester(top)
                 .padding(CloseButtonMargin)
                 .size(CloseButtonSize)
+                .focusItem(first = false)
                 .clip(CircleShape)
                 // Like the pills.
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)

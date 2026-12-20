@@ -150,6 +150,8 @@ internal fun FolderPopupHost(
     onDropOut: (app: AppEntry, groupId: String?, target: DropTarget?) -> Unit,
     // Screen-reader actions for an app in the folder (see folderAppActions).
     appActions: (AppEntry) -> List<CustomAccessibilityAction>,
+    /** With the Menu key: see [onMenuKey]. */
+    onAppMenuKey: (AppEntry) -> Unit,
     // Whether an app is being dragged and is still inside the folder.
     onDraggingInside: (Boolean) -> Unit,
 ) {
@@ -481,6 +483,7 @@ internal fun FolderPopupHost(
                 landingPlace = LandingPlace.InFolder(folderId, app.key),
                 onClickLabel = stringResource(R.string.a11y_open),
                 accessibilityActions = appActions(app),
+                onMenuKey = { onAppMenuKey(app) },
                 // Like the main list: shrinks and fades a little while held, fades more once dragged.
                 pressed = isHeld && !inside.moved,
                 dimmed = isHeld && inside.moved,

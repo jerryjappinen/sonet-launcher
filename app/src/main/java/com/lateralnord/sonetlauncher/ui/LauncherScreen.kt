@@ -643,12 +643,14 @@ fun LauncherScreen(
     }
     /**
      * Opens the menu that holding [app] does, also when that's off: the setting is only for touch, as
-     * locking is. Screen readers then have only the menu to go through.
+     * locking is. For keys and screen readers, which then have only the menu to go through.
      */
+    fun showQuickActions(app: AppEntry, place: LandingPlace) {
+        if (app.isShortcut) return
+        quickMenu.open(app, place, onNone = { announce(resources.getString(R.string.a11y_no_quick_actions)) })
+    }
     fun quickMenuActions(app: AppEntry, place: LandingPlace) = if (app.isShortcut) emptyList() else listOf(
-        a11yAction(resources.getString(R.string.a11y_quick_actions)) {
-            quickMenu.open(app, place, onNone = { announce(resources.getString(R.string.a11y_no_quick_actions)) })
-        },
+        a11yAction(resources.getString(R.string.a11y_quick_actions)) { showQuickActions(app, place) },
     )
     /** What dropping [app] on the trash offers. */
     fun trashActions(app: AppEntry) = listOf(
@@ -962,6 +964,7 @@ fun LauncherScreen(
         LocalLocked provides locked,
         LocalDottedApps provides if (notificationDots) dottedApps else emptySet(),
         LocalPressRipples provides pressRipples,
+        LocalFocusLayer provides rememberFocusLayer(openFolder == null && !quickMenu.isOpen && sheetWidgetSlot == null),
     ) {
         Box(
             Modifier
@@ -1252,6 +1255,7 @@ fun LauncherScreen(
                             landingPlace = LandingPlace.InList(app.key),
                             onClickLabel = stringResource(R.string.a11y_open),
                             accessibilityActions = mainAppActions(app, sectionIndex, mainSections),
+                            onMenuKey = { showQuickActions(app, LandingPlace.InList(app.key)) },
                             // Highlighted when another app hovers over it; held, it shrinks and fades a little.
                             highlighted = drag.hovered == DropTarget.App(app.key),
                             pressed = isDragged && !drag.moved,
@@ -1461,6 +1465,7 @@ fun LauncherScreen(
                                 ),
                                 modifier = slotModifier,
                                 accessibilityActions = roundButtonActions(app, slot),
+                                onMenuKey = { showQuickActions(app, LandingPlace.OnButton(app.key)) },
                             ) { launchApp(context, app) }
                     }
                     }
@@ -1485,6 +1490,8 @@ fun LauncherScreen(
                     val inFront = place == folderPlace
                     val folder = if (inFront) openFolder else folderBehind
                     fun close() { if (place == folderPlace) openFolder = null else folderBehind = null }
+                    val focusLayer = rememberFocusLayer(inFront && folder != null && !quickMenu.isOpen && sheetWidgetSlot == null)
+                    CompositionLocalProvider(LocalFocusLayer provides focusLayer) {
                     FolderPopupHost(
                         sections = sections,
                         openFolder = folder,
@@ -1515,8 +1522,10 @@ fun LauncherScreen(
                             onDropFromFolder(app, groupId, target)
                         },
                         appActions = { app -> folderAppActions(app, folder.takeIf { it != HIDDEN_APPS }) },
+                        onAppMenuKey = { app -> showQuickActions(app, LandingPlace.InFolder(folder ?: HIDDEN_APPS, app.key)) },
                         onDraggingInside = { draggingInFolder = it },
                     )
+                    }
                 }
             }
 
@@ -1527,6 +1536,7 @@ fun LauncherScreen(
                 Modifier.matchParentSize().graphicsLayer { alpha = quickMenu.fade.value },
                 fadeY = FolderScrimFadeY,
             )
+            CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(quickMenu.isOpen)) {
             QuickMenuLayer(
                 menu = quickMenu,
                 style = wallpaperStyle,
@@ -1545,6 +1555,7 @@ fun LauncherScreen(
                 onOpenApp = { app -> quickMenu.close(); openFolder = null; launchApp(context, app) },
                 onPick = { app, action -> quickMenu.close(); openFolder = null; launchQuickAction(context, app, action) },
             )
+            }
 
             // Where a dragged app can be dropped to hide or uninstall it: above an open folder
             // too, and in line with the round buttons.

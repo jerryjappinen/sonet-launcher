@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -279,6 +280,8 @@ fun ListRow(
     verticalPadding: Dp = RowVerticalPadding,
     onClickLabel: String? = null,
     accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
+    /** See [onMenuKey]. */
+    onMenuKey: (() -> Unit)? = null,
     stateDescription: String? = null,
     /** Where an app lands that's dropped here: on the icon, or the title if there's no icon. */
     landingPlace: LandingPlace? = null,
@@ -289,6 +292,7 @@ fun ListRow(
 ) {
     // Touched or held: shrinks and fades a little rather than lighting up.
     var touch by remember { mutableStateOf(PressStage.None) }
+    var focused by remember { mutableStateOf(false) }
     val press = when {
         pressed -> PressStage.Held
         // Holding it does nothing: it's still a tap.
@@ -324,6 +328,8 @@ fun ListRow(
     ) {
         Row(
             modifier = contentModifier
+                .onMenuKey(onMenuKey)
+                .focusItem(shape = null, inMainList = true) { focused = it }
                 // No ripple: it would stay lit for as long as a row is held. The row shrinks and
                 // fades instead.
                 .clickable(
@@ -344,6 +350,7 @@ fun ListRow(
                 .padding(start = startTouchMargin, end = RowTouchMargin)
                 // Not clipped: what's in it rises from below as it pops in (see [entrance]).
                 .background(highlight, CircleShape)
+                .then(if (focused) Modifier.border(FocusRingWidth, style.text, CircleShape) else Modifier)
                 .padding(start = startPadding, end = RowEndPadding)
                 .padding(vertical = verticalPadding)
                 .listContent()
