@@ -212,7 +212,7 @@ internal fun MenuButton(label: String, centered: Boolean = false, onClick: () ->
 @Composable
 private fun MenuRow(label: String, modifier: Modifier, centered: Boolean = false, end: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().then(modifier).heightIn(min = 38.dp).padding(horizontal = 20.dp),
+        Modifier.fillMaxWidth().then(modifier).heightIn(min = 32.dp).padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
