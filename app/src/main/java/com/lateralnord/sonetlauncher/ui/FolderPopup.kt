@@ -144,6 +144,8 @@ internal fun FolderPopupHost(
     inside: DragState,
     // The folder's sections right after such an app was dropped in it, until they're saved.
     droppedSections: List<MainSection>?,
+    // An app is held, where it is: shows its quick actions, if they're on.
+    onHold: (AppEntry, LandingPlace) -> Unit,
     drag: DragState,
     onDropOut: (app: AppEntry, groupId: String?, target: DropTarget?) -> Unit,
     // Screen-reader actions for an app in the folder (see folderAppActions).
@@ -166,6 +168,7 @@ internal fun FolderPopupHost(
     }
     val folderId = shownFolder ?: return
     val landing = LocalLanding.current
+    val quickMenu = LocalQuickMenu.current
     if (apps.isEmpty()) return
 
     val occupied = remember(folderId) { OccupiedAreas() }
@@ -436,10 +439,12 @@ internal fun FolderPopupHost(
                             pressedAt = it
                             landing?.cancel()
                             inside.start(app, it, sectionTarget.takeIf { group != null })
+                            onHold(app, LandingPlace.InFolder(folderId, app.key))
                         },
                         onDrag = {
                             if (!draggedOut) {
                                 inside.move(it)
+                                if (inside.moved) quickMenu?.close(dragged = true)
                                 val overTrash = inside.moved && drag.boundsOf(DropTarget.Trash)?.contains(it) == true
                                 if (overTrash || !inside.area.contains(it)) {
                                     inside.cancel()
@@ -466,6 +471,7 @@ internal fun FolderPopupHost(
                         onCancel = {
                             if (draggingInside && !draggedOut) landing?.landOn(app, inside.pointer, LandingPlace.InFolder(folderId, app.key))
                             inside.cancel()
+                            quickMenu?.close()
                             if (draggedOut) drag.cancel()
                             draggedOut = false
                         },
@@ -594,6 +600,7 @@ fun FolderPopup(
         LazyColumn(
             state = listState,
             modifier = Modifier
+                .behindQuickMenu(inFolder = true, shrink = FolderBackShrink)
                 .graphicsLayer {
                     val gone = pull?.folderGone ?: 0f
                     if (gone == 0f) return@graphicsLayer

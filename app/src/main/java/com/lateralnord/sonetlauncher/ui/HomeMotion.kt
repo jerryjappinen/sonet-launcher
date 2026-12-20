@@ -31,7 +31,7 @@ internal const val FolderBackShare = 0.4f
  * ([folderShown]): scaled down towards its own center by up to [shrink], as far as [shrunk] (0 to 1),
  * blurred and faded by [fade] (0 to 1) to a faint trace of itself, and hidden from screen readers.
  */
-internal fun Modifier.homeContent(folderShown: Boolean, fade: Float, shrunk: () -> Float, shrink: Float = 0.08f): Modifier = this
+internal fun Modifier.homeContent(folderShown: Boolean, fade: Float, shrunk: () -> Float, shrink: Float = HomeButtonShrink): Modifier = this
     .graphicsLayer {
         val scale = 1f - shrink * shrunk()
         scaleX = scale
@@ -42,6 +42,10 @@ internal fun Modifier.homeContent(folderShown: Boolean, fade: Float, shrunk: () 
         renderEffect = if (blur > 0f) BlurEffect(blur, blur, TileMode.Decal) else null
     }
     .then(if (folderShown) Modifier.clearAndSetSemantics { } else Modifier)
+
+/** How much smaller the home screen's list gets, and a round button. */
+internal const val HomeListShrink = 0.04f
+internal const val HomeButtonShrink = 0.08f
 
 /** How much of the home screen still shows behind an open folder, and how blurred it is. */
 internal const val HomeTraceAlpha = 0.5f

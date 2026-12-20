@@ -111,6 +111,8 @@ fun LauncherPreferencesSheet(
     onLastFolderSwipeChange: (Boolean) -> Unit,
     folderSwipe: Boolean,
     onFolderSwipeChange: (Boolean) -> Unit,
+    quickActions: Boolean,
+    onQuickActionsChange: (Boolean) -> Unit,
     highContrastText: Boolean,
     onHighContrastTextChange: (Boolean) -> Unit,
     // Whether it takes a longer press to open this sheet, and apps and widgets can't be moved.
@@ -432,7 +434,7 @@ fun LauncherPreferencesSheet(
                                     checked = !hideStatusBar,
                                     onCheckedChange = { onHideStatusBarChange(!it) },
                                 )
-                                // The swipes, apart from how things look.
+                                // The gestures, apart from how things look.
                                 Spacer(Modifier.height(MenuGroupGap))
                                 MenuToggle(
                                     label = stringResource(R.string.folder_swipe),
@@ -455,6 +457,11 @@ fun LauncherPreferencesSheet(
                                     label = stringResource(R.string.swipe_down),
                                     checked = swipeDown,
                                     onCheckedChange = onSwipeDownChange,
+                                )
+                                MenuToggle(
+                                    label = stringResource(R.string.long_press_actions),
+                                    checked = quickActions,
+                                    onCheckedChange = onQuickActionsChange,
                                 )
                                 // Below the settings, what opens elsewhere.
                                 Spacer(Modifier.height(MenuGroupGap))

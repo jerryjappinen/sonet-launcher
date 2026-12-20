@@ -36,6 +36,7 @@
     <string name="swipe_down">Ajustes rápidos al deslizar</string>
     <string name="last_folder_swipe">Última carpeta al deslizar</string>
     <string name="folder_swipe">Carpetas al deslizar</string>
+    <string name="long_press_actions">Acciones al mantener pulsado</string>
     <string name="notification_access_title">Puntos de notificación</string>
     <string name="notification_access_reason">Sonet necesita acceso a las notificaciones para mostrar puntos. El contenido de las notificaciones no saldrá de tu dispositivo.</string>
     <string name="notification_access_continue">Continuar</string>
@@ -118,6 +119,8 @@
     <string name="a11y_remove_from_buttons">Quitar de los botones redondos</string>
     <string name="a11y_move_button_up">Mover hacia arriba</string>
     <string name="a11y_move_button_down">Mover hacia abajo</string>
+    <string name="a11y_quick_actions">Acciones rápidas</string>
+    <string name="a11y_no_quick_actions">No hay acciones rápidas</string>
     <string name="a11y_moved">Elemento movido: %1$s</string>
     <string name="a11y_added_to_folder">Elemento añadido a %2$s: %1$s</string>
     <string name="a11y_removed_from_folder">Elemento quitado de la carpeta: %1$s</string>

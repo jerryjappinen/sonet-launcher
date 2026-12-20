@@ -486,6 +486,59 @@ def dragging():
 
 
 @test
+def quick_actions():
+    """Holding an app shows its quick actions, on the home screen, a round button and in a folder, if that's on"""
+    def hold(name):
+        x, y = middle(name)
+        sh(f"input swipe {x} {y} {x} {y} 900")
+        time.sleep(0.8)
+
+    def menu(app, action):
+        """Only the app and what it offers are there for a screen reader."""
+        hold(app)
+        wait_for(f"{app} shows {action!r}", lambda: has(app, action) and not has("Photos"), 3)
+
+    hold("Chrome")
+    check("holding an app does nothing while it's off", not has("New tab") and has("Photos"))
+    more_settings()
+    tap(text("long_press_actions"))
+    home()
+
+    menu("Chrome", "New tab")
+    picture("quick-actions")
+    check("the actions are above the app", element("New tab").bottom <= element("Chrome").top + 20)
+    tap_at(EMPTY_X, 400)
+    check("a tap elsewhere closes them", has("Photos") and not has("New tab"))
+    menu("Chrome", "New tab")
+    back()
+    check("Back closes them", has("Photos") and not has("New tab"))
+    hold("Camera")
+    check("an app without any shows nothing", has("Photos", "Chrome"))
+
+    # Not Calendar or Chrome, which ask to sign in first.
+    menu("Clock", "Create timer")
+    tap("Create timer")
+    wait_for("an action opens its app", lambda: "deskclock" in in_front(), 5)
+    home()
+    check("they're closed after that", has("Photos") and not has("Create timer"))
+
+    tap_at(*folder_at("Google"))
+    hold("YouTube")
+    wait_for("an app in a folder shows its actions", lambda: has("YouTube", "Search") and not has("Maps"), 3)
+    picture("quick-actions-folder")
+    back()
+    check("Back only closes them, not the folder", has("YouTube", "Maps"))
+    home()
+
+    x, y = middle("Camera")
+    drag(*middle("Chrome"), x, y - 200)
+    home()
+    check("an app that shows them can still be dragged", "chrome" in saved("button_slots"))
+    menu("Chrome", "New tab")
+    picture("quick-actions-button")
+
+
+@test
 def hiding():
     """Hiding an app by dragging it to the trash, and bringing it back"""
     def to_trash(name):
@@ -639,7 +692,7 @@ def preferences_kept():
     def toggles():
         return {e.name: e.checked for e in screen() if e.checked is not None and e.clickable}
 
-    labels = [text(t) for t in ("high_contrast_text", "strong_overlay", "status_bar", "last_folder_swipe", "swipe_down", "folder_swipe")]
+    labels = [text(t) for t in ("high_contrast_text", "strong_overlay", "status_bar", "last_folder_swipe", "swipe_down", "long_press_actions", "folder_swipe")]
     more_settings()
     before = toggles()
     check("every toggle is in the menu", all(label in before for label in labels))
@@ -730,7 +783,7 @@ def languages():
         time.sleep(1)
         tap_at(*at)
         now = names()
-        missing = [t for t in ("high_contrast_text", "status_bar", "folder_swipe", "last_folder_swipe", "swipe_down", "change_font_size") if translated(t, folder) not in now]
+        missing = [t for t in ("high_contrast_text", "status_bar", "folder_swipe", "last_folder_swipe", "swipe_down", "long_press_actions", "change_font_size") if translated(t, folder) not in now]
         if missing:
             # The first try after a change of language may come too early.
             sh(f"am start -n {APP}/.PreferencesActivity")

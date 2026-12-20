@@ -36,6 +36,7 @@
     <string name="swipe_down">Geser untuk Setelan Cepat</string>
     <string name="last_folder_swipe">Geser untuk folder terakhir</string>
     <string name="folder_swipe">Geser untuk folder</string>
+    <string name="long_press_actions">Sentuh lama untuk tindakan</string>
     <string name="notification_access_title">Titik notifikasi</string>
     <string name="notification_access_reason">Sonet memerlukan akses notifikasi untuk menampilkan titik. Isi notifikasi tidak akan keluar dari perangkat Anda.</string>
     <string name="notification_access_continue">Lanjutkan</string>
@@ -116,6 +117,8 @@
     <string name="a11y_remove_from_buttons">Hapus dari tombol bulat</string>
     <string name="a11y_move_button_up">Pindahkan ke atas</string>
     <string name="a11y_move_button_down">Pindahkan ke bawah</string>
+    <string name="a11y_quick_actions">Tindakan cepat</string>
+    <string name="a11y_no_quick_actions">Tidak ada tindakan cepat</string>
     <string name="a11y_moved">%1$s dipindahkan</string>
     <string name="a11y_added_to_folder">%1$s ditambahkan ke %2$s</string>
     <string name="a11y_removed_from_folder">%1$s dihapus dari folder</string>

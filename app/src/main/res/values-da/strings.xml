@@ -36,6 +36,7 @@
     <string name="swipe_down">Hurtige indstillinger med et stryg</string>
     <string name="last_folder_swipe">Sidste mappe med et stryg</string>
     <string name="folder_swipe">Mapper med et stryg</string>
+    <string name="long_press_actions">Handlinger ved at holde nede</string>
     <string name="notification_access_title">Notifikationsprikker</string>
     <string name="notification_access_reason">Sonet skal have adgang til notifikationer for at vise prikker. Indholdet af notifikationerne forlader ikke din enhed.</string>
     <string name="notification_access_continue">Fortsæt</string>
@@ -117,6 +118,8 @@
     <string name="a11y_remove_from_buttons">Fjern fra runde knapper</string>
     <string name="a11y_move_button_up">Flyt op</string>
     <string name="a11y_move_button_down">Flyt ned</string>
+    <string name="a11y_quick_actions">Hurtige handlinger</string>
+    <string name="a11y_no_quick_actions">Ingen hurtige handlinger</string>
     <string name="a11y_moved">%1$s er flyttet</string>
     <string name="a11y_added_to_folder">%1$s er føjet til %2$s</string>
     <string name="a11y_removed_from_folder">%1$s er fjernet fra mappen</string>

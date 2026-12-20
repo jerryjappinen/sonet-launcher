@@ -36,6 +36,7 @@
     <string name="swipe_down">Schnelleinstellungen per Wischen</string>
     <string name="last_folder_swipe">Letzter Ordner per Wischen</string>
     <string name="folder_swipe">Ordner per Wischen</string>
+    <string name="long_press_actions">Aktionen per langem Drücken</string>
     <string name="notification_access_title">Benachrichtigungen</string>
     <string name="notification_access_reason">Sonet braucht Zugriff auf Benachrichtigungen, um Punkte anzuzeigen. Der Inhalt deiner Benachrichtigungen verlässt dein Gerät nicht.</string>
     <string name="notification_access_continue">Weiter</string>
@@ -117,6 +118,8 @@
     <string name="a11y_remove_from_buttons">Von den runden Schaltflächen entfernen</string>
     <string name="a11y_move_button_up">Nach oben</string>
     <string name="a11y_move_button_down">Nach unten</string>
+    <string name="a11y_quick_actions">Schnellaktionen</string>
+    <string name="a11y_no_quick_actions">Keine Schnellaktionen</string>
     <string name="a11y_moved">%1$s verschoben</string>
     <string name="a11y_added_to_folder">%1$s zu %2$s hinzugefügt</string>
     <string name="a11y_removed_from_folder">%1$s aus dem Ordner entfernt</string>

@@ -36,6 +36,7 @@
     <string name="swipe_down">Impostazioni rapide con scorrimento</string>
     <string name="last_folder_swipe">Ultima cartella con scorrimento</string>
     <string name="folder_swipe">Cartelle con scorrimento</string>
+    <string name="long_press_actions">Azioni tenendo premuto</string>
     <string name="notification_access_title">Indicatori di notifica</string>
     <string name="notification_access_reason">Sonet ha bisogno dell\'accesso alle notifiche per mostrare gli indicatori. Il contenuto delle notifiche non lascerà il tuo dispositivo.</string>
     <string name="notification_access_continue">Continua</string>
@@ -118,6 +119,8 @@
     <string name="a11y_remove_from_buttons">Rimuovi dai pulsanti rotondi</string>
     <string name="a11y_move_button_up">Sposta su</string>
     <string name="a11y_move_button_down">Sposta giù</string>
+    <string name="a11y_quick_actions">Azioni rapide</string>
+    <string name="a11y_no_quick_actions">Nessuna azione rapida</string>
     <string name="a11y_moved">%1$s spostata</string>
     <string name="a11y_added_to_folder">%1$s aggiunta a %2$s</string>
     <string name="a11y_removed_from_folder">%1$s rimossa dalla cartella</string>

@@ -36,6 +36,7 @@
     <string name="swipe_down">Швидкі налаштування свайпом</string>
     <string name="last_folder_swipe">Остання папка свайпом</string>
     <string name="folder_swipe">Папки свайпом</string>
+    <string name="long_press_actions">Дії втримуванням</string>
     <string name="notification_access_title">Значки сповіщень</string>
     <string name="notification_access_reason">Sonet потрібен доступ до сповіщень, щоб показувати значки. Вміст сповіщень не залишить ваш пристрій.</string>
     <string name="notification_access_continue">Продовжити</string>
@@ -119,6 +120,8 @@
     <string name="a11y_remove_from_buttons">Вилучити з круглих кнопок</string>
     <string name="a11y_move_button_up">Перемістити вгору</string>
     <string name="a11y_move_button_down">Перемістити вниз</string>
+    <string name="a11y_quick_actions">Швидкі дії</string>
+    <string name="a11y_no_quick_actions">Немає швидких дій</string>
     <string name="a11y_moved">%1$s: переміщено</string>
     <string name="a11y_added_to_folder">%1$s: додано в папку «%2$s»</string>
     <string name="a11y_removed_from_folder">%1$s: вилучено з папки</string>

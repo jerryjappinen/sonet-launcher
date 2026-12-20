@@ -36,6 +36,7 @@
     <string name="swipe_down">滑动打开快捷设置</string>
     <string name="last_folder_swipe">滑动打开最后一个文件夹</string>
     <string name="folder_swipe">滑动开关文件夹</string>
+    <string name="long_press_actions">长按显示快捷操作</string>
     <string name="notification_access_title">通知圆点</string>
     <string name="notification_access_reason">Sonet 需要通知访问权限才能显示圆点。通知内容不会离开您的设备。</string>
     <string name="notification_access_continue">继续</string>
@@ -116,6 +117,8 @@
     <string name="a11y_remove_from_buttons">从圆形按钮中移除</string>
     <string name="a11y_move_button_up">上移</string>
     <string name="a11y_move_button_down">下移</string>
+    <string name="a11y_quick_actions">快捷操作</string>
+    <string name="a11y_no_quick_actions">没有快捷操作</string>
     <string name="a11y_moved">已移动“%1$s”</string>
     <string name="a11y_added_to_folder">已将“%1$s”添加到“%2$s”</string>
     <string name="a11y_removed_from_folder">已将“%1$s”从文件夹中移除</string>

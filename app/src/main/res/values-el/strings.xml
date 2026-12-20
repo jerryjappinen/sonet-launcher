@@ -36,6 +36,7 @@
     <string name="swipe_down">Γρήγορες ρυθμίσεις με σύρσιμο</string>
     <string name="last_folder_swipe">Τελευταίος φάκελος με σύρσιμο</string>
     <string name="folder_swipe">Φάκελοι με σύρσιμο</string>
+    <string name="long_press_actions">Ενέργειες με παρατεταμένο πάτημα</string>
     <string name="notification_access_title">Ειδοποιήσεις</string>
     <string name="notification_access_reason">Το Sonet χρειάζεται πρόσβαση στις ειδοποιήσεις για να εμφανίζει κουκκίδες. Το περιεχόμενο των ειδοποιήσεων δεν θα φύγει από τη συσκευή σας.</string>
     <string name="notification_access_continue">Συνέχεια</string>
@@ -117,6 +118,8 @@
     <string name="a11y_remove_from_buttons">Κατάργηση από τα στρογγυλά κουμπιά</string>
     <string name="a11y_move_button_up">Μετακίνηση προς τα πάνω</string>
     <string name="a11y_move_button_down">Μετακίνηση προς τα κάτω</string>
+    <string name="a11y_quick_actions">Γρήγορες ενέργειες</string>
+    <string name="a11y_no_quick_actions">Δεν υπάρχουν γρήγορες ενέργειες</string>
     <string name="a11y_moved">%1$s: μετακινήθηκε</string>
     <string name="a11y_added_to_folder">%1$s: προστέθηκε στον φάκελο %2$s</string>
     <string name="a11y_removed_from_folder">%1$s: καταργήθηκε από τον φάκελο</string>

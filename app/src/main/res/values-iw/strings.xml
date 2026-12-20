@@ -36,6 +36,7 @@
     <string name="swipe_down">החלקה להגדרות המהירות</string>
     <string name="last_folder_swipe">החלקה לתיקייה האחרונה</string>
     <string name="folder_swipe">החלקה לתיקיות</string>
+    <string name="long_press_actions">לחיצה ארוכה לפעולות</string>
     <string name="notification_access_title">סימני ההתראות</string>
     <string name="notification_access_reason">כדי להציג את סימני ההתראות, נדרשת ל-Sonet גישה להתראות. תוכן ההתראות לא יוצא מהמכשיר.</string>
     <string name="notification_access_continue">המשך</string>
@@ -118,6 +119,8 @@
     <string name="a11y_remove_from_buttons">הסרה מהלחצנים העגולים</string>
     <string name="a11y_move_button_up">הזזה למעלה</string>
     <string name="a11y_move_button_down">הזזה למטה</string>
+    <string name="a11y_quick_actions">פעולות מהירות</string>
+    <string name="a11y_no_quick_actions">אין פעולות מהירות</string>
     <string name="a11y_moved">הפריט %1$s הועבר</string>
     <string name="a11y_added_to_folder">הפריט %1$s נוסף לתיקייה %2$s</string>
     <string name="a11y_removed_from_folder">הפריט %1$s הוסר מהתיקייה</string>

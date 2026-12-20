@@ -263,6 +263,43 @@ class AppRepository(
         }
     }
 
+    /**
+     * What [app] offers to do, the most important first: see [chooseQuickActions]. Only the default home
+     * app may know: until Sonet is, and for pinned shortcuts, there's nothing. Icons are glyphs, as
+     * apps' are, unless [colored].
+     */
+    suspend fun quickActions(app: AppEntry, colored: Boolean): List<QuickAction> = withContext(Dispatchers.IO) {
+        if (app.isShortcut) return@withContext emptyList()
+        val query = LauncherApps.ShortcutQuery()
+            // An app can have several entries in the list, with actions of their own.
+            .setActivity(app.component)
+            .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC)
+        val found = runCatching {
+            if (launcherApps.hasShortcutHostPermission()) launcherApps.getShortcuts(query, app.user) else null
+        }
+            .onFailure { Log.w(TAG, "Could not list the actions of ${app.component}", it) }
+            .getOrNull().orEmpty()
+            .filter { it.isEnabled && quickActionLabel(it.shortLabel, it.longLabel) != null }
+            .sortedBy { it.rank }
+        val (fixed, changing) = found.partition { it.isDeclaredInManifest }
+        val density = context.resources.displayMetrics
+        val px = iconPx(density.density)
+        chooseQuickActions(fixed, changing).map { info ->
+            val icon = runCatching { launcherApps.getShortcutIconDrawable(info, density.densityDpi) }.getOrNull()
+            val inColor = icon != null && (colored || IconRenderer.isPicture(icon))
+            QuickAction(
+                id = info.id,
+                label = quickActionLabel(info.shortLabel, info.longLabel).orEmpty(),
+                icon = icon?.let {
+                    runCatching { (if (inColor) IconRenderer.renderShortcut(it, px) else IconRenderer.render(it, px)).asImageBitmap() }
+                        .onFailure { e -> Log.w(TAG, "Could not draw the icon of the action ${info.id} of ${app.component}", e) }
+                        .getOrNull()
+                },
+                inColor = inColor,
+            )
+        }
+    }
+
     /** Takes the pinned shortcut [app] off the home screen. */
     suspend fun unpinShortcut(app: AppEntry) = withContext(Dispatchers.IO) {
         val id = app.shortcutId ?: return@withContext

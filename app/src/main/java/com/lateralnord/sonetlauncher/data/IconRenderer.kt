@@ -53,6 +53,9 @@ object IconRenderer {
     // A background is one plain color when this share of it is within SOLID_TOLERANCE of it.
     private const val SOLID_SHARE = 0.9f
     private const val SOLID_TOLERANCE = 12
+    // An icon with less of one color than this is a picture (see isPicture), judged at this size.
+    private const val PICTURE_PLAIN_SHARE = 0.4f
+    private const val PICTURE_SAMPLE = 72
     // Shadows: gray, darker than this in every channel, and less opaque than this.
     private const val SHADOW_MAX_ALPHA = 128
     private const val SHADOW_MAX_CHANNEL = 200
@@ -92,6 +95,28 @@ object IconRenderer {
         val fills = listOf(middle to 0, middle to last, 0 to middle, last to middle)
             .all { (x, y) -> Color.alpha(bitmap[x, y]) >= OPAQUE_EDGE }
         return if (fills) bitmap else renderColored(icon, px)
+    }
+
+    /**
+     * Whether a quick action's icon is a picture, such as a contact's photo, that would be lost in one color: it fills
+     * all of an adaptive icon, or has no color that stands out as a background.
+     */
+    fun isPicture(icon: Drawable): Boolean {
+        if (icon is AdaptiveIconDrawable) {
+            if (icon.monochrome != null) return false
+            val shown = viewport(drawLayer(icon.foreground ?: return false, PICTURE_SAMPLE))
+            return shareOf(shown) { Color.alpha(it) > OPAQUE_EDGE } > SOLID_SHARE
+        }
+        val bitmap = icon.toBitmap(PICTURE_SAMPLE, PICTURE_SAMPLE)
+        val background = dominantColor(bitmap) ?: return false
+        val visible = shareOf(bitmap) { Color.alpha(it) > ALPHA_THRESHOLD }
+        val plain = shareOf(bitmap) { Color.alpha(it) > ALPHA_THRESHOLD && channelDistance(it, background) <= HOLE_TOLERANCE }
+        return plain < visible * PICTURE_PLAIN_SHARE
+    }
+
+    private inline fun shareOf(source: Bitmap, matches: (Int) -> Boolean): Float {
+        val pixels = IntArray(source.width * source.height).also { source.getPixels(it, 0, source.width, 0, 0, source.width, source.height) }
+        return pixels.count(matches).toFloat() / pixels.size
     }
 
     fun renderColored(icon: Drawable, px: Int): Bitmap {

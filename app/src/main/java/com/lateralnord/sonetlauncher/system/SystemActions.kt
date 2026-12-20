@@ -21,6 +21,7 @@ import com.lateralnord.sonetlauncher.data.Wallpaper
 import com.lateralnord.sonetlauncher.data.WallpaperColor
 import com.lateralnord.sonetlauncher.data.WallpaperPicture
 import com.lateralnord.sonetlauncher.data.AppEntry
+import com.lateralnord.sonetlauncher.data.QuickAction
 
 private const val TAG = "SonetSystemActions"
 
@@ -48,6 +49,13 @@ fun launchApp(context: Context, app: AppEntry, sourceBounds: Rect? = null) {
         val shortcut = app.shortcutId
         if (shortcut != null) launcherApps.startShortcut(app.packageName, shortcut, sourceBounds, null, app.user)
         else launcherApps.startMainActivity(app.component, app.user, sourceBounds, null)
+    }
+}
+
+/** Does what [app] offers: see [QuickAction]. */
+fun launchQuickAction(context: Context, app: AppEntry, action: QuickAction) {
+    startOrExplain(context, couldNotOpen(context, app)) {
+        context.getSystemService(LauncherApps::class.java).startShortcut(app.packageName, action.id, null, null, app.user)
     }
 }
 
