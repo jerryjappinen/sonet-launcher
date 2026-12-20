@@ -304,6 +304,8 @@ def welcome():
     check("the first apps are Contacts, Messages and Phone", now[:1] == ["Contacts"] and now.index("Contacts") < now.index("Messages") < now.index("Phone") < now.index("Calendar"))
     check("Google's apps are in a folder", "Google" in now and "Gmail" not in now)
     check("the camera is a round button", "Camera" in now)
+    look = {key: saved("launcher_preferences", key) for key in ("app_list_style", "icon_shape", "strong_overlay", "hide_status_bar")}
+    check(f"it has colored icons, squircles, a shadow and the status bar, not {look}", list(look.values()) == ["LeftWithColoredIcons", "Square", "true", None])
     picture("home")
     restart()
     check("it isn't shown again", at_home() and not has(text("welcome_hint")))

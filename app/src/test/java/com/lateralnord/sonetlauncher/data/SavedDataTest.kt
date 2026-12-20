@@ -95,6 +95,41 @@ class SavedDataTest {
     }
 
     @Test
+    fun `new users start with the current look, and keep it`() {
+        val files = SavedFiles()
+        LauncherPreferencesStore(files, newUser = true)
+        // From the second start on, they're not new.
+        val preferences = LauncherPreferencesStore(files)
+        assertEquals(AppListStyle.LeftWithColoredIcons, preferences.appListStyle.value)
+        assertTrue(preferences.coloredIcons.value)
+        assertEquals(IconShape.Square, preferences.iconShape.value)
+        assertTrue(preferences.strongOverlay.value)
+        assertFalse(preferences.hideStatusBar.value)
+    }
+
+    @Test
+    fun `what a new user changes isn't put back`() {
+        val files = SavedFiles()
+        LauncherPreferencesStore(files, newUser = true).run {
+            setAppListStyle(AppListStyle.LeftWithIcons)
+            setIconShape(IconShape.Circle)
+            setStrongOverlay(false)
+        }
+        val preferences = LauncherPreferencesStore(files, newUser = true)
+        assertEquals(AppListStyle.LeftWithIcons, preferences.appListStyle.value)
+        assertEquals(IconShape.Circle, preferences.iconShape.value)
+        assertFalse(preferences.strongOverlay.value)
+    }
+
+    @Test
+    fun `those who never changed how it looks keep the look from before`() {
+        val preferences = LauncherPreferencesStore(SavedFiles())
+        assertEquals(AppListStyle.LeftWithIcons, preferences.appListStyle.value)
+        assertEquals(IconShape.Circle, preferences.iconShape.value)
+        assertFalse(preferences.strongOverlay.value)
+    }
+
+    @Test
     fun `nobody sees the welcome again`() = inEveryVersion { _, files ->
         assertEquals(WelcomeStep.Done, WelcomeStore(files, newUser = false).step.value)
     }

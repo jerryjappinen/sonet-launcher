@@ -11,9 +11,9 @@ import kotlinx.coroutines.flow.asStateFlow
  * left to right. Saved by name, so reordering is safe.
  */
 enum class AppListStyle {
-    /** Left-aligned, with app icons in their own colors, not as glyphs. */
+    /** Left-aligned, with app icons in their own colors, not as glyphs. What new users start with. */
     LeftWithColoredIcons,
-    /** Left-aligned, with app icons. The original look, and the default. */
+    /** Left-aligned, with app icons. The original look, and what it is if nothing is saved. */
     LeftWithIcons,
     /** Left-aligned, names only. */
     Left,
@@ -29,9 +29,9 @@ enum class AppListStyle {
  * them. Saved by name, so reordering is safe.
  */
 enum class IconShape {
-    /** The default. */
+    /** What it is if nothing is saved. */
     Circle,
-    /** With very round corners. */
+    /** A squircle, with very round corners. What new users start with. */
     Square,
     /** A soft square with its sides curving in. */
     FourSided,
@@ -41,9 +41,27 @@ enum class IconShape {
     val next: IconShape get() = entries[(ordinal + 1) % entries.size]
 }
 
-/** The user's launcher preferences, from the "Launcher preferences" sheet. */
-class LauncherPreferencesStore(context: Context) {
+/**
+ * The user's launcher preferences, from the "Launcher preferences" sheet.
+ *
+ * What a [newUser] (Sonet has never run before) starts with is saved right away. It's not what a
+ * preference is when nothing is saved: that stays the same, or Sonet would look different after an
+ * update for those who never changed it.
+ */
+class LauncherPreferencesStore(context: Context, newUser: Boolean = false) {
     private val prefs = context.getSharedPreferences("launcher_preferences", Context.MODE_PRIVATE)
+
+    init {
+        // Sonet may have been closed before it was done starting the first time, but after a change.
+        if (newUser) prefs.edit {
+            if (!prefs.contains(KEY_APP_LIST_STYLE)) {
+                putString(KEY_APP_LIST_STYLE, AppListStyle.LeftWithColoredIcons.name)
+                putBoolean(KEY_COLORED_ICONS, true)
+            }
+            if (!prefs.contains(KEY_ICON_SHAPE)) putString(KEY_ICON_SHAPE, IconShape.Square.name)
+            if (!prefs.contains(KEY_STRONG_OVERLAY)) putBoolean(KEY_STRONG_OVERLAY, true)
+        }
+    }
 
     // Colored icons were a setting of their own before they were a style: with it on, "Left with
     // icons" is now "Left with colored icons". It's still saved, for a version from before.
