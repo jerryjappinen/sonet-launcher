@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.TargetBasedAnimation
 import androidx.compose.animation.core.VectorConverter
@@ -21,6 +21,7 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -136,6 +137,8 @@ private const val PopInFadeMillis = 140
 private const val PopInScale = 0.8f
 private val PopInRise = 28.dp
 private val PopIn = TargetBasedAnimation(spring(dampingRatio = 0.6f, stiffness = 320f, visibilityThreshold = 0.001f), Float.VectorConverter, 0f, 1f)
+/** [PopIn] over [PopInMillis], for what can't take a spring, such as one with a delay. */
+private val PopInEasing = Easing { PopIn.getValueFromNanos((it * PopInMillis * 1_000_000).toLong()) }
 
 /**
  * What the welcome at the end of the list says. After it, as long as Sonet isn't the home app, a
@@ -169,13 +172,22 @@ fun WelcomeItem(
         shadow = style.textShadow,
         textAlign = align,
     )
+    // In line with the icons' shapes, which are a little inside their edges.
+    val margin = sideMargin(homeListPadding(listStyle), listStyle) + if (listStyle.showsIcons) IconInset else 0.dp
+    // The button's text is in line with the list's, and the pill around it.
+    val textInset = if (centered) 0.dp else SetAsHomePadding
     Box(Modifier.fillMaxWidth().height(0.dp)) {
         AnimatedContent(
             targetState = text,
             // One after the other, as the two texts would be unreadable on top of each other.
             transitionSpec = {
                 val fadeOut = if (initialState == WelcomeText.Greeting) GreetingFadeOutMillis else WelcomeFadeMillis
-                (fadeIn(tween(WelcomeFadeMillis, delayMillis = fadeOut)) togetherWith fadeOut(tween(fadeOut))).using(null)
+                // The button pops in, as the rest of the home screen did, but less: it's on its own.
+                val enter = if (targetState == WelcomeText.SetAsHome) {
+                    fadeIn(tween(PopInFadeMillis, delayMillis = fadeOut)) +
+                        scaleIn(tween(PopInMillis, delayMillis = fadeOut, easing = PopInEasing), initialScale = SetAsHomeScale)
+                } else fadeIn(tween(WelcomeFadeMillis, delayMillis = fadeOut))
+                (enter togetherWith fadeOut(tween(fadeOut))).using(null)
             },
             contentAlignment = if (centered) Alignment.TopCenter else Alignment.TopStart,
             label = "welcome",
@@ -184,14 +196,19 @@ fun WelcomeItem(
                 .fillMaxWidth()
                 .padding(
                     top = WelcomeGap,
-                    // In line with the icons' shapes, which are a little inside their edges.
-                    start = if (centered) WelcomeButtonsSpace else sideMargin(homeListPadding(listStyle), listStyle) + if (listStyle.showsIcons) IconInset else 0.dp,
+                    // With room for the pill: it would be cut off outside of this as it fades.
+                    start = if (centered) WelcomeButtonsSpace else margin - textInset,
                     // Clear of the round buttons.
                     end = WelcomeButtonsSpace,
                 ),
         ) { shown ->
             // As wide as its text.
-            Box(Modifier.wrapContentWidth(if (centered) Alignment.CenterHorizontally else Alignment.Start).then(modifier)) { when (shown) {
+            Box(
+                Modifier
+                    .wrapContentWidth(if (centered) Alignment.CenterHorizontally else Alignment.Start)
+                    .padding(start = if (shown == WelcomeText.SetAsHome) 0.dp else textInset)
+                    .then(modifier)
+            ) { when (shown) {
                 WelcomeText.Hint -> Column(horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
                     Text(stringResource(R.string.welcome_hint), style = textStyle, color = style.text)
                     Text(
@@ -208,8 +225,6 @@ fun WelcomeItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
-                        // Its text in line with the list's, the pill around it.
-                        .offset(x = if (centered) 0.dp else -SetAsHomePadding)
                         .clip(CircleShape)
                         .background(buttonFill)
                         .clickable(role = Role.Button, onClick = onSetAsHome)
@@ -242,6 +257,7 @@ fun WelcomeItem(
 
 private val WelcomeGap = 26.dp
 private val SetAsHomePadding = 20.dp
+private const val SetAsHomeScale = 0.9f
 private val WelcomeButtonsSpace = 84.dp
 private const val WelcomeFadeMillis = 400
 private const val GreetingFadeOutMillis = 1000
