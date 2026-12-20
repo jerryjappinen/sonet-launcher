@@ -259,7 +259,7 @@ internal fun FolderPopupHost(
     }
     // A swipe down moves it too, and it flies on from there if that closes the folder.
     LaunchedEffect(flight, folderId, openFolder != null) {
-        if (openFolder != null) snapshotFlow { (currentPull?.progress ?: 0f) > 0f }.collect { if (it) flight?.hold(folderId) else flight?.letGo() }
+        if (openFolder != null) snapshotFlow { (currentPull?.progress ?: 0f) > 0f }.collect { if (it) flight?.hold(folderId, opening = currentPull?.opening == true) else flight?.letGo() }
     }
     DisposableEffect(flight) { onDispose { flight?.stop() } }
     // Grows out of the folder's row as the home screen shrinks away behind it, and the reverse on

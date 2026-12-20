@@ -51,11 +51,17 @@ class TitleFlight(private val landing: Landing, private val pulled: () -> Float)
         if (!held) stop()
     }
 
-    /** Lets a swipe move the name of the open folder [id], until it's [letGo] of or flies on to its row. */
-    suspend fun hold(id: String) {
+    /**
+     * Lets a swipe move the name of the open folder [id], until it's [letGo] of or flies on to its row.
+     * If the swipe is [opening] the folder, where the name is, is all up to that.
+     */
+    suspend fun hold(id: String, opening: Boolean) {
         // The folder may have only just started to open.
         withTimeoutOrNull(TitleTimeout) { while (folder != id && landing.boundsOf(LandingPlace.FolderTitle(id)) == null) withFrameNanos { } }
         held = start(id, fromRow = false)
+        // It may not have got all the way back to its row since the folder was last open. It would
+        // stay about there, with nothing left to move it.
+        if (held && opening) progress.snapTo(1f)
     }
 
     /** The swipe is over, and the folder still open. */
