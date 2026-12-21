@@ -16,6 +16,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -70,24 +71,29 @@ import kotlinx.coroutines.withContext
 /**
  * Sonet's own pictures, in a row across the sheet, which scrolls sideways, and at its end a button
  * with a plus for Android's own wallpapers ([onMore]). The [current] wallpaper has a ring around it,
- * and the row starts scrolled to it.
+ * and the row starts scrolled to it. When they all fit, they're in the middle.
  */
 @Composable
 internal fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) -> Unit, onMore: () -> Unit) {
     val index = WallpaperPicture.entries.indexOf(current as? WallpaperPicture)
     val scroll = rememberScrollState(centeredScroll(index, WallpaperSize.width))
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .nestedScroll(remember(scroll) { StopAtStart(scroll) })
-            .horizontalScroll(scroll)
-            .selectableGroup()
-            // Room above for the ring, which the scrolling would cut off.
-            .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(WallpaperGap),
-    ) {
-        WallpaperPicture.entries.forEach { WallpaperButton(it, selected = it == current, onClick = { onPick(it) }) }
-        MoreWallpapersButton(onMore)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .nestedScroll(remember(scroll) { StopAtStart(scroll) })
+                .horizontalScroll(scroll)
+                // At least as wide as the sheet, so that on a wide one, with nothing to scroll, the
+                // pictures are in the middle.
+                .widthIn(min = maxWidth)
+                .selectableGroup()
+                // Room above for the ring, which the scrolling would cut off.
+                .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(WallpaperGap, Alignment.CenterHorizontally),
+        ) {
+            WallpaperPicture.entries.forEach { WallpaperButton(it, selected = it == current, onClick = { onPick(it) }) }
+            MoreWallpapersButton(onMore)
+        }
     }
 }
 

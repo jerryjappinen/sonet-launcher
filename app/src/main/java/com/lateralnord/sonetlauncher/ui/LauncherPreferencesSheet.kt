@@ -270,7 +270,7 @@ fun LauncherPreferencesSheet(
                                 // widest row, the round buttons, fits.
                                 val density = LocalDensity.current
                                 val optionsScale = ((maxWidth - SheetMargin * 2) / StyleButtonsWidth).coerceAtMost(OptionsScale)
-                                EvenlySpaced(constraints.maxHeight, dots = withWidgets, Modifier.verticalScroll(rememberScrollState())) {
+                                EvenlySpaced(constraints.maxHeight, Modifier.verticalScroll(rememberScrollState())) {
                                   Column {
                                     // Wallpapers first, in rows that scroll sideways to the sheet's edges. Each
                                     // is only shown until "Set wallpaper": the one before can't always be put
@@ -363,8 +363,8 @@ fun LauncherPreferencesSheet(
                                                         )
                                                         Padlock(open, color, size = 22.dp)
                                                     }
-                                                    SymbolPill(stringResource(R.string.about), onClick = { open(PreferencesPanel.About) }) { color ->
-                                                        PillIcon(R.drawable.ic_info, color)
+                                                    SymbolPill(stringResource(R.string.change_font_size), onClick = onChangeFontSize) { color ->
+                                                        PillIcon(R.drawable.ic_font_size, color)
                                                     }
                                                     MorePill(
                                                         label = stringResource(R.string.more_settings),
@@ -399,7 +399,31 @@ fun LauncherPreferencesSheet(
                             }
                         }
                     }
-                    if (withWidgets) PageDots(pages, Modifier.align(Alignment.BottomCenter).padding(bottom = PageDotsGap + navigationBar))
+                    // The dots, and About Sonet in the corner, apart from the settings. About is only on
+                    // the settings' page, fading as it's swiped away, as the widgets would be under it.
+                    // It goes while a wallpaper is being tried, as the settings do.
+                    val aboutShown by animateFloatAsState(if (previewWallpaper == null) 1f else 0f, label = "about")
+                    val onSettingsPage = {
+                        if (!withWidgets) 1f
+                        else (1f - abs(pages.currentPage + pages.currentPageOffsetFraction - OptionsPage)).coerceIn(0f, 1f)
+                    }
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(start = SheetMargin, end = SheetMargin, bottom = PageDotsGap + navigationBar),
+                    ) {
+                        if (withWidgets) PageDots(pages, Modifier.align(Alignment.Center))
+                        if (aboutShown > 0f && onSettingsPage() > 0f) SymbolPill(
+                            stringResource(R.string.about),
+                            onClick = { if (previewWallpaper == null) open(PreferencesPanel.About) },
+                            modifier = Modifier.align(Alignment.CenterEnd).graphicsLayer { alpha = aboutShown * onSettingsPage() },
+                            plain = true,
+                        ) { color ->
+                            // A little bigger, without a background.
+                            PillIcon(R.drawable.ic_info, color, size = 26.dp)
+                        }
+                    }
                 }
             }
             }
@@ -468,9 +492,8 @@ fun LauncherPreferencesSheet(
                                     onCheckedChange = onQuickActionsChange,
                                 )
                                 // Below the settings, what opens elsewhere.
-                                Spacer(Modifier.height(MenuGroupGap))
-                                MenuButton(stringResource(R.string.change_font_size)) { openPopover = null; onChangeFontSize() }
                                 onShowHiddenApps?.let { show ->
+                                    Spacer(Modifier.height(MenuGroupGap))
                                     MenuButton(stringResource(R.string.hidden_apps)) { closeThen(show) }
                                 }
                             }
@@ -611,21 +634,22 @@ private val StyleButtonsWidth = (StyleButtonSize + OptionGap) * (AppListStyle.en
 private val PillGap = 6.dp
 /**
  * The wallpapers and then the preferences (its two children), with as much room above, between and
- * below them (up to the page [dots], if there are any) as there is: at least [EvenGapMin] each,
+ * below them (up to the page dots and About Sonet) as there is: at least [EvenGapMin] each,
  * scrolling if need be, in a page [pageHeight] tall. The rings and rows have some room of their own,
  * taken off each.
  */
 @Composable
-private fun EvenlySpaced(pageHeight: Int, dots: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun EvenlySpaced(pageHeight: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Layout(content, modifier.fillMaxWidth()) { measurables, constraints ->
         val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
         val (wallpapers, options) = measurables.map { it.measure(loose) }
         // Room already inside: above the colors (for the ring), and under the pictures and above
         // the round buttons (which are scaled up, and a little smaller than their room). And at the
-        // bottom, the dots and the room under them.
+        // bottom, the dots and About Sonet, and the room under them.
         val top = 4.dp.roundToPx()
         val between = (8.dp + (OptionGap + 2.dp) * OptionsScale).roundToPx()
-        val dots = if (dots) (PageDotsGap + PageDotSize + PageDotsPadding * 2).roundToPx() else 0
+        // With or without the dots, About Sonet is there, which is a little taller.
+        val dots = (PageDotsGap + maxOf(PageDotSize + PageDotsPadding * 2, PillHeight)).roundToPx()
         val gap = maxOf(EvenGapMin.roundToPx(), (pageHeight - wallpapers.height - options.height + top + between - dots) / 3)
         val height = maxOf(pageHeight, wallpapers.height + options.height + 3 * gap - top - between + dots)
         layout(constraints.maxWidth, height) {

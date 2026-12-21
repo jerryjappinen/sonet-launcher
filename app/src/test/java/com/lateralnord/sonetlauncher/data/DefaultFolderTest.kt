@@ -57,7 +57,9 @@ class DefaultFolderTest {
 
     @Test
     fun knownAppsIgnoreTheirCategory() {
-        assertEquals(DefaultFolder.Google, folderOf("com.google.android.youtube", ApplicationInfo.CATEGORY_VIDEO))
+        assertEquals(DefaultFolder.Media, folderOf("com.google.android.youtube", ApplicationInfo.CATEGORY_VIDEO))
+        assertEquals(DefaultFolder.Media, folderOf("com.google.android.apps.youtube.music", ApplicationInfo.CATEGORY_AUDIO))
+        assertEquals(DefaultFolder.Google, folderOf("com.google.android.gm", ApplicationInfo.CATEGORY_PRODUCTIVITY))
         assertEquals(DefaultFolder.Media, folderOf("tv.twitch.android.app", ApplicationInfo.CATEGORY_SOCIAL))
         // The Google app can show alarms too.
         val google = "com.google.android.googlequicksearchbox"
@@ -110,6 +112,29 @@ class DefaultFolderTest {
             'o' -> DefaultFolder.Other
             else -> null
         }
+    }
+
+    @Test
+    fun youTubeGoesWithGoogleWithoutAMediaFolder() {
+        val youTube = "com.google.android.youtube"
+        val music = "com.google.android.apps.youtube.music"
+        fun sort(vararg apps: String) = sortIntoFolders(apps.toList(), fallbackOf = ::defaultFallbackOf) { folderOf(it) }
+        assertEquals(
+            mapOf(DefaultFolder.Google to listOf("com.google.android.gm", youTube, music)),
+            sort("com.google.android.gm", youTube, music),
+        )
+        // Together with Google's own when there are too few of those for a folder, too.
+        assertEquals(mapOf(DefaultFolder.Google to listOf("com.google.android.gm", youTube)), sort("com.google.android.gm", youTube))
+        // In Media when there are enough.
+        assertEquals(
+            mapOf(DefaultFolder.Media to listOf(youTube, music, "com.spotify.music")),
+            sort(youTube, music, "com.spotify.music"),
+        )
+        // Other apps still go in Other.
+        assertEquals(
+            mapOf(DefaultFolder.Google to listOf(youTube, music), DefaultFolder.Other to listOf("com.example", "com.example.two")),
+            sort(youTube, music, "com.example", "com.example.two"),
+        )
     }
 
     @Test

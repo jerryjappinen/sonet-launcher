@@ -1506,12 +1506,14 @@ fun LauncherScreen(
                         onRename = { group, name -> actions.renameGroup(group.id, name) },
                         onSaveSections = { group, next -> actions.saveFolderSections(group.id, next) },
                         locked = locked,
+                        // The sheet opens, and the folder closes as it does. On its way out, the folder
+                        // still takes the rest of the touch, so lifting the finger doesn't tap the sheet.
                         onLongPressEmptySpace = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             sheetStartsWithOptions = locked
                             sheetWidgetSlot = WidgetSlot.BOTTOM
+                            close()
                         },
-                        // Not closed before the finger lifts: that would cut the gesture short.
                         onLongPressEnd = ::close,
                         inside = folderDrags[place],
                         droppedSections = settlingFolder?.takeIf { it.first == folder }?.second,

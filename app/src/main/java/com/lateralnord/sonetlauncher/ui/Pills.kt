@@ -55,11 +55,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-private val PillHeight = 36.dp
+internal val PillHeight = 36.dp
 
 /** Does something: a plain pill, or in the accent color if it's [accented], for what matters most. */
 @Composable
@@ -86,16 +87,19 @@ internal val LocalPillText = compositionLocalOf<TextStyle?> { null }
 
 /**
  * A pill with any [content], given the color to draw it in. [modifier] goes inside the pill's
- * shape (for tap handling, so the ripple is clipped to it).
+ * shape (for tap handling, so the ripple is clipped to it). A [plain] one has no background until
+ * it's [on].
  */
 @Composable
 private fun Pill(
     on: Boolean,
     modifier: Modifier = Modifier,
+    plain: Boolean = false,
     content: @Composable (Color) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val container by animateColorAsState(if (on) colors.primary else colors.surfaceContainerHighest, label = "pill")
+    val off = if (plain) colors.surfaceContainerHighest.copy(alpha = 0f) else colors.surfaceContainerHighest
+    val container by animateColorAsState(if (on) colors.primary else off, label = "pill")
     val contentColor by animateColorAsState(if (on) colors.onPrimary else colors.onSurfaceVariant, label = "pillLabel")
     Box(
         modifier = Modifier
@@ -104,7 +108,8 @@ private fun Pill(
             .clip(CircleShape)
             .background(container)
             .then(modifier)
-            .padding(horizontal = 16.dp),
+            // Narrower without a background, but still as wide as a finger.
+            .padding(horizontal = if (plain) 12.dp else 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         content(contentColor)
@@ -219,7 +224,9 @@ private fun MenuRow(label: String, modifier: Modifier, centered: Boolean = false
     ) {
         Text(
             label,
-            style = MaterialTheme.typography.labelLarge,
+            // As heavy as other text, such as app names, rather than a label's. Android's "Bold
+            // text" makes this bold as it does them.
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Normal),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = if (centered) TextAlign.Center else null,
             modifier = Modifier.weight(1f),
@@ -237,10 +244,10 @@ internal fun MorePill(label: String, onClick: () -> Unit, modifier: Modifier = M
         }
     }
 
-/** An icon in a pill. */
+/** An icon in a pill: [size] may be a little wider than the room for it, as the pill's padding is around that. */
 @Composable
-internal fun PillIcon(icon: Int, color: Color) =
-    Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+internal fun PillIcon(icon: Int, color: Color, size: Dp = 22.dp) =
+    Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.requiredSize(size))
 
 /** A pill with a symbol instead of text, in the accent color when [on]; [label] is for screen readers. */
 @Composable
@@ -251,11 +258,14 @@ internal fun SymbolPill(
     on: Boolean = false,
     // An on/off setting, read out as a switch, rather than a button.
     toggle: Boolean = false,
+    // No background, for what's less often needed.
+    plain: Boolean = false,
     symbol: @Composable (Color) -> Unit,
 ) {
     Box(modifier) {
         Pill(
             on = on,
+            plain = plain,
             modifier = Modifier
                 .then(
                     if (toggle) Modifier.toggleable(value = on, role = Role.Switch, onValueChange = { onClick() })

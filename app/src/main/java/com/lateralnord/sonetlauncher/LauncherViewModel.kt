@@ -45,6 +45,7 @@ import com.lateralnord.sonetlauncher.data.partitionApps
 import com.lateralnord.sonetlauncher.data.personalKeyOf
 import com.lateralnord.sonetlauncher.data.profileSerialOf
 import com.lateralnord.sonetlauncher.data.sortIntoFolders
+import com.lateralnord.sonetlauncher.data.defaultFallbackOf
 import com.lateralnord.sonetlauncher.data.withNextTo
 import com.lateralnord.sonetlauncher.data.withAppInSlot
 import com.lateralnord.sonetlauncher.ui.LauncherActions
@@ -185,7 +186,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val loose = personalApps.filter {
                     it.packageName !in installed.buttons.packages && it.key !in hiddenApps && it.key !in topApps
                 }
-                val folders = sortIntoFolders(loose) { defaultFolderOf(it.packageName, it.category, roles) }
+                val folders = sortIntoFolders(loose, fallbackOf = { defaultFallbackOf(it.packageName) }) {
+                    defaultFolderOf(it.packageName, it.category, roles)
+                }
                 groupStore.seedDefaultsOnce(
                     folders.entries.associate { (folder, apps) -> application.getString(folder.title) to apps.map { it.key } }
                 )
