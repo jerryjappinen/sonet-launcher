@@ -372,13 +372,13 @@ def folders():
     check("a swipe down closes it", not is_open())
 
     # Lifting the finger over the sheet, where a widget may be.
+    before = saved("widgets")
     tap_at(*at)
     sh(f"input motionevent DOWN {EMPTY_X} 1900; sleep 1.6")
     check("a long press beside it opens the sheet and closes the folder at once", not is_open())
     sh(f"input motionevent UP {EMPTY_X} 1900")
     time.sleep(1.2)
-    # About is on both of its pages.
-    check("lifting the finger leaves the sheet open, with nothing picked", has(text("about")) and not is_open())
+    check("lifting the finger leaves the sheet open, with nothing picked", has(WIDGET) and saved("widgets") == before and not is_open())
     home()
 
 
