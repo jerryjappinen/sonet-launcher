@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -78,7 +79,7 @@ internal fun AboutPanel(
                 .focusItem(RoundedCornerShape(24.dp), outset = 0.dp, first = false)
                 .clip(RoundedCornerShape(24.dp))
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.app_info), onClick = onOpenAppInfo)
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 1.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             AppIcon(Modifier.padding(bottom = 12.dp).size(AboutIconSize))
@@ -92,30 +93,31 @@ internal fun AboutPanel(
             Text(
                 stringResource(R.string.version, version),
                 style = MaterialTheme.typography.bodyLarge,
-                color = AlertDialogDefaults.textContentColor,
+                color = AlertDialogDefaults.titleContentColor,
                 textAlign = TextAlign.Center,
             )
         }
         AboutLink(R.string.author, onOpenAuthorSite)
         Spacer(Modifier.height(24.dp))
-        AboutLink(R.string.github, onOpenGitHub)
-        AboutLink(R.string.privacy_policy, onOpenPrivacyPolicy)
-        AboutLink(R.string.licenses, onShowLicenses)
+        // Quieter than the name: in the color of other text.
+        AboutLink(R.string.github, onOpenGitHub, AlertDialogDefaults.textContentColor)
+        AboutLink(R.string.privacy_policy, onOpenPrivacyPolicy, AlertDialogDefaults.textContentColor)
+        AboutLink(R.string.licenses, onShowLicenses, AlertDialogDefaults.textContentColor)
     }
 }
 
 /** A link in [AboutPanel], with text as large as the version above them. */
 @Composable
-private fun AboutLink(label: Int, onClick: () -> Unit) = Text(
+private fun AboutLink(label: Int, onClick: () -> Unit, color: Color = MaterialTheme.colorScheme.primary) = Text(
     stringResource(label),
     style = MaterialTheme.typography.bodyLarge,
-    color = MaterialTheme.colorScheme.primary,
+    color = color,
     textAlign = TextAlign.Center,
     modifier = Modifier
         .focusItem(outset = 0.dp)
         .clip(CircleShape)
         .clickable(role = Role.Button, onClick = onClick)
-        .padding(horizontal = 16.dp, vertical = 4.dp),
+        .padding(horizontal = 16.dp, vertical = 1.dp),
 )
 
 /**

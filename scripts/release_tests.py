@@ -348,6 +348,16 @@ def folders():
     swipe(540, 1300, 540, 1700)
     check("a swipe down closes it", not is_open())
 
+    # Lifting the finger over the sheet, where a widget may be.
+    tap_at(*at)
+    sh(f"input motionevent DOWN {EMPTY_X} 1900; sleep 1.6")
+    check("a long press beside it opens the sheet and closes the folder at once", not is_open())
+    sh(f"input motionevent UP {EMPTY_X} 1900")
+    time.sleep(1.2)
+    # About is on both of its pages.
+    check("lifting the finger leaves the sheet open, with nothing picked", has(text("about")) and not is_open())
+    home()
+
 
 @test
 def renaming():
@@ -906,6 +916,28 @@ def quick_settings():
 
 
 @test
+def sheet_buttons():
+    """Font size opens Android's settings for it, and About Sonet is in the sheet's bottom corner, on the settings' page only"""
+    def front():
+        return sh("dumpsys window | grep mCurrentFocus")
+
+    preferences()
+    picture("sheet")
+    about = element(text("about"))
+    check("About is in the bottom right corner", about.left > 1080 * 3 // 4 and about.top > 2400 * 3 // 4)
+    swipe(100, about.top, 1000, about.top)
+    time.sleep(0.5)
+    picture("sheet-widgets")
+    check("About isn't on the widgets page", not has(text("about")))
+    swipe(1000, about.top, 100, about.top)
+    time.sleep(0.5)
+    tap(text("change_font_size"))
+    time.sleep(1)
+    check("Font size opens Android's settings", "settings" in front().lower())
+    home()
+
+
+@test
 def labels():
     """Everything that can be tapped has a name for a screen reader"""
     def named(where):
@@ -954,7 +986,7 @@ def languages():
         time.sleep(1)
         tap_at(*at)
         now = names()
-        missing = [t for t in ("high_contrast_text", "status_bar", "folder_swipe", "last_folder_swipe", "swipe_down", "long_press_actions", "change_font_size") if translated(t, folder) not in now]
+        missing = [t for t in ("high_contrast_text", "status_bar", "folder_swipe", "last_folder_swipe", "swipe_down", "long_press_actions") if translated(t, folder) not in now]
         if missing:
             # The first try after a change of language may come too early.
             sh(f"am start -n {APP}/.PreferencesActivity")
@@ -976,6 +1008,10 @@ def right_to_left():
     translation = "values-ar" if (ROOT / "app/src/main/res/values-ar/strings.xml").exists() else "values"
     check("apps are on the right", element("Chrome").right > 900)
     picture("right-to-left")
+    preferences()
+    picture("right-to-left-sheet")
+    check("About is in the bottom left corner", element(text("about", translation)).right < 1080 // 4)
+    home()
 
     def hold(x1, y1, x2, y2, press):
         sh(

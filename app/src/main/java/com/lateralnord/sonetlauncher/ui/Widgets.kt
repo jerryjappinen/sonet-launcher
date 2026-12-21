@@ -668,7 +668,8 @@ interface ShelfDrag {
 
 /**
  * Every widget on the phone, grouped by app, shown as a preview of the widget itself, to pick
- * one to add: two columns that scroll up and down, filling a page of the preferences sheet.
+ * one to add: two columns that scroll up and down, filling a page of the preferences sheet, or
+ * three when the sheet is very wide (tablets, landscape).
  * [contentPadding] lets them scroll to the page's edges while starting in line with the rest.
  * Until [showWidgets], only their backgrounds are there, which appear in a ripple from the top
  * left. On the rare phone without any widgets, it isn't shown at all: see [WidgetHost.hasWidgets].
@@ -701,46 +702,49 @@ fun WidgetShelf(
     val reach = hypot(window.width.toFloat(), window.height.toFloat())
     val cellColor = MaterialTheme.colorScheme.surfaceContainerHighest
     var cellWidth by remember { mutableFloatStateOf(0f) }
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(ShelfColumns),
-        modifier = modifier,
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(WidgetShelfGap),
-        horizontalArrangement = Arrangement.spacedBy(WidgetShelfGap),
-    ) {
-        // By position, so a cell that's already there stays as its widget appears in it.
-        items(loaded?.size ?: PlaceholderCells) { index ->
-            val choice = loaded?.getOrNull(index)?.takeIf { showWidgets }
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(ShelfCellHeight)
-                    .onSizeChanged { cellWidth = it.width.toFloat() }
-                    .clip(shelfCellShape(index))
-                    .drawBehind { drawCell(index, cellWidth, cellColor, reach, rippleProgress()) }
-            ) {
-                if (choice != null) key(choice) { WidgetPreviewItem(choice, host, drag, cellAlpha = { cellAlpha(index, cellWidth, reach, rippleProgress()) }) { onPick(choice.info) } }
+    BoxWithConstraints(modifier) {
+        val columns = if (maxWidth >= ThreeColumnsWidth) 3 else 2
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(WidgetShelfGap),
+            horizontalArrangement = Arrangement.spacedBy(WidgetShelfGap),
+        ) {
+            // By position, so a cell that's already there stays as its widget appears in it.
+            items(loaded?.size ?: PlaceholderCells) { index ->
+                val choice = loaded?.getOrNull(index)?.takeIf { showWidgets }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(ShelfCellHeight)
+                        .onSizeChanged { cellWidth = it.width.toFloat() }
+                        .clip(shelfCellShape(index, columns))
+                        .drawBehind { drawCell(index, columns, cellWidth, cellColor, reach, rippleProgress()) }
+                ) {
+                    if (choice != null) key(choice) { WidgetPreviewItem(choice, host, drag, cellAlpha = { cellAlpha(index, columns, cellWidth, reach, rippleProgress()) }) { onPick(choice.info) } }
+                }
             }
         }
     }
 }
 
-/** The cell at [index]'s shape: the first row's outer corners follow the sheet's. */
-private fun shelfCellShape(index: Int): RoundedCornerShape {
-    val firstRow = index < ShelfColumns
+/** The cell at [index]'s shape, in a grid of [columns]: the first row's outer corners follow the sheet's. */
+private fun shelfCellShape(index: Int, columns: Int): RoundedCornerShape {
+    val firstRow = index < columns
     val outer = { yes: Boolean -> if (firstRow && yes) ShelfOuterCornerRadius else ShelfCellCornerRadius }
     return RoundedCornerShape(
-        topStart = outer(index % ShelfColumns == 0),
-        topEnd = outer(index % ShelfColumns == ShelfColumns - 1),
+        topStart = outer(index % columns == 0),
+        topEnd = outer(index % columns == columns - 1),
         bottomEnd = ShelfCellCornerRadius,
         bottomStart = ShelfCellCornerRadius,
     )
 }
 
-/** Where the cell at [index], [width] pixels wide, is in the grid, in pixels. It's filled row by row. */
-private fun Density.cellOffset(index: Int, width: Float) = Offset(
-    (index % ShelfColumns) * (width + WidgetShelfGap.toPx()),
-    (index / ShelfColumns) * (ShelfCellHeight + WidgetShelfGap).toPx(),
+/** Where the cell at [index], [width] pixels wide, is in a grid of [columns], in pixels. It's filled row by row. */
+private fun Density.cellOffset(index: Int, columns: Int, width: Float) = Offset(
+    (index % columns) * (width + WidgetShelfGap.toPx()),
+    (index / columns) * (ShelfCellHeight + WidgetShelfGap).toPx(),
 )
 
 /**
@@ -748,20 +752,20 @@ private fun Density.cellOffset(index: Int, width: Float) = Offset(
  * edge that grows from the grid's top left corner until it covers everything within [reach], as
  * [progress] goes from 0 to 1.
  */
-private fun DrawScope.drawCell(index: Int, width: Float, color: Color, reach: Float, progress: Float) {
+private fun DrawScope.drawCell(index: Int, columns: Int, width: Float, color: Color, reach: Float, progress: Float) {
     if (progress >= 1f) return drawRect(color)
     val edge = RippleEdge.toPx()
     val radius = (reach + edge) * progress
     if (radius <= 0f) return
     val solid = ((radius - edge) / radius).coerceAtLeast(0f)
-    drawRect(Brush.radialGradient(solid to color, 1f to color.copy(alpha = 0f), center = -cellOffset(index, width), radius = radius))
+    drawRect(Brush.radialGradient(solid to color, 1f to color.copy(alpha = 0f), center = -cellOffset(index, columns, width), radius = radius))
 }
 
 /** How visible the ripple makes the middle of the cell at [index]: see [drawCell]. */
-private fun Density.cellAlpha(index: Int, width: Float, reach: Float, progress: Float): Float {
+private fun Density.cellAlpha(index: Int, columns: Int, width: Float, reach: Float, progress: Float): Float {
     if (progress >= 1f) return 1f
     val edge = RippleEdge.toPx()
-    val middle = cellOffset(index, width) + Offset(width / 2, ShelfCellHeight.toPx() / 2)
+    val middle = cellOffset(index, columns, width) + Offset(width / 2, ShelfCellHeight.toPx() / 2)
     return (((reach + edge) * progress - middle.getDistance()) / edge).coerceIn(0f, 1f)
 }
 
@@ -874,13 +878,14 @@ private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, drag: Shel
     }
 }
 
-private const val ShelfColumns = 2
+/** From how wide the shelf has three columns rather than two: wider than any phone held upright. */
+private val ThreeColumnsWidth = 600.dp
 /** How soft the edge of the circle is in which the cells appear. */
 private val RippleEdge = 220.dp
 /** Until about when the widgets start to appear, so that it all looks like one animation. */
 private const val CellsAppearMillis = 700
 
-/** One widget's cell in the shelf, as wide as half of it (its preview is scaled to fit inside). */
+/** One widget's cell in the shelf, as wide as half or a third of it (its preview is scaled to fit inside). */
 private val ShelfCellHeight = 140.dp
 /** Between the widgets in the shelf, and between them and the sheet's top and sides. */
 internal val WidgetShelfGap = 12.dp
