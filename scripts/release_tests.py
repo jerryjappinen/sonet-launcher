@@ -415,8 +415,19 @@ def folder_swipes():
     home()
     swipe_up(EMPTY_X - 50, first[1])
     check("beside the name, nothing opens", opened() is None)
-    swipe(first[0], first[1], first[0] + 400, first[1] - 60)
+    swipe(first[0], first[1], first[0] + 400, first[1])
     check("sideways, nothing opens", opened() is None)
+
+    def sideways_then_up(x, y, sideways=300):
+        """A swipe that goes sideways, and only then up"""
+        moves = "; ".join(f"input motionevent MOVE {x + sideways * part // 4} {y}" for part in range(1, 5))
+        moves += "".join(f"; input motionevent MOVE {x + sideways} {y - up}" for up in (10, 30, 100, 250, 400))
+        sh(f"input motionevent DOWN {x} {y}; {moves}; input motionevent UP {x + sideways} {y - 400}")
+        time.sleep(1)
+
+    sideways_then_up(*first)
+    check("sideways and then up, it opens", opened() == "Google")
+    home()
     x, y = first
     sh(f"input motionevent DOWN {x} {y}; input motionevent MOVE {x} {y - 40}; input motionevent MOVE {x} {y - 330}; input motionevent MOVE {x} {y - 330}; sleep .3; "
        f"input motionevent MOVE {x} {y - 60}; input motionevent MOVE {x} {y - 60}; sleep .2; input motionevent UP {x} {y - 60}")
@@ -429,8 +440,14 @@ def folder_swipes():
     swipe_up(*first)
     check("with Last folder swipe on, a folder's own name still goes first", opened() == "Google")
     home()
+    sideways_then_up(*first)
+    check("with Last folder swipe on, sideways and then up from a folder's name too", opened() == "Google")
+    home()
     swipe_up(EMPTY_X, 1200)
     check("from elsewhere, the last folder opens", opened() == "last")
+    home()
+    sideways_then_up(EMPTY_X, 1200, sideways=-300)
+    check("sideways and then up from elsewhere, the last folder opens", opened() == "last")
     home()
 
     more_settings()
