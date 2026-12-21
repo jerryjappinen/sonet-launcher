@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -673,6 +674,7 @@ interface ShelfDrag {
  * [contentPadding] lets them scroll to the page's edges while starting in line with the rest.
  * Until [showWidgets], only their backgrounds are there, which appear in a ripple from the top
  * left. On the rare phone without any widgets, it isn't shown at all: see [WidgetHost.hasWidgets].
+ * [footer], if any, goes below them all, the whole width.
  */
 @Composable
 fun WidgetShelf(
@@ -682,6 +684,7 @@ fun WidgetShelf(
     contentPadding: PaddingValues,
     showWidgets: Boolean,
     modifier: Modifier = Modifier,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     // Null until loaded, in the background: empty cells stand in meanwhile.
@@ -729,6 +732,7 @@ fun WidgetShelf(
                     if (choice != null) key(choice) { WidgetPreviewItem(choice, host, drag, cellAlpha = { cellAlpha(index, columns, cellWidth, reach, rippleProgress()) }) { onPick(choice.info) } }
                 }
             }
+            if (footer != null) item(span = { GridItemSpan(maxLineSpan) }) { footer() }
         }
     }
 }

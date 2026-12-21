@@ -93,7 +93,7 @@ import kotlinx.coroutines.launch
  * On a phone without any widgets to add, only the preferences, without page dots.
  * No dimming behind it, so each
  * choice shows on the home screen right away. Choices apply (and are saved) as soon as they're
- * picked. Picking a widget, or Hidden apps, slides the sheet away first. Swiping the sheet
+ * picked. Picking a widget, or Hidden apps (under the widgets), slides the sheet away first. Swiping the sheet
  * down, tapping the home screen above it, or Back closes it. The less common preferences are in a
  * popover, from a pill with an ellipsis. About, or the question whether to lock the preferences,
  * takes the place of all this until it's closed, with the sheet as tall as it was. Only with one of
@@ -201,6 +201,7 @@ fun LauncherPreferencesSheet(
         val panelBack = rememberBackGesture(enabled = openPanel != null) { openPanel = null }
         // What has to stay clear of the navigation bar, which the sheet goes on behind.
         val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val withWidgets = widgetHost.hasWidgets
         // Still the one that was open while it fades out.
         var shownPanel by remember { mutableStateOf(openPanel) }
         fun open(panel: PreferencesPanel) { shownPanel = panel; openPanel = panel }
@@ -226,7 +227,6 @@ fun LauncherPreferencesSheet(
                 // Two pages, side by side: the widgets, then the preferences. As tall as each other, so
                 // the sheet doesn't change height between them.
                 // Only the preferences on a phone without any widgets to add.
-                val withWidgets = widgetHost.hasWidgets
                 val pages = rememberPagerState(initialPage = if (startWithOptions && withWidgets) OptionsPage else WidgetsPage) {
                     if (withWidgets) PageCount else 1
                 }
@@ -264,6 +264,18 @@ fun LauncherPreferencesSheet(
                                 // Building previews takes long enough to make the sheet stutter as it slides up.
                                 showWidgets = settled,
                                 modifier = Modifier.fillMaxSize().fadingBottom(PageDotsRoom + navigationBar),
+                                // Below the widgets, as far from them as they are from each other, and with
+                                // room under it to be clear of the dots. Not there without any hidden apps.
+                                footer = onShowHiddenApps?.let { show ->
+                                    {
+                                        Box(
+                                            Modifier.fillMaxWidth().padding(bottom = HiddenAppsGap),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            BigButton(stringResource(R.string.hidden_apps), accented = false, background = false) { closeThen(show) }
+                                        }
+                                    }
+                                },
                             )
                             else -> BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = navigationBar)) {
                                 // Everything a little bigger than it would be in less room, as far as the
@@ -491,8 +503,8 @@ fun LauncherPreferencesSheet(
                                     checked = quickActions,
                                     onCheckedChange = onQuickActionsChange,
                                 )
-                                // Below the settings, what opens elsewhere.
-                                onShowHiddenApps?.let { show ->
+                                // Below the settings, what opens elsewhere. With widgets, it's under them instead.
+                                if (!withWidgets) onShowHiddenApps?.let { show ->
                                     Spacer(Modifier.height(MenuGroupGap))
                                     MenuButton(stringResource(R.string.hidden_apps)) { closeThen(show) }
                                 }
@@ -554,6 +566,9 @@ private const val OptionsScale = 1.15f
 /** Room at the bottom of each page for [PageDots]. */
 private val PageDotsRoom = 40.dp
 private val PageDotsGap = 12.dp
+
+/** Under Hidden apps, at the bottom of the widgets, besides [PageDotsRoom]. */
+private val HiddenAppsGap = 12.dp
 
 /**
  * A dot for each of the [pages], the one shown in the accent color, on a pill of their own. A tap

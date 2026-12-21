@@ -184,16 +184,23 @@ private const val LockedPauseMillis = 260L
 
 /**
  * A big button, with text as large as the choices in dialogs: in the accent color for the one
- * choice that matters most, or plain, as the pills, if not [accented].
+ * choice that matters most, or plain, as the pills, if not [accented]. Without a [background], only the
+ * text, colored as a plain one.
  */
 @Composable
-internal fun BigButton(label: String, modifier: Modifier = Modifier, accented: Boolean = true, onClick: () -> Unit) {
+internal fun BigButton(
+    label: String,
+    modifier: Modifier = Modifier,
+    accented: Boolean = true,
+    background: Boolean = true,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier
             .focusItem()
             .clip(CircleShape)
-            .background(if (accented) colors.primary else colors.surfaceContainerHighest)
+            .then(if (background) Modifier.background(if (accented) colors.primary else colors.surfaceContainerHighest) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 52.dp)
             .padding(horizontal = 32.dp),
