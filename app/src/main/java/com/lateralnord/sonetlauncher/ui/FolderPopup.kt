@@ -618,13 +618,15 @@ fun FolderPopup(
                 .layout { measurable, constraints ->
                     val list = measurable.measure(constraints.copy(minHeight = 0))
                     val space = constraints.maxHeight
+                    // Without the gap below, which is in the list's padding.
+                    val apps = list.height - FolderBottomGap.roundToPx()
                     // Less room below for a list that's almost as tall as the screen.
-                    val lowest = (space - list.height - FolderBottomGap.roundToPx()).coerceAtLeast(0)
+                    val lowest = (space - list.height).coerceAtLeast(0)
                     val y = when {
                         list.height >= space -> 0
                         place.space == space -> place.top.coerceAtMost(lowest)
-                        anchorY == null -> (space - list.height) / 2
-                        else -> (anchorY - list.height / 2f).roundToInt().coerceIn(0, lowest)
+                        anchorY == null -> (space - apps) / 2
+                        else -> (anchorY - apps / 2f).roundToInt().coerceIn(0, lowest)
                     }
                     if (place.space != space) {
                         place.space = space
@@ -639,8 +641,9 @@ fun FolderPopup(
                 .widthIn(max = FolderMaxWidth)
                 .fillMaxWidth(),
             // Room for the system bars: a short list never goes under them, and a long one
-            // scrolls under them but starts and ends clear of them.
-            contentPadding = PaddingValues(top = statusBar + 24.dp, bottom = navigationBar + 24.dp),
+            // scrolls under them but starts and ends clear of them. Below, also room to drag an
+            // app out past the place for a new section, as there is below a short one.
+            contentPadding = PaddingValues(top = statusBar + 24.dp, bottom = navigationBar + 24.dp + FolderBottomGap),
         ) {
             item(key = HEADER_KEY) {
                 // Over the apps, for the shadow behind the name.
@@ -677,5 +680,8 @@ private const val DIVIDER_KEY_PREFIX = "divider:"
 /** An open folder's column is this much in from each side, and no wider than [FolderMaxWidth]. */
 private val FolderSideMargin = 40.dp
 private val FolderMaxWidth = 440.dp
-/** How far an open folder stays from the bottom of the screen, on top of the list's own padding. */
-private val FolderBottomGap = 72.dp
+/**
+ * How far an open folder's last app stays from the bottom of the screen, on top of the room for the
+ * navigation bar, for dragging an app out below [FolderEndDropZone]. At the end of a long folder too.
+ */
+private val FolderBottomGap = FolderEndDropZone

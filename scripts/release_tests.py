@@ -496,6 +496,15 @@ def long_lists():
     swipe(540, 900, 540, 1400)
     check("a swipe down from the top of a long folder closes it", len(names()) < 8)
 
+    tap_at(*folder_at("Google"))
+    for _ in range(4):
+        swipe(540, 1900, 540, 700, 0.4)
+    last = max((e for e in screen() if e.name), key=lambda e: e.bottom)
+    picture("long-folder-end")
+    drag((last.left + last.right) // 2, (last.top + last.bottom) // 2, 540, 2330)
+    home()
+    check(f"at the end of a long folder, an app can be dragged out at the bottom ({last.name})", has(last.name))
+
 
 @test
 def dragging():
