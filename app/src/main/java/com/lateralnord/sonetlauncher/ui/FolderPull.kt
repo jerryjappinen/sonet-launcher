@@ -113,6 +113,7 @@ internal suspend fun PointerInputScope.detectFolderPull(
     val closeAt = CloseDistance.toPx()
     val velocity = VelocityTracker().apply { addPointerInputChange(down) }
     var pulling = false
+    var still = true
     var ended = false
     try {
         while (true) {
@@ -121,10 +122,12 @@ internal suspend fun PointerInputScope.detectFolderPull(
             val moved = change.position - down.position
             if (!pulling) {
                 if (change.changedToUpIgnoreConsumed()) break
-                if (change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis) break
-                if (moved.getDistance() < viewConfiguration.touchSlop) continue
-                // Scrolling, or sideways.
-                if (moved.y <= abs(moved.x) || !canPull()) break
+                if (moved.getDistance() >= viewConfiguration.touchSlop) still = false
+                if (still && change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis) break
+                // It may go sideways first, for as long as it likes. Once it's gone up or down as
+                // far as it takes to scroll the list, it's a pull if it's going down.
+                if (abs(moved.y) < viewConfiguration.touchSlop) continue
+                if (moved.y < 0f || !canPull()) break
                 pulling = true
             }
             if (change.changedToUpIgnoreConsumed()) {
@@ -213,9 +216,10 @@ internal suspend fun PointerInputScope.detectSwipeUpFromFolder(
             val moved = change.position - down.position
             if (!swiping) {
                 if (change.changedToUpIgnoreConsumed()) break
-                if (moved.getDistance() < viewConfiguration.touchSlop) continue
-                // Down, or sideways.
-                if (-moved.y <= abs(moved.x) || folderAt(down.position) != folder) break
+                // It may go sideways first, for as long as it likes. Once it's gone up or down as
+                // far as it takes to scroll the list, it's a swipe if it's going up.
+                if (abs(moved.y) < viewConfiguration.touchSlop) continue
+                if (moved.y > 0f || folderAt(down.position) != folder) break
                 swiping = true
                 onOpen(folder)
             }
