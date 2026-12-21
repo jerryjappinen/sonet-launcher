@@ -212,6 +212,25 @@ def more_settings():
     tap(text("more_settings"))
 
 
+def widgets_end():
+    """Opens the widgets, scrolled to the end, where Hidden apps is when some are."""
+    home()
+    press_empty()
+    for _ in range(12):
+        if has(text("hidden_apps")):
+            break
+        swipe(540, 2050, 540, 1450, seconds=0.15)
+    swipe(540, 2050, 540, 1450, seconds=0.15)
+    swipe(540, 2050, 540, 1450, seconds=0.15)
+
+
+def hidden_apps():
+    """Opens the hidden apps, from under the widgets, clear of the dots."""
+    widgets_end()
+    picture("widgets-end")
+    tap(text("hidden_apps"))
+
+
 def long_press_widget(y):
     sh(f"input swipe 540 {y} 540 {y} 1000")
     time.sleep(0.8)
@@ -260,6 +279,10 @@ def saved(file, key=None):
         if item.get("name") == key:
             return item.get("value") or item.text
     return None
+
+
+# For hidden_apps in [start_with]: none, not even the ones Sonet hides at first.
+NONE_HIDDEN = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="defaults_seeded" value="true" /></map>'
 
 
 def start_with(**files):
@@ -479,8 +502,7 @@ def folder_swipes():
 def long_lists():
     """A home screen and a folder too long for the screen"""
     everything = re.findall(r"<string>(.*?)</string>", saved("known_apps"))
-    none_hidden = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="defaults_seeded" value="true" /></map>'
-    start_with(app_groups=with_folder([a for a in everything if "youtube" in a]), hidden_apps=none_hidden)
+    start_with(app_groups=with_folder([a for a in everything if "youtube" in a]), hidden_apps=NONE_HIDDEN)
 
     def is_open():
         return has("YT Music")
@@ -495,7 +517,7 @@ def long_lists():
     swipe(EMPTY_X, 900, EMPTY_X, 1500)
     check("the list scrolls", has("Contacts"))
 
-    start_with(app_groups=with_folder(everything), hidden_apps=none_hidden)
+    start_with(app_groups=with_folder(everything), hidden_apps=NONE_HIDDEN)
     tap_at(*folder_at("Google"))
     before = names()
     picture("long-folder")
@@ -725,6 +747,8 @@ def hiding():
     def to_trash(name):
         drag(*middle(name), 940, 185)
 
+    # Only Clock is hidden then, so it's known when there are none.
+    start_with(hidden_apps=NONE_HIDDEN)
     to_trash("Clock")
     check("dropped on the trash, an app asks what to do", has(text("hide_app"), text("app_info")))
     picture("trash")
@@ -733,13 +757,14 @@ def hiding():
     check("it's hidden", not has("Clock"))
     restart()
     check("it's still hidden after a restart", not has("Clock"))
-    more_settings()
-    tap(text("hidden_apps"))
+    hidden_apps()
     wait_for("it's with the hidden apps", lambda: has("Clock"))
     to_trash("Clock")
     tap(text("unhide_app"))
     home()
     check("an unhidden app is back", has("Clock"))
+    widgets_end()
+    check("without hidden apps, there's no button for them", not has(text("hidden_apps")))
 
 
 @test
@@ -954,7 +979,7 @@ def labels():
     named("the preferences")
     tap(text("more_settings"))
     named("More settings")
-    tap(text("hidden_apps"))
+    hidden_apps()
     time.sleep(0.5)
     named("the hidden apps")
     home()
