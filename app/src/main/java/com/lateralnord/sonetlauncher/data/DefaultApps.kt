@@ -22,8 +22,6 @@ object DefaultApps {
         "com.android.chrome",                      // Chrome, when it's not the main browser
         "com.google.android.apps.docs",            // Drive
         "com.android.vending",                     // Play Store
-        "com.google.android.apps.youtube.music",   // YouTube Music
-        "com.google.android.youtube",              // YouTube
         "com.google.android.gm",                   // Gmail
         "com.google.android.apps.maps",            // Maps
         "com.google.android.apps.photos",          // Photos
@@ -62,10 +60,16 @@ object DefaultApps {
         "com.tellm.android.app",    // Jodel
     )
 
-    /** Start in the Media folder, whatever category they report. */
-    val MEDIA_PACKAGES = setOf(
-        "com.spotify.music",                       // Spotify
+    /** In the Media folder, or with Google's apps when there are too few for it: see [defaultFallbackOf]. */
+    val YOUTUBE_PACKAGES = setOf(
+        "com.google.android.youtube",              // YouTube
+        "com.google.android.apps.youtube.music",   // YouTube Music
         "com.google.android.apps.youtube.kids",    // YouTube Kids
+    )
+
+    /** Start in the Media folder, whatever category they report. */
+    val MEDIA_PACKAGES = YOUTUBE_PACKAGES + setOf(
+        "com.spotify.music",                       // Spotify
         "com.google.android.videos",               // Google TV
         "com.amazon.mp3",                          // Amazon Music
         "com.apple.android.music",                 // Apple Music

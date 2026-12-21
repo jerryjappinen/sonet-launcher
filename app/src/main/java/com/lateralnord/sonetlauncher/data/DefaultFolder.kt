@@ -65,13 +65,32 @@ fun defaultFolderOf(packageName: String, category: Int, roles: AppRoles): Defaul
 }
 
 /**
- * Sorts [apps] into the folders [folderOf] gives. Apps of a folder with too few of them go in
- * [DefaultFolder.Other] instead; if even that has too few, they're left out.
+ * Where an app goes when there are too few for the folder it would start in: the YouTube apps go
+ * with Google's when there's no Media folder, and the rest in [DefaultFolder.Other].
  */
-fun <T> sortIntoFolders(apps: List<T>, folderOf: (T) -> DefaultFolder?): Map<DefaultFolder, List<T>> {
+fun defaultFallbackOf(packageName: String): DefaultFolder =
+    if (packageName in DefaultApps.YOUTUBE_PACKAGES) DefaultFolder.Google else DefaultFolder.Other
+
+/**
+ * Sorts [apps] into the folders [folderOf] gives. Apps of a folder with too few of them go in the
+ * folder [fallbackOf] gives instead, if that has enough with them, and else in [DefaultFolder.Other];
+ * if even that has too few, they're left out.
+ */
+fun <T> sortIntoFolders(
+    apps: List<T>,
+    fallbackOf: (T) -> DefaultFolder = { DefaultFolder.Other },
+    folderOf: (T) -> DefaultFolder?,
+): Map<DefaultFolder, List<T>> {
     val wanted = apps.map { it to folderOf(it) }
-    val sizes = wanted.groupingBy { it.second }.eachCount()
-    return wanted
+    val tooFew = wanted.groupingBy { it.second }.eachCount()
+        .filter { (folder, count) -> folder != null && count < folder.minApps }.keys
+    // Those that have a fallback of their own move there first, so that they're counted in it.
+    val moved = wanted.map { (app, folder) ->
+        val fallback = if (folder in tooFew) fallbackOf(app).takeIf { it != DefaultFolder.Other } else null
+        app to (fallback ?: folder)
+    }
+    val sizes = moved.groupingBy { it.second }.eachCount()
+    return moved
         .groupBy({ (_, folder) -> folder?.let { if (sizes.getValue(it) >= it.minApps) it else DefaultFolder.Other } }, { it.first })
         .mapNotNull { (folder, members) -> folder?.takeIf { members.size >= it.minApps }?.let { it to members } }
         .toMap()
