@@ -669,7 +669,7 @@ interface ShelfDrag {
 /**
  * Every widget on the phone, grouped by app, shown as a preview of the widget itself, to pick
  * one to add: two columns that scroll up and down, filling a page of the preferences sheet, or
- * three when the sheet is very wide (tablets, landscape).
+ * three or four when the sheet is wide (tablets, landscape).
  * [contentPadding] lets them scroll to the page's edges while starting in line with the rest.
  * Until [showWidgets], only their backgrounds are there, which appear in a ripple from the top
  * left. On the rare phone without any widgets, it isn't shown at all: see [WidgetHost.hasWidgets].
@@ -703,7 +703,11 @@ fun WidgetShelf(
     val cellColor = MaterialTheme.colorScheme.surfaceContainerHighest
     var cellWidth by remember { mutableFloatStateOf(0f) }
     BoxWithConstraints(modifier) {
-        val columns = if (maxWidth >= ThreeColumnsWidth) 3 else 2
+        val columns = when {
+            maxWidth >= FourColumnsWidth -> 4
+            maxWidth >= ThreeColumnsWidth -> 3
+            else -> 2
+        }
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             modifier = Modifier.fillMaxSize(),
@@ -880,12 +884,14 @@ private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, drag: Shel
 
 /** From how wide the shelf has three columns rather than two: wider than any phone held upright. */
 private val ThreeColumnsWidth = 600.dp
+/** And four from here: a tablet on its side. Each is still a little wider than on a phone. */
+private val FourColumnsWidth = 840.dp
 /** How soft the edge of the circle is in which the cells appear. */
 private val RippleEdge = 220.dp
 /** Until about when the widgets start to appear, so that it all looks like one animation. */
 private const val CellsAppearMillis = 700
 
-/** One widget's cell in the shelf, as wide as half or a third of it (its preview is scaled to fit inside). */
+/** One widget's cell in the shelf, as wide as a half, third or quarter of it (its preview is scaled to fit inside). */
 private val ShelfCellHeight = 140.dp
 /** Between the widgets in the shelf, and between them and the sheet's top and sides. */
 internal val WidgetShelfGap = 12.dp
