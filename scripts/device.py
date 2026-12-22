@@ -255,6 +255,10 @@ def open_app():
 
 
 def open_preferences():
+    # From the home screen Android itself would show. The one from open_app can be a second one, if Sonet
+    # wasn't running: it would open the sheet, only to be replaced by the real one, without it.
+    sh(f"am start -a android.intent.action.MAIN -c android.intent.category.HOME -p {APP}")
+    time.sleep(1)
     sh(f"am start -n {APP}/.PreferencesActivity")
     time.sleep(2)
 
