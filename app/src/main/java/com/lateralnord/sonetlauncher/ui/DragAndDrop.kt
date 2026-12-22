@@ -418,7 +418,7 @@ fun Modifier.longPressOnEmptySpace(
         }
 }
 
-private class CoordinatesHolder {
+internal class CoordinatesHolder {
     var coordinates: LayoutCoordinates? = null
     fun toRoot(local: Offset): Offset =
         coordinates?.takeIf { it.isAttached }?.localToRoot(local) ?: local

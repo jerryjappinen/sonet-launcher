@@ -165,18 +165,22 @@ class LauncherPreferencesStore(context: Context, newUser: Boolean = false) {
     val search: StateFlow<Boolean> = _search.asStateFlow()
 
     fun setSearch(on: Boolean) {
-        prefs.edit { putBoolean(KEY_SEARCH, on) }
+        if (on) _searchTurnedOnBefore.value = true
+        prefs.edit {
+            putBoolean(KEY_SEARCH, on)
+            // Also when it's turned off, for those who turned it on before this was saved.
+            if (_searchTurnedOnBefore.value) putBoolean(KEY_SEARCH_TURNED_ON_BEFORE, true)
+        }
         _search.value = on
     }
 
-    /** Whether it has been said, on turning on search, that few apps are better off in folders. Only said once. */
-    private val _searchTipSeen = MutableStateFlow(prefs.getBoolean(KEY_SEARCH_TIP_SEEN, false))
-    val searchTipSeen: StateFlow<Boolean> = _searchTipSeen.asStateFlow()
-
-    fun setSearchTipSeen() {
-        prefs.edit { putBoolean(KEY_SEARCH_TIP_SEEN, true) }
-        _searchTipSeen.value = true
-    }
+    /**
+     * Whether search has ever been turned on. Until then, turning it on with only a few apps says that they're
+     * better off in folders. 0.17.0 only saved that this had been said, in "search_tip_seen", which doesn't
+     * tell what the answer was: with search off, it's said again.
+     */
+    private val _searchTurnedOnBefore = MutableStateFlow(prefs.getBoolean(KEY_SEARCH_TURNED_ON_BEFORE, false) || _search.value)
+    val searchTurnedOnBefore: StateFlow<Boolean> = _searchTurnedOnBefore.asStateFlow()
 
     /** Whether holding an app shows what it offers to do: see [QuickAction]. */
     private val _quickActions = MutableStateFlow(prefs.getBoolean(KEY_QUICK_ACTIONS, false))
@@ -218,7 +222,7 @@ class LauncherPreferencesStore(context: Context, newUser: Boolean = false) {
         const val KEY_FOLDER_SWIPE = "close_folder_swipe"
         const val KEY_QUICK_ACTIONS = "quick_actions"
         const val KEY_SEARCH = "search"
-        const val KEY_SEARCH_TIP_SEEN = "search_tip_seen"
+        const val KEY_SEARCH_TURNED_ON_BEFORE = "search_turned_on_before"
         const val KEY_NOTIFICATION_DOTS = "notification_dots"
         const val KEY_COLORED_ICONS = "colored_icons"
         const val KEY_HIDE_STATUS_BAR = "hide_status_bar"
