@@ -97,6 +97,7 @@
     <string name="lock_text">Det går inte längre att ändra startskärmen. Lås upp genom att hålla fingret på bakgrunden i 5 sekunder.</string>
     <string name="lock_down">Lås</string>
     <string name="remove_widget">Ta bort widgeten</string>
+    <string name="clock_widget">Tid och datum</string>
     <string name="a11y_open">Öppna</string>
     <string name="a11y_folder_name">Mappnamn</string>
     <string name="a11y_open_folder">Öppna mappen</string>

@@ -97,6 +97,7 @@
     <string name="lock_text">Zmiany na ekranie głównym zostaną wyłączone. Aby odblokować, naciśnij tapetę i przytrzymaj przez 5 sekund.</string>
     <string name="lock_down">Zablokuj</string>
     <string name="remove_widget">Usuń widżet</string>
+    <string name="clock_widget">Godzina i data</string>
     <string name="a11y_open">Otwórz</string>
     <string name="a11y_folder_name">Nazwa folderu</string>
     <string name="a11y_open_folder">Otwórz folder</string>

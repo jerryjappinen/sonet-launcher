@@ -24,6 +24,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lateralnord.sonetlauncher.data.WidgetSlot
+import com.lateralnord.sonetlauncher.system.ClockWidget
 import com.lateralnord.sonetlauncher.system.NotificationDots
 import com.lateralnord.sonetlauncher.system.batteryLow
 import com.lateralnord.sonetlauncher.system.defaultHomeRequest
@@ -87,6 +88,8 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
+        // The language may have changed, which starts this over.
+        ClockWidget.update(this)
         setContent {
             SonetTheme {
                 val sections by viewModel.sections.collectAsStateWithLifecycle()
@@ -202,6 +205,8 @@ class MainActivity : ComponentActivity() {
 
     private fun placePendingWidget() {
         if (pendingWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
+        // Android asks it to fill itself in too, but only a while after it's shown.
+        if (viewModel.widgetHost.info(pendingWidgetId)?.provider == ClockWidget.component(this)) ClockWidget.update(this)
         viewModel.placeWidget(pendingWidgetId, pendingWidgetSlot, pendingWidgetIndex)
         pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     }

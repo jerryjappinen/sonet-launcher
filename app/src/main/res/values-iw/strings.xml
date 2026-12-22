@@ -97,6 +97,7 @@
     <string name="lock_text">לא תהיה אפשרות לשנות את מסך הבית. כדי לבטל את הנעילה, לוחצים על הטפט לחיצה ארוכה של 5 שניות.</string>
     <string name="lock_down">נעילה</string>
     <string name="remove_widget">הסרת הווידג\'ט</string>
+    <string name="clock_widget">שעה ותאריך</string>
     <string name="a11y_open">פתיחה</string>
     <string name="a11y_folder_name">שם התיקייה</string>
     <string name="a11y_open_folder">פתיחת התיקייה</string>

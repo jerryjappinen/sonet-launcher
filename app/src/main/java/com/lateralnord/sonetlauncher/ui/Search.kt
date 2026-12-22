@@ -146,6 +146,8 @@ internal fun SearchLayer(
     query: TextFieldState,
     apps: List<SearchHit>,
     color: Color,
+    // Behind the button.
+    fill: Color,
     // Behind the field and the results, over what's blurred.
     scrim: Color,
     topInset: Dp,
@@ -214,7 +216,7 @@ internal fun SearchLayer(
                 Column(Modifier.align(Alignment.TopEnd).width(lerp(RoundButtonSize, maxWidth, size))) {
                     Box(Modifier.fillMaxWidth().height(RoundButtonSize)) {
                         // The button's outline, only that, which becomes the field's.
-                        Box(Modifier.matchParentSize().coinSide(back = false, turn).searchOutline(color, size))
+                        Box(Modifier.matchParentSize().coinSide(back = false, turn).searchOutline(color, if (button) fill else Color.Transparent, size))
                         Row(
                             Modifier.matchParentSize(),
                             verticalAlignment = Alignment.CenterVertically,

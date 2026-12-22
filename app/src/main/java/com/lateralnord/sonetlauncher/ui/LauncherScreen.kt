@@ -1198,7 +1198,13 @@ fun LauncherScreen(
                                 // Only the widget counts as occupied: beside a narrow widget is empty
                                 // space, where a long press opens the home screen's sheet.
                                 widgetModifier = Modifier.occupies(occupied, occupiedKey).listContent(widget.id),
-                                bottomPadding = if (gapBelow && index == inSlot.lastIndex) 0.dp else WidgetVerticalPadding,
+                                bottomPadding = when {
+                                    index < inSlot.lastIndex -> WidgetVerticalPadding
+                                    gapBelow -> 0.dp
+                                    // As between two sections.
+                                    slot == WidgetSlot.TOP && mainSections.isNotEmpty() -> DividerHeight
+                                    else -> WidgetVerticalPadding
+                                },
                             )
                         }
                     }
@@ -1221,7 +1227,7 @@ fun LauncherScreen(
                                 drag,
                                 DropTarget.NewFirstSection(),
                                 // Below a widget, only the gap between it and the first app.
-                                extendAbovePx = with(density) { (if (topWidgets) WidgetVerticalPadding + WidgetEdgeDropZone else EndDropZone).toPx() },
+                                extendAbovePx = with(density) { (if (topWidgets) DividerHeight + WidgetEdgeDropZone else EndDropZone).toPx() },
                             ),
                         )
                     }
@@ -1623,6 +1629,8 @@ fun LauncherScreen(
                     (RoundButtonSize + if (LocalColoredIcons.current) ColoredButtonGap else RoundButtonGap) * sections.buttons.size
             ).coerceAtMost(with(density) { screenHeight.toDp() } - statusBarPadding.calculateTopPadding() - AboveButtonsMinTop - RoundButtonSize).coerceAtLeast(0.dp)
 
+            val aboveButtonsFill = quietButtonFill(contrast)
+
             // Also over an open folder.
             val trashShown = appDragged || draggingInFolder || quickMenu.isOnTrash
             // Open for an app over it, and then for as long as it asks what to do with that.
@@ -1643,6 +1651,7 @@ fun LauncherScreen(
                 query = searchQuery,
                 apps = remember(sections) { searchable(sections) },
                 color = wallpaperStyle.text,
+                fill = aboveButtonsFill,
                 scrim = contrast.folderScrim,
                 topInset = statusBarPadding.calculateTopPadding(),
                 buttonBottom = aboveButtons,
@@ -1663,6 +1672,7 @@ fun LauncherScreen(
                     .dropTarget(drag, DropTarget.Trash)
                     .then(if (search) Modifier.coinSide(back = true) { trashTurn.value } else Modifier),
                 size = roundButtonLook,
+                fill = aboveButtonsFill,
             ) {
                 TrashIcon(open = trashOpen, color = wallpaperStyle.text)
             }

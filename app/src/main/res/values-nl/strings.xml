@@ -97,6 +97,7 @@
     <string name="lock_text">Het startscherm kan dan niet meer worden aangepast. Houd de achtergrond 5 seconden vast om te ontgrendelen.</string>
     <string name="lock_down">Vergrendelen</string>
     <string name="remove_widget">Widget verwijderen</string>
+    <string name="clock_widget">Tijd en datum</string>
     <string name="a11y_open">Openen</string>
     <string name="a11y_folder_name">Mapnaam</string>
     <string name="a11y_open_folder">Map openen</string>

@@ -5,4 +5,9 @@
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowShowWallpaper">true</item>
     </style>
+
+    <!-- In the font of the phone's own interface. Widgets can't have Sonet's rounded one. -->
+    <style name="ClockWidgetText" parent="@android:style/TextAppearance.DeviceDefault">
+        <item name="android:includeFontPadding">false</item>
+    </style>
 </resources>

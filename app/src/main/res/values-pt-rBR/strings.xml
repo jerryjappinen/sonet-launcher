@@ -97,6 +97,7 @@
     <string name="lock_text">As alterações na tela inicial serão desativadas. Para desbloquear, toque no plano de fundo e pressione por 5 segundos.</string>
     <string name="lock_down">Bloquear</string>
     <string name="remove_widget">Remover widget</string>
+    <string name="clock_widget">Hora e data</string>
     <string name="a11y_open">Abrir</string>
     <string name="a11y_folder_name">Nome da pasta</string>
     <string name="a11y_open_folder">Abrir pasta</string>

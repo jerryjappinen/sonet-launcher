@@ -97,6 +97,7 @@
     <string name="lock_text">Le modifiche alla schermata Home verranno disattivate. Per sbloccare, tieni premuto lo sfondo per 5 secondi.</string>
     <string name="lock_down">Blocca</string>
     <string name="remove_widget">Rimuovi widget</string>
+    <string name="clock_widget">Ora e data</string>
     <string name="a11y_open">Apri</string>
     <string name="a11y_folder_name">Nome della cartella</string>
     <string name="a11y_open_folder">Apri cartella</string>

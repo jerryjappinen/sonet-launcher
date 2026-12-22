@@ -97,6 +97,7 @@
     <string name="lock_text">होम स्क्रीन में बदलाव करने की सुविधा बंद हो जाएगी. अनलॉक करने के लिए, वॉलपेपर को 5 सेकंड तक दबाकर रखें.</string>
     <string name="lock_down">लॉक करें</string>
     <string name="remove_widget">विजेट हटाएं</string>
+    <string name="clock_widget">समय और तारीख</string>
     <string name="a11y_open">खोलें</string>
     <string name="a11y_folder_name">फ़ोल्डर का नाम</string>
     <string name="a11y_open_folder">फ़ोल्डर खोलें</string>

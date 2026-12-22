@@ -15,12 +15,12 @@ import androidx.graphics.shapes.Morph
 
 /**
  * The outline of the search button, in the round buttons' shape and size, which turns into the field's as
- * it grows ([grown], from 0 to 1): the ends get round, while what's between them gets longer. It fills in
- * faintly as well. This has to be as wide as the field is by then.
+ * it grows ([grown], from 0 to 1): the ends get round, while what's between them gets longer. The button's
+ * solid [fill] turns into the field's faint one. This has to be as wide as the field is by then.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun Modifier.searchOutline(color: Color, grown: Float): Modifier {
+internal fun Modifier.searchOutline(color: Color, fill: Color, grown: Float): Modifier {
     val shape = LocalIconShape.current
     val look = roundButtonLook
     val morph = remember(shape) { Morph(shape.polygon, MaterialShapes.Circle) }
@@ -45,6 +45,7 @@ internal fun Modifier.searchOutline(color: Color, grown: Float): Modifier {
             }
         }
         path.close()
+        drawPath(path, fill.copy(alpha = fill.alpha * (1f - grown).coerceIn(0f, 1f)))
         drawPath(path, color.copy(alpha = FieldFillAlpha * grown))
         drawPath(path, color.copy(alpha = lerp(ButtonLineAlpha, FieldLineAlpha, grown)), style = Stroke(line))
     }

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sonet's clock, for dark wallpapers: see ClockWidget, which sets the formats for the language.
+     Its colors are those of app names: see WallpaperContrast.
+     widget_clock_on_light.xml is the same for light ones. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp">
+
+    <TextClock
+        android:id="@+id/clock_time"
+        style="@style/ClockWidgetText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:shadowColor="#40000000"
+        android:shadowRadius="6"
+        android:textColor="@android:color/system_accent1_50"
+        android:textSize="48sp" />
+
+    <TextClock
+        android:id="@+id/clock_date"
+        style="@style/ClockWidgetText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:format12Hour="EEEE"
+        android:format24Hour="EEEE"
+        android:maxLines="1"
+        android:shadowColor="#40000000"
+        android:shadowRadius="6"
+        android:textColor="@color/clock_date"
+        android:textSize="18sp" />
+</LinearLayout>

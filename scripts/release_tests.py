@@ -243,16 +243,17 @@ def long_press_widget(y):
     settle(0.8)
 
 
-def resize_widget():
-    """Drags the lower edge of the widget at the top further down. Whether it worked."""
+def resize_widget(inside=250, by=200):
+    """Drags the lower edge of the widget at the top, which is [inside] above the first app, [by] further down. Whether it worked."""
+    before = saved("widgets")
     # The edge is a little above the first app. Where exactly depends on the theme's spacing.
     first = next(e for e in screen() if e.name in ("Contacts", "Calendar") and e.left < 400 and e.clickable).top
     for edge in range(first - 40, first - 140, -12):
-        long_press_widget(first - 250)
-        sh(f"input motionevent DOWN 540 {edge}; input motionevent MOVE 540 {edge + 40}; input motionevent MOVE 540 {edge + 200}; "
-           f"input motionevent MOVE 540 {edge + 200}; sleep .2; input motionevent UP 540 {edge + 200}")
+        long_press_widget(first - inside)
+        sh(f"input motionevent DOWN 540 {edge}; input motionevent MOVE 540 {edge + by // 5}; input motionevent MOVE 540 {edge + by}; "
+           f"input motionevent MOVE 540 {edge + by}; sleep .2; input motionevent UP 540 {edge + by}")
         settle(0.8)
-        if "&quot;height&quot;" in saved("widgets"):
+        if "&quot;height&quot;" in saved("widgets") and saved("widgets") != before:
             return True
         home()
     return False
@@ -824,6 +825,55 @@ def widgets():
     tap(text("remove_widget"))
     time.sleep(1)
     check("it's removed", saved("widgets", "widgets") == "[]")
+
+
+@test
+def clock_widget():
+    """Sonet's own widget: first in the list, with the time and date as the language has them"""
+    def texts():
+        """What the widget says: the time, and the date below it."""
+        first = element("Contacts").top
+        # Not the widget itself, which can be tapped and is named by both.
+        return sorted((e for e in screen() if e.top < first and e.name and not e.clickable and re.search(r"\d", e.name)), key=lambda e: e.top)
+
+    name = text("clock_widget")
+    press_empty()
+    check("it's the first one", next(e.name for e in screen() if e.name in (name, WIDGET)) == name and element(name).left < 100)
+    tap(name)
+    time.sleep(2)
+    if in_front() != APP:
+        back()
+        raise Skipped("Android asks whether Sonet may add widgets. Add one by hand once, with Always allow ticked")
+    home()
+    day = sh("date +%-d").strip()
+    clock, date = texts()
+    check("the time is on the left", ":" in clock.name and clock.left < 200)
+    check("the date is below it", date.name.endswith(f" {day}") and date.top >= clock.bottom - 10 and abs(date.left - clock.left) < 30)
+    picture("clock-widget")
+    tap(clock.name)
+    wait_for("a tap opens the clock app", lambda: "deskclock" in in_front(), 5)
+    home()
+
+    device.language("fi")
+    restart()
+    clock, date = texts()
+    check("both follow the language", "." in clock.name and re.search(rf" {day}\. \w+kuuta$", date.name))
+    device.language("ar")
+    restart()
+    clock, date = texts()
+    check("they're on the right in one written from right to left", ":" in clock.name and day in date.name and clock.right > 900 and date.right > 900)
+    picture("clock-widget-right-to-left")
+    device.language(LANGUAGE)
+    restart()
+
+    resize_widget(inside=150, by=-110)
+    home()
+    left = texts()
+    check("without room for it, there's no date", len(left) == 1 and ":" in left[0].name)
+    picture("clock-widget-short")
+    resize_widget(inside=120)
+    home()
+    check("it's back when there's room again", len(texts()) == 2)
 
 
 @test(animated=True)

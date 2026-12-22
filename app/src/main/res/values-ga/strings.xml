@@ -97,6 +97,7 @@
     <string name="lock_text">Ní bheifear in ann an scáileán baile a athrú. Chun díghlasáil, brúigh an cúlbhrat agus coinnigh síos é ar feadh 5 shoicind.</string>
     <string name="lock_down">Glasáil</string>
     <string name="remove_widget">Bain an ghiuirléid</string>
+    <string name="clock_widget">Am agus dáta</string>
     <string name="a11y_open">Oscail</string>
     <string name="a11y_folder_name">Ainm an fhillteáin</string>
     <string name="a11y_open_folder">Oscail an fillteán</string>

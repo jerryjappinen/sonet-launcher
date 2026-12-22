@@ -97,6 +97,7 @@
     <string name="lock_text">Úpravy plochy budou vypnuty. Pokud chcete plochu odemknout, podržte tapetu 5 sekund.</string>
     <string name="lock_down">Zamknout</string>
     <string name="remove_widget">Odstranit widget</string>
+    <string name="clock_widget">Čas a datum</string>
     <string name="a11y_open">Otevřít</string>
     <string name="a11y_folder_name">Název složky</string>
     <string name="a11y_open_folder">Otevřít složku</string>

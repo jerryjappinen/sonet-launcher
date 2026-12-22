@@ -82,6 +82,20 @@
             </intent-filter>
         </activity>
 
+        <!-- Sonet's own widget. Only Android itself sends it anything. -->
+        <receiver
+            android:name=".system.ClockWidget"
+            android:exported="false"
+            android:label="@string/clock_widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock" />
+        </receiver>
+
         <!-- Notification dots. Only runs if the user gives Sonet notification access, in Android's
              settings; only Android itself can connect to it. -->
         <service
