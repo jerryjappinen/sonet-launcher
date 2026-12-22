@@ -613,6 +613,8 @@ private val MaxWidgetHeight = 640.dp
 private class WidgetChoice(val info: AppWidgetProviderInfo, val label: String, val appName: String) {
     /** Kept once loaded, so scrolling back to the widget shows it at once. */
     var preview: WidgetPreview? by mutableStateOf(null)
+    /** It only fades in the first time. */
+    var shownBefore = false
 }
 
 /** Every widget there is to pick, grouped by app. Asks the system a lot: not for the main thread. */
@@ -673,7 +675,8 @@ interface ShelfDrag {
  * three or four when the sheet is wide (tablets, landscape).
  * [contentPadding] lets them scroll to the page's edges while starting in line with the rest.
  * Until [showWidgets], only their backgrounds are there, which appear in a ripple from the top
- * left. On the rare phone without any widgets, it isn't shown at all: see [WidgetHost.hasWidgets].
+ * left, while the previews load. On the rare phone without any widgets, it isn't shown at all: see
+ * [WidgetHost.hasWidgets].
  * [footer], if any, goes below them all, the whole width.
  */
 @Composable
@@ -720,7 +723,12 @@ fun WidgetShelf(
         ) {
             // By position, so a cell that's already there stays as its widget appears in it.
             items(loaded?.size ?: PlaceholderCells) { index ->
-                val choice = loaded?.getOrNull(index)?.takeIf { showWidgets }
+                val choice = loaded?.getOrNull(index)
+                LaunchedEffect(choice) {
+                    if (choice != null && choice.preview == null) {
+                        choice.preview = withContext(Dispatchers.IO) { loadWidgetPreview(context, host, choice.info) }
+                    }
+                }
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -729,7 +737,7 @@ fun WidgetShelf(
                         .clip(shelfCellShape(index, columns))
                         .drawBehind { drawCell(index, columns, cellWidth, cellColor, reach, rippleProgress()) }
                 ) {
-                    if (choice != null) key(choice) { WidgetPreviewItem(choice, host, drag, cellAlpha = { cellAlpha(index, columns, cellWidth, reach, rippleProgress()) }) { onPick(choice.info) } }
+                    if (choice != null && showWidgets) key(choice) { WidgetPreviewItem(choice, drag, cellAlpha = { cellAlpha(index, columns, cellWidth, reach, rippleProgress()) }) { onPick(choice.info) } }
                 }
             }
             if (footer != null) item(span = { GridItemSpan(maxLineSpan) }) { footer() }
@@ -784,14 +792,16 @@ private fun Density.cellAlpha(index: Int, columns: Int, width: Float, reach: Flo
  * loaded, in the background; then it fades in, but not ahead of its cell ([cellAlpha]).
  */
 @Composable
-private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, drag: ShelfDrag?, cellAlpha: Density.() -> Float, onClick: () -> Unit) {
+private fun WidgetPreviewItem(choice: WidgetChoice, drag: ShelfDrag?, cellAlpha: Density.() -> Float, onClick: () -> Unit) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val info = choice.info
-    LaunchedEffect(choice) {
-        if (choice.preview == null) choice.preview = withContext(Dispatchers.IO) { loadWidgetPreview(context, host, info) }
+    val shown = remember(choice) { Animatable(if (choice.shownBefore) 1f else 0f) }
+    LaunchedEffect(choice, choice.preview != null) {
+        if (choice.preview == null) return@LaunchedEffect
+        choice.shownBefore = true
+        shown.animateTo(1f)
     }
-    val shown by animateFloatAsState(if (choice.preview != null) 1f else 0f, label = "preview")
     val corner = dimensionResource(android.R.dimen.system_app_widget_background_radius)
     val height = defaultWidgetHeight(info)
     // Widgets on the home screen get the screen's width, less its side margins, at most.
@@ -813,7 +823,7 @@ private fun WidgetPreviewItem(choice: WidgetChoice, host: WidgetHost, drag: Shel
             )
             // Read out as the widget's name, not as whatever the preview happens to show.
             .clearAndSetSemantics { contentDescription = choice.label; role = Role.Button }
-            .graphicsLayer { alpha = shown * cellAlpha() }
+            .graphicsLayer { alpha = shown.value * cellAlpha() }
             .padding(ShelfCellPadding)
             .drawWithContent {
                 drawn.record { this@drawWithContent.drawContent() }
@@ -893,7 +903,7 @@ private val FourColumnsWidth = 840.dp
 /** How soft the edge of the circle is in which the cells appear. */
 private val RippleEdge = 220.dp
 /** Until about when the widgets start to appear, so that it all looks like one animation. */
-private const val CellsAppearMillis = 700
+private const val CellsAppearMillis = 620
 
 /** One widget's cell in the shelf, as wide as a half, third or quarter of it (its preview is scaled to fit inside). */
 private val ShelfCellHeight = 140.dp

@@ -89,14 +89,19 @@ internal inline fun sheetLift(cover: Float, openHeight: Float, progress: Float, 
  */
 internal fun sheetFollowSpring(opening: Boolean, settling: Boolean) = spring(
     dampingRatio = if (settling && opening) SheetFollowBounce else Spring.DampingRatioNoBouncy,
-    stiffness = if (settling) SheetFollowStiffness else Spring.StiffnessMedium,
+    stiffness = when {
+        !settling -> Spring.StiffnessMedium
+        opening -> SheetFollowOpenStiffness
+        else -> SheetFollowStiffness
+    },
     // Fine enough for the list's lift, which follows the openness across much of the screen.
     visibilityThreshold = 0.0005f,
 )
 
 internal const val SheetFollowBounce = 0.75f
-/** As the sheet's own (see [Motion.Sheet]). */
+/** As the sheet's own (see [Motion.Sheet] and [Motion.SheetOpen]). */
 internal const val SheetFollowStiffness = 500f
+internal const val SheetFollowOpenStiffness = 650f
 
 /**
  * How far up to move the list, scaled by [scale] around its center, for it to end at [top]: only

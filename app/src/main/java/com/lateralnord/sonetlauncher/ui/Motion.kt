@@ -40,6 +40,9 @@ object Motion {
 
     /** In pixels, for a sheet, which doesn't go past where it stops. */
     val Sheet: FiniteAnimationSpec<Float> = spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = 0.5f)
+
+    /** The same, as it opens: a little faster. */
+    val SheetOpen: FiniteAnimationSpec<Float> = spring(dampingRatio = 1f, stiffness = 650f, visibilityThreshold = 0.5f)
 }
 
 /**

@@ -90,7 +90,10 @@ interface PeekingSheetScope {
     /** Whether the sheet is (or is about to be) fully open, rather than part way. */
     val expanded: Boolean
 
-    /** Whether the sheet has come to rest since it opened: a good time for heavier work. */
+    /**
+     * Whether the sheet has come to rest since it opened, or so nearly that it looks it: a good time for
+     * heavier work.
+     */
     val settled: Boolean
 
     /** Opens the sheet fully. */
@@ -195,7 +198,17 @@ fun PeekingSheet(
         }
     }
 
-    // The same for one that's dragged back down while it's still sliding up.
+    // It slows down so gently that it looks still well before it is.
+    var arrived by remember { mutableStateOf(false) }
+    LaunchedEffect(state) {
+        val near = with(density) { ArrivedDistance.toPx() }
+        snapshotFlow {
+            state.targetValue != SheetStop.Hidden && abs(state.offset - state.anchors.positionOf(state.targetValue)) < near
+        }.first { it }
+        arrived = true
+    }
+
+    // Closed too, if it's dragged back down while it's still sliding up.
     LaunchedEffect(state) {
         fun isDown() = state.offset >= state.anchors.positionOf(SheetStop.Hidden)
         snapshotFlow { !state.offset.isNaN() && !isDown() }.first { it }
@@ -309,7 +322,7 @@ fun PeekingSheet(
             // Then the first time, slide up from the bottom.
             if (!shown && afterClose == null && state.settledValue == SheetStop.Hidden) {
                 val first = if (anchors.hasPositionFor(SheetStop.Peek)) SheetStop.Peek else SheetStop.Expanded
-                if (reopening) state.snapTo(first) else state.animateTo(first, Motion.Sheet)
+                if (reopening) state.snapTo(first) else state.animateTo(first, Motion.SheetOpen)
             }
             // If the stops change while the sheet is settling after a swipe (as they do once it's
             // fully open), the state counts as animating forever, and the sheet then takes every tap
@@ -358,7 +371,7 @@ fun PeekingSheet(
                 }
                 override val expanded: Boolean
                     get() = expandedOnce || state.targetValue == SheetStop.Expanded
-                override val settled: Boolean get() = shown
+                override val settled: Boolean get() = shown || arrived
                 override fun expand() {
                     scope.launch { state.animateTo(SheetStop.Expanded, Motion.Sheet) }
                 }
@@ -456,6 +469,9 @@ private class SheetScrollConnection(
         }
     }
 }
+
+/** How far from where it stops the sheet looks as if it had: skipping a frame there can't be seen. */
+private val ArrivedDistance = 3.dp
 
 /** A held sheet: how far it's nudged, at most how far it can be pulled, and how hard that is. */
 private val HeldNudge = 14.dp
