@@ -96,6 +96,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -338,7 +339,8 @@ fun Modifier.tracked(bounds: MutableMap<String, Rect>, key: String, onPlaced: (R
  * touch. While [resizing], a frame shows around it, with an X in the top right corner that
  * removes it ([onRemove]) and handles where the widget can change size: dragging the top or
  * bottom handle changes its height, a side handle its width, and letting go saves the size
- * ([onResize], in dp; null means the default: full width, or the widget's own height).
+ * ([onResize], in dp; null means the default: full width, or the widget's own height). It snaps to those
+ * on the way. Its width always ends up at one of a few: see [widgetSnapWidths].
  */
 @Composable
 fun WidgetRow(
@@ -357,6 +359,8 @@ fun WidgetRow(
     frameColor: Color,
     onResize: (width: Float?, height: Float?) -> Unit,
     onFrameBounds: (Rect) -> Unit,
+    // How far the round buttons reach in from the end of the row: 0 without any.
+    buttonsReach: Dp,
     modifier: Modifier = Modifier,
     // The space below it, if it's not the same as above.
     bottomPadding: Dp = WidgetVerticalPadding,
@@ -382,8 +386,15 @@ fun WidgetRow(
     var dragHeight by remember(widget.id) { mutableStateOf<Dp?>(null) }
     var dragWidth by remember(widget.id) { mutableStateOf<Dp?>(null) }
     LaunchedEffect(widget.height, widget.width) { dragHeight = null; dragWidth = null }
-    val height = (dragHeight ?: widget.height?.dp ?: defaultWidgetHeight(info)).coerceIn(heights.start, heights.endInclusive)
-    val resizingNow = dragHeight != null || dragWidth != null
+    // Where the finger has taken it, which it may have snapped away from.
+    var pulledHeight by remember(widget.id) { mutableStateOf<Dp?>(null) }
+    var pulledWidth by remember(widget.id) { mutableStateOf<Dp?>(null) }
+    val snapScope = rememberCoroutineScope()
+    val heightMotion = remember(widget.id) { SnapMotion(snapScope) }
+    val widthMotion = remember(widget.id) { SnapMotion(snapScope) }
+    val defaultHeight = defaultWidgetHeight(info)
+    val height = (dragHeight ?: widget.height?.dp ?: defaultHeight).coerceIn(heights.start, heights.endInclusive)
+    val resizingNow = dragHeight != null || dragWidth != null || heightMotion.offset != 0.dp || widthMotion.offset != 0.dp
 
     // Tell the widget how much room it has, so it can pick a layout to suit; not on every
     // step of a resize, only once it settles.
@@ -407,10 +418,12 @@ fun WidgetRow(
         // As wide as there's room for, at most.
         val available = maxWidth
         val widths = widgetWidthRange(info, available)
+        // Also as wide as it can be, if that's not all the way.
+        val snapWidths = widgetSnapWidths(available, buttonsReach - WidgetHorizontalPadding, centered) + widths.endInclusive
         val width = (dragWidth ?: widget.width?.dp ?: available).coerceIn(widths.start, widths.endInclusive)
         Box(
             widgetModifier
-                .width(width)
+                .width((width + widthMotion.offset).coerceIn(0.dp, available))
                 .onGloballyPositioned { onFrameBounds(it.boundsInRoot()) }
                 // The resize frame, just outside the widget's edge. Below its handles and button.
                 .drawBehind {
@@ -435,7 +448,7 @@ fun WidgetRow(
                     update = { it.descendantFocusability = if (focusLayer.onTop) ViewGroup.FOCUS_BEFORE_DESCENDANTS else ViewGroup.FOCUS_BLOCK_DESCENDANTS },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(height)
+                        .height((height + heightMotion.offset).coerceAtLeast(0.dp))
                         .graphicsLayer { scaleX = scale; scaleY = scale; translationY = dragOffset() }
                         // Rounded like widgets on other home screens; the system says how round.
                         .clip(RoundedCornerShape(corner))
@@ -446,20 +459,44 @@ fun WidgetRow(
                 // Lambdas, not local functions: references to a local function count as equal even
                 // when it has captured new values, so the handles would keep calling the first one.
                 val dragVertically = { dy: Dp ->
-                    dragHeight = ((dragHeight ?: height) + dy).coerceIn(heights.start, heights.endInclusive)
+                    val pulled = ((pulledHeight ?: height) + dy).coerceIn(heights.start, heights.endInclusive)
+                    val before = dragHeight ?: height
+                    val wasOn = pulledHeight?.let { it != before } ?: (before == defaultHeight)
+                    val to = snapped(pulled, listOf(defaultHeight), heights)
+                    if (wasOn != (to != pulled)) heightMotion.jump(before, to)
+                    pulledHeight = pulled
+                    dragHeight = to
                 }
                 // Away from the widget's start. Centered, it grows on both sides, so the handle keeps up with the finger.
                 val dragHorizontally = { dx: Dp ->
                     val towardsEnd = if (rtl) -dx else dx
                     val grow = if (centered) towardsEnd * 2 else towardsEnd
-                    dragWidth = ((dragWidth ?: width) + grow).coerceIn(widths.start, widths.endInclusive)
+                    val pulled = ((pulledWidth ?: width) + grow).coerceIn(widths.start, widths.endInclusive)
+                    val before = dragWidth ?: width
+                    val wasOn = pulledWidth?.let { it != before } ?: (before in snapWidths)
+                    // Both edges move when it's centered: the same distance for the finger.
+                    val to = snapped(pulled, snapWidths, widths, WidgetSnapDistance * (if (centered) 2 else 1))
+                    if (wasOn != (to != pulled)) widthMotion.jump(before, to)
+                    pulledWidth = pulled
+                    dragWidth = to
                 }
                 val end = {
                     if (dragHeight != null || dragWidth != null) {
-                        val w = dragWidth ?: width
+                        // Let go of anywhere, its width goes to the nearest point. Not its height, which can be any.
+                        val w = dragWidth?.let { snapped(it, snapWidths, widths, within = Dp.Infinity) } ?: width
+                        if (dragWidth != null) {
+                            widthMotion.jump(width, w)
+                            dragWidth = w
+                        }
                         // Within a hair of the full width counts as full width, so it keeps filling the row.
-                        onResize(if (w >= available - 1.dp) null else w.value, dragHeight?.value ?: widget.height)
+                        val newWidth = if (w >= widths.endInclusive - 1.dp) null else w.value
+                        val newHeight = if (dragHeight == defaultHeight) null else dragHeight?.value ?: widget.height
+                        // Back where it was: there's nothing to store, which would end this.
+                        if (newWidth == widget.width && newHeight == widget.height) { dragWidth = null; dragHeight = null }
+                        else onResize(newWidth, newHeight)
                     }
+                    pulledWidth = null
+                    pulledHeight = null
                 }
                 val edge = HandleTouchSize / 2 + FrameInset
                 if (canResizeVertically(info)) {
