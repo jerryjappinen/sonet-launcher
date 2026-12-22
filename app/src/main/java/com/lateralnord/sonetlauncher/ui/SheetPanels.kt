@@ -134,6 +134,8 @@ internal fun LockPanel(onLock: () -> Unit, onClose: () -> Unit, modifier: Modifi
     fun lock() {
         if (locking) return
         locking = true
+        // Nothing to wait for: each step would only flash by.
+        if (scope.animationsOff) return onLock()
         scope.launch {
             open.animateTo(0f, tween(LockShutMillis, easing = FastOutLinearInEasing))
             launch {
