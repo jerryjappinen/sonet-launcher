@@ -75,14 +75,6 @@ Element = namedtuple("Element", "name left top right bottom checked clickable")
 
 
 def screen():
-    for _ in range(5):
-        dump = adb("exec-out", "uiautomator dump /dev/tty").decode(errors="replace")
-        # It fails now and then, while something moves.
-        if "</hierarchy>" in dump:
-            break
-        time.sleep(0.5)
-    else:
-        raise Failed("couldn't read the screen")
     found = []
 
     def add(node):
@@ -96,7 +88,7 @@ def screen():
         for child in node:
             add(child)
 
-    for node in ET.fromstring(dump[dump.index("<?xml"):dump.index("</hierarchy>") + 12]):
+    for node in device.read_screen():
         add(node)
     return found
 
@@ -178,10 +170,7 @@ def press(*keys, source="keyboard"):
 
 def selected():
     """The name of what's selected with the keys."""
-    dump = adb("exec-out", "uiautomator dump /dev/tty").decode(errors="replace")
-    if "</hierarchy>" not in dump:
-        return None
-    for node in ET.fromstring(dump[dump.index("<?xml"):dump.index("</hierarchy>") + 12]).iter("node"):
+    for node in device.read_screen().iter("node"):
         if node.get("focused") == "true" and node.get("package") == APP:
             return next((n.get("content-desc") or n.get("text") for n in node.iter("node") if n.get("content-desc") or n.get("text")), None)
     return None
@@ -222,6 +211,12 @@ def preferences():
 def more_settings():
     preferences()
     tap(text("more_settings"))
+
+
+def dismiss_welcome():
+    # Sonet can't be touched until its entrance is over.
+    wait_for("the welcome shows", lambda: saved("welcome", "step") == "Message" and has(text("welcome_dismiss")), 12)
+    tap(text("welcome_dismiss"))
 
 
 def widgets_end():
@@ -330,9 +325,9 @@ def picture(name):
 def welcome():
     """The welcome, and the home screen a new user gets"""
     device.reset(LANGUAGE)
-    wait_for("the hint shows", lambda: has(text("welcome_hint"), text("welcome_dismiss")), 12)
+    wait_for("the hint shows", lambda: saved("welcome", "step") == "Message" and has(text("welcome_hint"), text("welcome_dismiss")), 12)
     picture("welcome")
-    tap(text("welcome_dismiss"))
+    dismiss_welcome()
     wait_for("the greeting goes", lambda: not has(text("welcome_greeting")) and not has(text("welcome_hint")), 12)
     wait_for("it's over for good", lambda: saved("welcome", "step") == "Done")
     now = names()
@@ -349,7 +344,8 @@ def welcome():
 @test
 def opening():
     """Opening apps from the list, a folder and a round button, and coming back"""
-    for name, folder in (("Calendar", None), ("Maps", "Google"), ("Camera", None)):
+    # Not Calendar or Chrome, which ask to sign in: that can come up over Sonet later.
+    for name, folder in (("Clock", None), ("Maps", "Google"), ("Camera", None)):
         if folder:
             tap_at(*folder_at(folder))
         tap(name)
@@ -597,6 +593,7 @@ def quick_actions():
         wait_for(f"{app} shows {action!r}", lambda: has(app, action) and not has("Photos"), 3)
 
     hold("Chrome")
+    time.sleep(1)  # They'd take a moment to load.
     check("holding an app does nothing while it's off", not has("New tab") and has("Photos"))
     more_settings()
     tap(text("long_press_actions"))
@@ -611,6 +608,7 @@ def quick_actions():
     back()
     check("Back closes them", has("Photos") and not has("New tab"))
     hold("Camera")
+    time.sleep(1)  # They'd take a moment to load.
     check("an app without any shows nothing", has("Photos", "Chrome"))
 
     # Not Calendar or Chrome, which ask to sign in first.
@@ -730,6 +728,7 @@ def menu_key():
     press("DPAD_RIGHT")
     selects("Camera")
     press("BUTTON_Y", source="gamepad")
+    time.sleep(1)  # They'd take a moment to load.
     check("Y does nothing for an app without any", has("Photos"))
     selects("Camera")
     press("DPAD_LEFT")
@@ -1119,8 +1118,7 @@ def updating():
     device.install(old)
     try:
         device.reset(LANGUAGE)
-        wait_for("the old version's welcome shows", lambda: has(text("welcome_dismiss")), 12)
-        tap(text("welcome_dismiss"))
+        dismiss_welcome()
         time.sleep(4)
         drag(*middle("Photos"), *folder_at("Google"))
         drag(*middle("Clock"), *middle("Files"))
@@ -1196,8 +1194,7 @@ def finish_welcome():
     """What each test starts from."""
     sh("input keyevent WAKEUP; cmd statusbar collapse")
     device.reset(LANGUAGE)
-    wait_for("the welcome shows", lambda: has(text("welcome_dismiss")), 12)
-    tap(text("welcome_dismiss"))
+    dismiss_welcome()
     wait_for("the welcome ends", lambda: saved("welcome", "step") == "Done", 12)
     time.sleep(3)
     start.update(device.settings())
