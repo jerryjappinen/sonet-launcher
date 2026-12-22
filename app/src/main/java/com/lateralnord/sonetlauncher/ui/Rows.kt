@@ -19,6 +19,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.graphics.shapes.RoundedPolygon
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -708,10 +709,18 @@ val LocalIconShape = compositionLocalOf { IconShape.Circle }
 @Composable
 fun IconShape.toShape(): Shape = when (this) {
     IconShape.Circle -> CircleShape
-    IconShape.Square -> MaterialShapes.Square.toShape()
-    IconShape.FourSided -> MaterialShapes.Cookie4Sided.toShape()
-    IconShape.SevenSided -> MaterialShapes.Cookie7Sided.toShape()
+    else -> polygon.toShape()
 }
+
+/** What it's made of, to turn it into another shape. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+internal val IconShape.polygon: RoundedPolygon
+    get() = when (this) {
+        IconShape.Circle -> MaterialShapes.Circle
+        IconShape.Square -> MaterialShapes.Square
+        IconShape.FourSided -> MaterialShapes.Cookie4Sided
+        IconShape.SevenSided -> MaterialShapes.Cookie7Sided
+    }
 
 /** Whether app icons show in their own colors ("Color icons", with "Left with icons"). */
 val LocalColoredIcons = compositionLocalOf { false }

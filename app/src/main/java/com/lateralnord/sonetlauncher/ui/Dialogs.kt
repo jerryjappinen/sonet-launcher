@@ -52,7 +52,7 @@ fun NotificationAccessDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
     }
 }
 
-/** Said once, on turning on search with only a few apps: see [hasFewApps]. */
+/** Said on turning on search with only a few apps, until it has been turned on once: see [hasFewApps]. */
 @Composable
 fun SearchTipDialog(onTurnOn: () -> Unit, onKeepOff: () -> Unit) {
     InfoDialog(

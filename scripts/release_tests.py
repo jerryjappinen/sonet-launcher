@@ -1026,7 +1026,17 @@ def search():
     more_settings()
     tap(text("search_button"))
     home()
-    wait_for("it's only asked once, and then its button shows", lambda: has(text("search")) and not has(text("search_tip_title")), 3)
+    wait_for("it's asked again, as it was kept off", lambda: has(text("search_tip_title")), 3)
+    tap(text("search_tip_turn_on"))
+    wait_for("its button shows", lambda: has(text("search")), 3)
+    more_settings()
+    tap(text("search_button"))
+    home()
+    check("it can be turned off", not has(text("search")))
+    more_settings()
+    tap(text("search_button"))
+    home()
+    wait_for("it isn't asked again once it has been on", lambda: has(text("search")) and not has(text("search_tip_title")), 3)
     picture("search-button")
     tap(text("search"))
     check("the button opens it, empty", field() is not None and has(text("search_apps")))
@@ -1035,6 +1045,49 @@ def search():
     picture("search-open")
     home()
     wait_for("the button is back", lambda: has(text("search")), 3)
+
+
+@test(animated=True)
+def search_swipe():
+    """Swiping up from the search button: it follows the finger, and opens search or goes back"""
+    def is_open():
+        return any(n.get("class") == "android.widget.EditText" and n.get("package") == APP for n in device.read_screen().iter("node"))
+
+    def moves(*ys):
+        sh("; ".join(f"input motionevent MOVE {x} {y}" for y in ys))
+
+    more_settings()
+    tap(text("search_button"))
+    home()
+    tap(text("search_tip_turn_on"))
+    x, y = middle(text("search"))
+
+    sh(f"input motionevent DOWN {x} {y}")
+    try:
+        moves(y - 60, y - 300, y - 700)
+        time.sleep(0.3)
+        check("it isn't open before it's let go of", not is_open())
+        # Its middle stays under the finger, but for how far that moved before it counted as a swipe.
+        button = element(text("search"))
+        check("the button is where the finger is", abs((button.top + button.bottom) / 2 - (y - 700)) < 60)
+        picture("search-swipe")
+        # Slowing down, as a finger does: its speed counts too.
+        moves(y - 300, y - 100, y - 40, y - 24, y - 20, y - 20)
+        time.sleep(0.2)
+    finally:
+        sh(f"input motionevent UP {x} {y - 20}")
+    time.sleep(0.8)
+    check("let go of back where it started, it doesn't open", not is_open() and middle(text("search")) == (x, y))
+
+    swipe(x, y, x, y - 700, 0.3)
+    wait_for("a swipe up opens it", is_open, 3)
+    press("ESCAPE")
+    wait_for("Escape closes it", lambda: not is_open() and has(text("search")), 3)
+    swipe(x, y, x, y + 200, 0.3)
+    check("a swipe down doesn't open it", not is_open())
+    home()
+    tap(text("search"))
+    check("a tap still does", is_open())
 
 
 @test

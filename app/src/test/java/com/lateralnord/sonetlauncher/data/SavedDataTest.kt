@@ -130,6 +130,29 @@ class SavedDataTest {
     }
 
     @Test
+    fun `search counts as turned on before only once it has been`() {
+        fun saved(vararg values: Pair<String, Any>) = SavedFiles(mapOf("launcher_preferences" to mapOf(*values)))
+        fun SavedFiles.turnedOnBefore() = LauncherPreferencesStore(this).searchTurnedOnBefore.value
+
+        val new = saved()
+        assertFalse(new.turnedOnBefore())
+        LauncherPreferencesStore(new).setSearch(false)
+        assertFalse(new.turnedOnBefore())
+        LauncherPreferencesStore(new).setSearch(true)
+        LauncherPreferencesStore(new).setSearch(false)
+        assertTrue(new.turnedOnBefore())
+
+        // From 0.17.0: asked about it, and kept it off.
+        assertFalse(saved("search" to false, "search_tip_seen" to true).turnedOnBefore())
+        assertFalse(saved("search_tip_seen" to true).turnedOnBefore())
+        // Turned it on, and turns it off only after updating.
+        val on = saved("search" to true, "search_tip_seen" to true)
+        assertTrue(on.turnedOnBefore())
+        LauncherPreferencesStore(on).setSearch(false)
+        assertTrue(on.turnedOnBefore())
+    }
+
+    @Test
     fun `nobody sees the welcome again`() = inEveryVersion { _, files ->
         assertEquals(WelcomeStep.Done, WelcomeStore(files, newUser = false).step.value)
     }

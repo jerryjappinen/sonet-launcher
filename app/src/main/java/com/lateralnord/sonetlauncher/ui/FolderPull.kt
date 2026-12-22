@@ -110,7 +110,7 @@ internal suspend fun PointerInputScope.detectFolderPull(
     // Before the apps and the list get it, to take the touch from them once it's a pull.
     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
     if (!canPull()) return@awaitEachGesture
-    val closeAt = CloseDistance.toPx()
+    val closeAt = SwipeOpenDistance.toPx()
     val velocity = VelocityTracker().apply { addPointerInputChange(down) }
     var pulling = false
     var still = true
@@ -134,7 +134,7 @@ internal suspend fun PointerInputScope.detectFolderPull(
                 val speed = velocity.calculateVelocity().y
                 // Already consumed: Android took the touch away.
                 val closes = !change.isConsumed && canPull() &&
-                    (speed > CloseSpeed.toPx() || (pull.offset >= closeAt && speed > -CloseSpeed.toPx()))
+                    (speed > SwipeOpenSpeed.toPx() || (pull.offset >= closeAt && speed > -SwipeOpenSpeed.toPx()))
                 change.consume()
                 ended = true
                 if (closes) {
@@ -165,8 +165,8 @@ internal class FolderOpening(
     private val onFarEnough: () -> Unit,
     private val onCancel: () -> Unit,
 ) {
-    private val openAt = with(density) { CloseDistance.toPx() }
-    private val fast = with(density) { CloseSpeed.toPx() }
+    private val openAt = with(density) { SwipeOpenDistance.toPx() }
+    private val fast = with(density) { SwipeOpenSpeed.toPx() }
     private var pulled = 0f
 
     /** The finger is [distance] up from where the swipe started. */
@@ -287,9 +287,9 @@ internal class SwipeToOpenFolder(
     }
 }
 
-/** How far a swipe has to go to close or open a folder when it's let go of, and how fast, per second, is enough from anywhere. */
-private val CloseDistance = 48.dp
-private val CloseSpeed = 400.dp
+/** How far a swipe has to go to close or open a folder, or open search, when it's let go of, and how fast, per second, is enough from anywhere. */
+internal val SwipeOpenDistance = 48.dp
+internal val SwipeOpenSpeed = 400.dp
 
 private const val CloseMillis = FolderCloseFadeInDelayMillis + FolderCloseFadeInMillis
 

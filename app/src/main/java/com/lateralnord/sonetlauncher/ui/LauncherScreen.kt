@@ -208,7 +208,7 @@ fun LauncherScreen(
     quickActions: Boolean,
     // Chosen in Launcher preferences: a search button above the round buttons.
     search: Boolean,
-    searchTipSeen: Boolean,
+    searchTurnedOnBefore: Boolean,
     // Chosen in Launcher preferences: even lighter (or darker) text and one-color icons in the list.
     highContrastText: Boolean,
     // Which of Sonet's own wallpapers is in use, if any.
@@ -312,7 +312,6 @@ fun LauncherScreen(
     fun answerAboutSearch(on: Boolean) {
         askingAboutSearch = false
         searchPending = false
-        actions.setSearchTipSeen()
         if (on) actions.setSearch(true)
     }
     // A dropped app on its way to its place, where it lands with a tick.
@@ -975,8 +974,9 @@ fun LauncherScreen(
     )
     val homeShrink = { homeShrinkWhenOpen.value * (1f - FolderBackShare * folderBack.progress) * (1f - folderPull.progress) }
     // Search is open over all of it, an open folder too. 0 to 1, with a little overshoot cut off.
-    val searchGrowth = animateFloatAsState(if (searchOpen) 1f else 0f, Motion.Small, label = "searchGrowth")
-    val searchFade = { searchGrowth.value.coerceIn(0f, 1f) }
+    val searchOpening = remember(scope, density) { SearchOpening(scope, density) }
+    LaunchedEffect(searchOpening, searchOpen) { searchOpening.animateTo(searchOpen) }
+    val searchFade = { searchOpening.progress }
     // Typing opens search, over an open folder too, whether or not there's a button for it. Dialogs, and a
     // folder's name, get the keys themselves.
     val onTyped by rememberUpdatedState { it: Typed ->
@@ -1630,7 +1630,7 @@ fun LauncherScreen(
             val searchShown = search && sections.loaded && entrance.finished && sheetWidgetSlot == null && (trashShown || !dragging)
             // The search button turns over to become the trash, and back.
             val trashTurn = animateFloatAsState(if (trashShown) 1f else 0f, Motion.Turn, label = "trashTurn")
-            val searchShows by remember { derivedStateOf { searchOpen || searchGrowth.value > 0f } }
+            val searchShows by remember { derivedStateOf { searchOpen || searchOpening.progress > 0f } }
             if (search || searchShows) SearchLayer(
                 button = search,
                 // Not before the round buttons, which it's above.
@@ -1638,7 +1638,7 @@ fun LauncherScreen(
                 trash = trashShown,
                 turn = { trashTurn.value },
                 open = searchOpen,
-                growth = searchFade,
+                opening = searchOpening,
                 onOpenChange = { searchOpen = it },
                 query = searchQuery,
                 apps = remember(sections) { searchable(sections) },
@@ -1730,7 +1730,7 @@ fun LauncherScreen(
             onQuickActionsChange = actions::setQuickActions,
             search = search || searchPending,
             onSearchChange = { on ->
-                searchPending = on && !searchTipSeen && hasFewApps(sections)
+                searchPending = on && !searchTurnedOnBefore && hasFewApps(sections)
                 if (!searchPending) actions.setSearch(on)
             },
             onMenuClosed = { if (searchPending) askingAboutSearch = true },
