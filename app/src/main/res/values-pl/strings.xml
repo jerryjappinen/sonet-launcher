@@ -14,7 +14,6 @@
     <string name="welcome_greeting">Witamy w Sonet</string>
     <string name="app_info">O aplikacji</string>
     <string name="uninstall">Odinstaluj</string>
-    <string name="cannot_uninstall">Tej aplikacji nie można odinstalować</string>
     <string name="could_not_open_app">Nie udało się otworzyć: %1$s</string>
     <string name="could_not_open_link">Nie udało się otworzyć linku</string>
     <string name="could_not_open_settings">Nie udało się otworzyć ustawień</string>
@@ -37,6 +36,8 @@
     <string name="last_folder_swipe">Ostatni folder przesunięciem</string>
     <string name="folder_swipe">Foldery przesunięciem</string>
     <string name="long_press_actions">Działania przytrzymaniem</string>
+    <string name="search_button">Przycisk wyszukiwania</string>
+    <string name="search">Wyszukiwanie</string>
     <string name="notification_access_title">Kropki powiadomień</string>
     <string name="notification_access_reason">Sonet potrzebuje dostępu do powiadomień, aby wyświetlać kropki. Treść powiadomień nie opuści Twojego urządzenia.</string>
     <string name="notification_access_continue">Dalej</string>
@@ -74,6 +75,12 @@
     <string name="delete_shortcut">Usuń skrót</string>
     <string name="shortcut_added">Dodano do ekranu głównego</string>
     <string name="hidden_apps">Ukryte aplikacje</string>
+    <string name="search_apps">Szukaj aplikacji</string>
+    <string name="no_apps_found">Nie znaleziono aplikacji</string>
+    <string name="search_tip_title">Włączyć wyszukiwanie?</string>
+    <string name="search_tip_text">Nie masz aż tak wielu aplikacji. Zwykle łatwiej jest uporządkować je w folderach i sekcjach.</string>
+    <string name="search_tip_turn_on">Włącz</string>
+    <string name="search_tip_keep_off">Pozostaw wyłączone</string>
     <string name="about">O Sonet</string>
     <string name="close">Zamknij</string>
     <string name="version">Wersja %1$s</string>

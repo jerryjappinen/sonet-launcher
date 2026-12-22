@@ -14,7 +14,6 @@
     <string name="welcome_greeting">Selamat datang di Sonet</string>
     <string name="app_info">Info aplikasi</string>
     <string name="uninstall">Uninstal</string>
-    <string name="cannot_uninstall">Aplikasi ini tidak dapat di-uninstal</string>
     <string name="could_not_open_app">Tidak dapat membuka %1$s</string>
     <string name="could_not_open_link">Tidak dapat membuka link</string>
     <string name="could_not_open_settings">Tidak dapat membuka setelan</string>
@@ -37,6 +36,8 @@
     <string name="last_folder_swipe">Geser untuk folder terakhir</string>
     <string name="folder_swipe">Geser untuk folder</string>
     <string name="long_press_actions">Sentuh lama untuk tindakan</string>
+    <string name="search_button">Tombol penelusuran</string>
+    <string name="search">Penelusuran</string>
     <string name="notification_access_title">Titik notifikasi</string>
     <string name="notification_access_reason">Sonet memerlukan akses notifikasi untuk menampilkan titik. Isi notifikasi tidak akan keluar dari perangkat Anda.</string>
     <string name="notification_access_continue">Lanjutkan</string>
@@ -74,6 +75,12 @@
     <string name="delete_shortcut">Hapus pintasan</string>
     <string name="shortcut_added">Ditambahkan ke layar utama</string>
     <string name="hidden_apps">Aplikasi tersembunyi</string>
+    <string name="search_apps">Telusuri aplikasi</string>
+    <string name="no_apps_found">Aplikasi tidak ditemukan</string>
+    <string name="search_tip_title">Aktifkan penelusuran?</string>
+    <string name="search_tip_text">Aplikasi Anda tidak terlalu banyak. Biasanya lebih mudah menatanya dalam folder dan bagian.</string>
+    <string name="search_tip_turn_on">Aktifkan</string>
+    <string name="search_tip_keep_off">Biarkan nonaktif</string>
     <string name="about">Tentang Sonet</string>
     <string name="close">Tutup</string>
     <string name="version">Versi %1$s</string>

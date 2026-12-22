@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,6 +48,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -115,6 +118,8 @@ fun LauncherPreferencesSheet(
     onQuickActionsChange: (Boolean) -> Unit,
     search: Boolean,
     onSearchChange: (Boolean) -> Unit,
+    /** The menu with more settings, also when the whole sheet closes with it. */
+    onMenuClosed: () -> Unit,
     highContrastText: Boolean,
     onHighContrastTextChange: (Boolean) -> Unit,
     // Whether it takes a longer press to open this sheet, and apps and widgets can't be moved.
@@ -168,6 +173,8 @@ fun LauncherPreferencesSheet(
     // The preferences fade out, then the panel in.
     val panel by animateFloatAsState(if (openPanel != null) 1f else 0f, tween(PanelFadeMillis), label = "panel")
     var openPopover by rememberSaveable { mutableStateOf<PreferencesPopover?>(null) }
+    val currentOnMenuClosed by rememberUpdatedState(onMenuClosed)
+    if (openPopover != null) DisposableEffect(Unit) { onDispose { currentOnMenuClosed() } }
     val popover by animateFloatAsState(if (openPopover != null) 1f else 0f, tween(PopoverFadeMillis), label = "popover")
     val popoverGrowth = animateFloatAsState(if (openPopover != null) 1f else 0f, if (openPopover != null) Motion.Grow else Motion.Small, label = "popoverGrowth")
     // While a wallpaper is tried out, the sheet stays open: trying to close it shows the two
@@ -425,7 +432,9 @@ fun LauncherPreferencesSheet(
                         Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
-                            .padding(start = SheetMargin, end = SheetMargin, bottom = PageDotsGap + navigationBar),
+                            .padding(start = SheetMargin, end = SheetMargin, bottom = PageDotsGap + navigationBar)
+                            // As tall without About, so that the dots stay where they are.
+                            .heightIn(min = PillHeight),
                     ) {
                         if (withWidgets) PageDots(pages, Modifier.align(Alignment.Center))
                         if (aboutShown > 0f && onSettingsPage() > 0f) SymbolPill(
@@ -476,8 +485,7 @@ fun LauncherPreferencesSheet(
                                     checked = !hideStatusBar,
                                     onCheckedChange = { onHideStatusBarChange(!it) },
                                 )
-                                MenuToggle(label = "Search", checked = search, onCheckedChange = onSearchChange)
-                                // The gestures, apart from how things look.
+                                // The swipes, apart from how things look.
                                 Spacer(Modifier.height(MenuGroupGap))
                                 MenuToggle(
                                     label = stringResource(R.string.folder_swipe),
@@ -501,6 +509,9 @@ fun LauncherPreferencesSheet(
                                     checked = swipeDown,
                                     onCheckedChange = onSwipeDownChange,
                                 )
+                                // Ways to get to apps, and to what they offer.
+                                Spacer(Modifier.height(MenuGroupGap))
+                                MenuToggle(label = stringResource(R.string.search_button), checked = search, onCheckedChange = onSearchChange)
                                 MenuToggle(
                                     label = stringResource(R.string.long_press_actions),
                                     checked = quickActions,

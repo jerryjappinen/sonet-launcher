@@ -5,5 +5,6 @@
     <string name="app_list_style_centered">Centred</string>
     <string name="colored_icons">Colour icons</string>
     <string name="color_aubergine">Aubergine</string>
+    <string name="search_tip_text">You don\'t have that many apps. It\'s usually easier to organise them into folders and sections.</string>
     <string name="licenses">Open-source licences</string>
 </resources>

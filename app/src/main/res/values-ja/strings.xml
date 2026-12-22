@@ -14,7 +14,6 @@
     <string name="welcome_greeting">Sonet へようこそ</string>
     <string name="app_info">アプリ情報</string>
     <string name="uninstall">アンインストール</string>
-    <string name="cannot_uninstall">このアプリはアンインストールできません</string>
     <string name="could_not_open_app">%1$s を開けませんでした</string>
     <string name="could_not_open_link">リンクを開けませんでした</string>
     <string name="could_not_open_settings">設定を開けませんでした</string>
@@ -37,6 +36,8 @@
     <string name="last_folder_swipe">スワイプで最後のフォルダ</string>
     <string name="folder_swipe">スワイプでフォルダ</string>
     <string name="long_press_actions">長押しで操作</string>
+    <string name="search_button">検索ボタン</string>
+    <string name="search">検索</string>
     <string name="notification_access_title">通知ドット</string>
     <string name="notification_access_reason">Sonet でドットを表示するには、通知へのアクセスが必要です。通知の内容がデバイスの外に出ることはありません。</string>
     <string name="notification_access_continue">続行</string>
@@ -74,6 +75,12 @@
     <string name="delete_shortcut">ショートカットを削除</string>
     <string name="shortcut_added">ホーム画面に追加しました</string>
     <string name="hidden_apps">非表示のアプリ</string>
+    <string name="search_apps">アプリを検索</string>
+    <string name="no_apps_found">アプリが見つかりません</string>
+    <string name="search_tip_title">検索をオンにしますか？</string>
+    <string name="search_tip_text">アプリの数はそれほど多くありません。通常は、フォルダやセクションに整理するほうが簡単です。</string>
+    <string name="search_tip_turn_on">オンにする</string>
+    <string name="search_tip_keep_off">オフのままにする</string>
     <string name="about">Sonet について</string>
     <string name="close">閉じる</string>
     <string name="version">バージョン %1$s</string>

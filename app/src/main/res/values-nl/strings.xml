@@ -14,7 +14,6 @@
     <string name="welcome_greeting">Welkom bij Sonet</string>
     <string name="app_info">App-info</string>
     <string name="uninstall">Deïnstalleren</string>
-    <string name="cannot_uninstall">Deze app kan niet worden gedeïnstalleerd</string>
     <string name="could_not_open_app">Kan %1$s niet openen</string>
     <string name="could_not_open_link">Kan de link niet openen</string>
     <string name="could_not_open_settings">Kan de instellingen niet openen</string>
@@ -37,6 +36,8 @@
     <string name="last_folder_swipe">Laatste map via swipe</string>
     <string name="folder_swipe">Mappen via swipe</string>
     <string name="long_press_actions">Acties via vasthouden</string>
+    <string name="search_button">Zoekknop</string>
+    <string name="search">Zoeken</string>
     <string name="notification_access_title">Meldingsstipjes</string>
     <string name="notification_access_reason">Sonet heeft toegang tot meldingen nodig om stipjes te tonen. De inhoud van meldingen verlaat je apparaat niet.</string>
     <string name="notification_access_continue">Doorgaan</string>
@@ -74,6 +75,12 @@
     <string name="delete_shortcut">Snelkoppeling verwijderen</string>
     <string name="shortcut_added">Toegevoegd aan startscherm</string>
     <string name="hidden_apps">Verborgen apps</string>
+    <string name="search_apps">Apps zoeken</string>
+    <string name="no_apps_found">Geen apps gevonden</string>
+    <string name="search_tip_title">Zoeken aanzetten?</string>
+    <string name="search_tip_text">Je hebt niet zo veel apps. Meestal is het makkelijker om ze in mappen en secties te ordenen.</string>
+    <string name="search_tip_turn_on">Aanzetten</string>
+    <string name="search_tip_keep_off">Uit laten</string>
     <string name="about">Over Sonet</string>
     <string name="close">Sluiten</string>
     <string name="version">Versie %1$s</string>

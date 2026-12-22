@@ -5,6 +5,9 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.inputmethod.InputMethodManager
+import com.lateralnord.sonetlauncher.ui.Typed
+import com.lateralnord.sonetlauncher.ui.typedText
 import android.os.SystemClock
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -38,6 +41,8 @@ class MainActivity : ComponentActivity() {
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
+    /** What's typed on a keyboard while nothing takes it: opens search. */
+    private val typed = MutableSharedFlow<Typed>(extraBufferCapacity = 32)
     private var isVisible = false
 
     /** The widget being added: bound, or waiting for permission or for its setup screen. */
@@ -92,6 +97,7 @@ class MainActivity : ComponentActivity() {
                 val folderSwipe by viewModel.folderSwipe.collectAsStateWithLifecycle()
                 val quickActions by viewModel.quickActions.collectAsStateWithLifecycle()
                 val search by viewModel.search.collectAsStateWithLifecycle()
+                val searchTipSeen by viewModel.searchTipSeen.collectAsStateWithLifecycle()
                 val highContrastText by viewModel.highContrastText.collectAsStateWithLifecycle()
                 val currentWallpaper by viewModel.currentWallpaper.collectAsStateWithLifecycle()
                 val locked by viewModel.locked.collectAsStateWithLifecycle()
@@ -118,6 +124,7 @@ class MainActivity : ComponentActivity() {
                     folderSwipe = folderSwipe,
                     quickActions = quickActions,
                     search = search,
+                    searchTipSeen = searchTipSeen,
                     highContrastText = highContrastText,
                     currentWallpaper = currentWallpaper,
                     locked = locked,
@@ -133,6 +140,7 @@ class MainActivity : ComponentActivity() {
                     widgetHost = viewModel.widgetHost,
                     onAddWidget = ::addWidget,
                     homePressed = homePressed,
+                    typed = typed,
                     welcomeStep = welcomeStep,
                     setUp = setUp,
                     preferencesRequested = preferencesRequested,
@@ -234,6 +242,22 @@ class MainActivity : ComponentActivity() {
         viewModel.checkNotificationAccess()
         viewModel.checkWallpaper()
         viewModel.checkDefaultHome()
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val text = event.typedText() ?: return super.onKeyDown(keyCode, event)
+        typed.tryEmit(Typed(text, composed = typesInParts()))
+        return true
+    }
+
+    /**
+     * Whether letters are first put together into words by the keyboard app, as in Japanese. It only gets
+     * them once there's a field to type in, so the first one can't be part of a word.
+     */
+    private fun typesInParts(): Boolean {
+        val language = getSystemService(InputMethodManager::class.java).currentInputMethodSubtype
+            ?.let { it.languageTag.ifEmpty { @Suppress("DEPRECATION") it.locale } }
+        return language?.take(2) in setOf("ja", "zh", "ko")
     }
 
     /** Escape closes what's open, as Back does. Android only does that for Back itself, and a gamepad's B. */

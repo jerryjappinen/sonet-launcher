@@ -14,7 +14,6 @@
     <string name="welcome_greeting">Bienvenue dans Sonet</string>
     <string name="app_info">Infos sur l\'appli</string>
     <string name="uninstall">Désinstaller</string>
-    <string name="cannot_uninstall">Impossible de désinstaller cette appli</string>
     <string name="could_not_open_app">Impossible d\'ouvrir %1$s</string>
     <string name="could_not_open_link">Impossible d\'ouvrir le lien</string>
     <string name="could_not_open_settings">Impossible d\'ouvrir les paramètres</string>
@@ -37,6 +36,8 @@
     <string name="last_folder_swipe">Dernier dossier par balayage</string>
     <string name="folder_swipe">Dossiers par balayage</string>
     <string name="long_press_actions">Actions par appui prolongé</string>
+    <string name="search_button">Bouton de recherche</string>
+    <string name="search">Recherche</string>
     <string name="notification_access_title">Pastilles de notification</string>
     <string name="notification_access_reason">Sonet a besoin d\'accéder aux notifications pour afficher les pastilles. Le contenu des notifications ne quittera pas votre appareil.</string>
     <string name="notification_access_continue">Continuer</string>
@@ -74,6 +75,12 @@
     <string name="delete_shortcut">Supprimer le raccourci</string>
     <string name="shortcut_added">Ajouté à l\'écran d\'accueil</string>
     <string name="hidden_apps">Applis masquées</string>
+    <string name="search_apps">Rechercher des applis</string>
+    <string name="no_apps_found">Aucune appli trouvée</string>
+    <string name="search_tip_title">Activer la recherche\u00A0?</string>
+    <string name="search_tip_text">Vous n\'avez pas tant d\'applis que ça. Il est souvent plus simple de les organiser en dossiers et en sections.</string>
+    <string name="search_tip_turn_on">Activer</string>
+    <string name="search_tip_keep_off">Laisser désactivée</string>
     <string name="about">À propos</string>
     <string name="close">Fermer</string>
     <string name="version">Version %1$s</string>

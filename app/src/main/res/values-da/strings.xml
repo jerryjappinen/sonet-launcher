@@ -14,7 +14,6 @@
     <string name="welcome_greeting">Velkommen til Sonet</string>
     <string name="app_info">Appinfo</string>
     <string name="uninstall">Afinstaller</string>
-    <string name="cannot_uninstall">Denne app kan ikke afinstalleres</string>
     <string name="could_not_open_app">%1$s kunne ikke åbnes</string>
     <string name="could_not_open_link">Linket kunne ikke åbnes</string>
     <string name="could_not_open_settings">Indstillingerne kunne ikke åbnes</string>
@@ -37,6 +36,8 @@
     <string name="last_folder_swipe">Sidste mappe med et stryg</string>
     <string name="folder_swipe">Mapper med et stryg</string>
     <string name="long_press_actions">Handlinger ved at holde nede</string>
+    <string name="search_button">Søgeknap</string>
+    <string name="search">Søgning</string>
     <string name="notification_access_title">Notifikationsprikker</string>
     <string name="notification_access_reason">Sonet skal have adgang til notifikationer for at vise prikker. Indholdet af notifikationerne forlader ikke din enhed.</string>
     <string name="notification_access_continue">Fortsæt</string>
@@ -74,6 +75,12 @@
     <string name="delete_shortcut">Slet genvej</string>
     <string name="shortcut_added">Føjet til startskærmen</string>
     <string name="hidden_apps">Skjulte apps</string>
+    <string name="search_apps">Søg efter apps</string>
+    <string name="no_apps_found">Ingen apps fundet</string>
+    <string name="search_tip_title">Slå søgning til?</string>
+    <string name="search_tip_text">Du har ikke så mange apps. Det er som regel nemmere at ordne dem i mapper og sektioner.</string>
+    <string name="search_tip_turn_on">Slå til</string>
+    <string name="search_tip_keep_off">Lad være slået fra</string>
     <string name="about">Om Sonet</string>
     <string name="close">Luk</string>
     <string name="version">Version %1$s</string>

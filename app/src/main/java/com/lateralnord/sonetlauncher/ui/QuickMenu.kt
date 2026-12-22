@@ -1,8 +1,10 @@
 package com.lateralnord.sonetlauncher.ui
 
-// What an app offers to do ("Quick actions"), above it while it's held and after that.
+// What an app offers to do ("Quick actions"), above it while it's held and after that. Also what
+// can be done with an app that was dropped on the trash, above that.
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -33,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
@@ -43,6 +46,7 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -56,20 +60,31 @@ import androidx.compose.ui.unit.dp
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.AppEntry
 import com.lateralnord.sonetlauncher.data.AppListStyle
-import com.lateralnord.sonetlauncher.data.QuickAction
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
+/** One of the things to pick in a [QuickMenu]. */
+class MenuItem(
+    val label: String,
+    val icon: ImageBitmap? = null,
+    /** Whether [icon] is in color, or else tinted like the text. */
+    val inColor: Boolean = false,
+    /** Sonet's own, in place of [icon]. */
+    @param:DrawableRes val iconId: Int? = null,
+    val onPick: () -> Unit,
+)
+
 /**
  * The menu with an app's quick actions, which [load] finds. While it's open, the app stays as it is, and
  * the rest of what it's in (the home screen, or a folder) makes way, as it does for a folder.
+ * It opens for the trash too: see [openOnTrash].
  */
 @Stable
-class QuickMenu(private val scope: CoroutineScope, private val load: suspend (AppEntry) -> List<QuickAction>) {
-    internal class Shown(val app: AppEntry, val place: LandingPlace, val bounds: Rect, val actions: List<QuickAction>)
+class QuickMenu(private val scope: CoroutineScope, private val load: suspend (AppEntry) -> List<MenuItem>) {
+    internal class Shown(val app: AppEntry, val place: LandingPlace, val bounds: Rect, val actions: List<MenuItem>)
 
     /** What's on the screen, also as it goes away. */
     internal var shown by mutableStateOf<Shown?>(null)
@@ -94,12 +109,26 @@ class QuickMenu(private val scope: CoroutineScope, private val load: suspend (Ap
             shown = Shown(app, place, boundsOf(place) ?: return@launch, actions)
             isOpen = true
             hasApp = true
-            spread.snapTo(0f)
-            coroutineScope {
-                launch { fade.animateTo(1f, tween(FolderFadeOutMillis)) }
-                launch { shrink.animateTo(1f, Motion.Large) }
-                launch { spread.animateTo(1f, Motion.Large) }
-            }
+            spreadOut()
+        }
+    }
+
+    /** Opens above the trash, which is at [bounds], with what to do with [app] that was just dropped there. */
+    fun openOnTrash(app: AppEntry, bounds: Rect, actions: List<MenuItem>) {
+        job?.cancel()
+        // At once, so that the trash doesn't start to go away first.
+        shown = Shown(app, LandingPlace.Trash, bounds, actions)
+        isOpen = true
+        hasApp = false
+        job = scope.launch { spreadOut() }
+    }
+
+    private suspend fun spreadOut() {
+        spread.snapTo(0f)
+        coroutineScope {
+            launch { fade.animateTo(1f, tween(FolderFadeOutMillis)) }
+            launch { shrink.animateTo(1f, Motion.Large) }
+            launch { spread.animateTo(1f, Motion.Large) }
         }
     }
 
@@ -124,6 +153,7 @@ class QuickMenu(private val scope: CoroutineScope, private val load: suspend (Ap
     /** Whether the app at [place] is drawn by the menu. */
     internal fun draws(place: LandingPlace) = hasApp && shown?.place == place
     internal val drawsApp get() = hasApp
+    val isOnTrash get() = isOpen && shown?.place == LandingPlace.Trash
     /** Whether it's for an app in a folder, or else on the home screen. Null if it isn't there. */
     internal val inFolder get() = shown?.let { it.place is LandingPlace.InFolder }
 
@@ -167,8 +197,8 @@ internal fun Modifier.behindQuickMenu(inFolder: Boolean, shrink: Float): Modifie
  * The [menu], over everything else: the app it's for, right where it is, and its actions above it, the first
  * one nearest. They're below it if there's no room above, up to [topInset] from the top of the screen.
  * They look like the apps in the list ([style]), as small as a folder's title. An app on a round
- * button is drawn by [button], and its actions' icons are in line with it. Tapping an action
- * calls [onPick], the app [onOpenApp], and anything else closes the menu.
+ * button is drawn by [button], and its actions' icons are in line with it. So they are with the trash,
+ * which isn't drawn here. Tapping an action does it, the app [onOpenApp], and anything else closes the menu.
  */
 @Composable
 internal fun QuickMenuLayer(
@@ -177,11 +207,11 @@ internal fun QuickMenuLayer(
     topInset: Dp,
     button: @Composable (AppEntry) -> Unit,
     onOpenApp: (AppEntry) -> Unit,
-    onPick: (AppEntry, QuickAction) -> Unit,
 ) {
     val shown = menu.shown ?: return
-    val title = stringResource(R.string.a11y_quick_actions)
-    val onButton = shown.place is LandingPlace.OnButton
+    val onTrash = shown.place == LandingPlace.Trash
+    val title = if (onTrash) shown.app.name else stringResource(R.string.a11y_quick_actions)
+    val onButton = onTrash || shown.place is LandingPlace.OnButton
     BackHandler(enabled = menu.isOpen) { menu.close() }
     Box(
         Modifier
@@ -252,7 +282,7 @@ internal fun QuickMenuLayer(
                         showIcon = onButton || listStyle.showsIcons,
                         iconLast = onButton,
                         enabled = menu.isOpen,
-                        onClick = { onPick(shown.app, action) },
+                        onClick = { menu.close(); action.onPick() },
                         // They spread out from the app.
                         modifier = Modifier.graphicsLayer {
                             alpha = menu.fade.value
@@ -304,7 +334,7 @@ internal fun QuickMenuLayer(
 /** One of an app's actions, which looks like an app in the list. On a round button, its icon comes last. */
 @Composable
 private fun ActionRow(
-    action: QuickAction,
+    action: MenuItem,
     style: RowStyle,
     showIcon: Boolean,
     iconLast: Boolean,
@@ -318,6 +348,9 @@ private fun ActionRow(
     val icon = @Composable {
         // As wide as the apps' icons, so that they're all in line, but smaller, like the text.
         Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) {
+            action.iconId?.let {
+                Image(painterResource(it), contentDescription = null, Modifier.size(ActionIconSize), colorFilter = ColorFilter.tint(style.text))
+            }
             action.icon?.let {
                 Image(
                     bitmap = it,
@@ -351,7 +384,7 @@ private fun ActionRow(
             modifier = Modifier.weight(1f, fill = false),
         )
         if (showIcon && iconLast) {
-            Spacer(Modifier.width(RowIconGap))
+            Spacer(Modifier.width(ActionIconLastGap))
             icon()
         }
     }
@@ -360,6 +393,8 @@ private fun ActionRow(
 /** Easy to hit, and a little closer together than apps. */
 private val ActionHeight = 48.dp
 private val ActionIconSize = 26.dp
+/** Before an icon that comes last. Smaller than [RowIconGap], as there's no app's name to line up with. */
+private val ActionIconLastGap = 6.dp
 /** Room to touch on either side of an action. */
 private val ActionPadding = 16.dp
 /** Between the app and the action next to it. */
