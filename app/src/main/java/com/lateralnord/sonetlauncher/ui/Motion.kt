@@ -2,6 +2,8 @@ package com.lateralnord.sonetlauncher.ui
 
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
+import androidx.compose.ui.MotionDurationScale
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * Springs for what moves or changes size: they settle naturally, and carry on smoothly when they're
@@ -39,3 +41,9 @@ object Motion {
     /** In pixels, for a sheet, which doesn't go past where it stops. */
     val Sheet: FiniteAnimationSpec<Float> = spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = 0.5f)
 }
+
+/**
+ * Whether Android's animations are turned off, for a scope from the composition. Compose then ends each
+ * animation at once by itself: this is for what would be missed, or only flash by.
+ */
+internal val CoroutineScope.animationsOff: Boolean get() = coroutineContext[MotionDurationScale]?.scaleFactor == 0f

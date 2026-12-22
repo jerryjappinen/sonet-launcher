@@ -859,6 +859,37 @@ def lock():
     check("then a long press opens the preferences again", not at_home())
 
 
+@test
+def lock_ripples():
+    """While locked, a long press shows that something is happening, also without animations"""
+    x, y = EMPTY_X, 400
+
+    def around():
+        """What's on the screen around the finger."""
+        raw = adb("exec-out", "screencap")
+        width, height = (int.from_bytes(raw[i:i + 4], "little") for i in (0, 4))
+        start = len(raw) - width * height * 4
+        return [raw[start + (row * width + x - 150) * 4:start + (row * width + x + 150) * 4] for row in range(y - 150, y + 150)]
+
+    preferences()
+    tap(text("lock"))
+    tap(text("lock_down"))
+    home()
+    # "Launcher locked" goes away.
+    time.sleep(3)
+    before = around()
+    sh(f"input motionevent DOWN {x} {y}")
+    try:
+        time.sleep(1)
+        check("nothing shows at first", around() == before)
+        wait_for("then it does", lambda: around() != before, 2)
+        picture("lock-ripples")
+    finally:
+        sh(f"input motionevent UP {x} {y}")
+    wait_for("it goes when the finger lifts", lambda: around() == before, 3)
+    check("letting go early doesn't open the preferences", at_home())
+
+
 @test(animated=True)
 def wallpaper_row():
     """Swiping the wallpapers back to their start, which doesn't change the page, and on from there, which does"""
