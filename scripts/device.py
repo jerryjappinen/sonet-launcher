@@ -35,7 +35,12 @@ AVD = os.environ.get("SONET_AVD", "Big_phone")
 SDK = pathlib.Path(os.environ.get("ANDROID_HOME", pathlib.Path.home() / "Library/Android/sdk"))
 ADB = str(SDK / "platform-tools/adb")
 STUDIO_JAVA = "/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-DUMP = "/data/local/tmp/sonet_screen.xml"
+# See ScreenReader.java. On the emulator, and what it's built from here.
+READER = "/data/local/tmp/sonet_reader"
+READER_SOURCE = pathlib.Path(__file__).resolve().parent / "ScreenReader.java"
+# Nothing on the screen may have changed for this long when it's read. Compose tells what changed at
+# most every 0.1 seconds.
+QUIET_SECONDS = 0.25
 # When this last touched the emulator, in its own uptime: that's not someone else using it.
 TOUCHED = OUT / "touched"
 IDLE_SECONDS = 20
@@ -51,6 +56,7 @@ STILL_SECONDS = 0.25
 device = None
 was_reset = False
 animated = True
+reader = None
 
 
 def adb(*args):
@@ -107,6 +113,79 @@ def wait_until_free():
             print("someone is using the emulator: waiting")
         time.sleep(1)
     sys.exit("error: the emulator is in use; nothing was changed")
+
+
+def java_home():
+    """Whatever is set, or else Android Studio's own."""
+    return os.environ.get("JAVA_HOME") or (STUDIO_JAVA if os.path.isdir(STUDIO_JAVA) else None)
+
+
+def newest(folder):
+    """The path of the highest version in this [folder] of the Android SDK."""
+    return max((SDK / folder).iterdir(), key=lambda path: [int(part) for part in re.findall(r"\d+", path.name)])
+
+
+def build_reader():
+    """What runs on the emulator. Only built again when it has changed."""
+    built = OUT / "reader"
+    dex = built / "classes.dex"
+    if dex.exists() and dex.stat().st_mtime > READER_SOURCE.stat().st_mtime:
+        return dex
+    built.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    if java_home():
+        env["JAVA_HOME"] = java_home()
+        env["PATH"] = f"{java_home()}/bin:{env['PATH']}"
+    android = newest("platforms") / "android.jar"
+    for command in (
+        ["javac", "-nowarn", "--release", "11", "-cp", android, "-d", built, READER_SOURCE],
+        [newest("build-tools") / "d8", "--lib", android, "--min-api", "33", "--output", built, built / "ScreenReader.class"],
+    ):
+        done = subprocess.run(command, env=env, capture_output=True, text=True)
+        if done.returncode:
+            sys.exit(f"error: couldn't build {READER_SOURCE.name}: {done.stdout}{done.stderr}")
+    return dex
+
+
+def start_reader():
+    global reader
+    stop_reader()
+    adb("push", str(build_reader()), f"{READER}.dex")
+    reader = subprocess.Popen(
+        [ADB, "-s", device, "shell", f"CLASSPATH=/system/framework/uiautomator.jar:{READER}.dex exec app_process /system/bin ScreenReader {READER}.xml 2>/dev/null"],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+    )
+
+
+def stop_reader():
+    global reader
+    if reader:
+        # It ends by itself then.
+        with contextlib.suppress(OSError):
+            reader.stdin.close()
+        try:
+            reader.wait(5)
+        except subprocess.TimeoutExpired:
+            reader.kill()
+    reader = None
+
+
+def read_screen():
+    """What's on the screen, as "uiautomator dump" gives it, once nothing moves."""
+    for _ in range(5):
+        if reader is None or reader.poll() is not None:
+            start_reader()
+        try:
+            reader.stdin.write(f"{int(QUIET_SECONDS * 1000)}\n".encode())
+            reader.stdin.flush()
+            length = int(reader.stdout.readline())
+            if length:
+                return ET.fromstring(reader.stdout.read(length))
+        except (OSError, ValueError, ET.ParseError):
+            # It ended, such as when something else reads the screen: Android only lets one at a time.
+            stop_reader()
+        time.sleep(0.5)
+    raise RuntimeError("couldn't read the screen")
 
 
 def settings():
@@ -197,12 +276,9 @@ def reset(tag=""):
 
 def nodes():
     """What's on the screen: the text or description of each element, and its left, top, right and bottom."""
-    sh(f"uiautomator dump {DUMP}")
-    screen = ET.fromstring(adb("exec-out", "cat", DUMP))
-    sh(f"rm {DUMP}")
     return [
         (n.get("content-desc") or n.get("text"), [int(x) for x in re.findall(r"\d+", n.get("bounds"))])
-        for n in screen.iter("node")
+        for n in read_screen().iter("node")
         if n.get("content-desc") or n.get("text")
     ]
 
@@ -264,8 +340,8 @@ def shot(name):
 def build_app(folder=ROOT):
     """Builds the project in [folder], in debug."""
     env = {"ANDROID_HOME": str(SDK), **os.environ}
-    if "JAVA_HOME" not in env and os.path.isdir(STUDIO_JAVA):
-        env["JAVA_HOME"] = STUDIO_JAVA
+    if java_home():
+        env["JAVA_HOME"] = java_home()
     if subprocess.run(["./gradlew", "-q", ":app:assembleDebug"], cwd=folder, env=env).returncode:
         sys.exit("error: it doesn't build")
 
@@ -299,6 +375,7 @@ def restoring():
     try:
         yield
     finally:
+        stop_reader()
         language(before_language[1] if before_language else "")
         if was_reset:
             print("Sonet was reset: its settings aren't put back")

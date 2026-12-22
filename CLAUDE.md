@@ -68,7 +68,7 @@ Start with `scripts/translations.py` and `git log` since the last release, then:
 
 1. `./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug`, with no
    new warnings, and GitHub's checks on `main`.
-2. **The release tests**, which do what people do with Sonet on the emulator, and take about 20 minutes:
+2. **The release tests**, which do what people do with Sonet on the emulator, and take about eight minutes:
 
    ```bash
    scripts/release_tests.py
