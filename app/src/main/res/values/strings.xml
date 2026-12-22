@@ -134,6 +134,8 @@
     <string name="lock_text">Home screen manipulation will be disabled. To unlock, press and hold the wallpaper for 5 seconds.</string>
     <string name="lock_down">Lock down</string>
     <string name="remove_widget">Remove widget</string>
+    <!-- The name of Sonet's own widget, which shows the time and the date. -->
+    <string name="clock_widget">Time and date</string>
     <!-- For screen readers and other assistive tech only: never shown on screen. -->
     <string name="a11y_open">Open</string>
     <string name="a11y_folder_name">Folder name</string>

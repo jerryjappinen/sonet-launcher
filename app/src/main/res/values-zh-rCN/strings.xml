@@ -97,6 +97,7 @@
     <string name="lock_text">锁定后，将无法更改主屏幕。若要解锁，请按住壁纸 5 秒钟。</string>
     <string name="lock_down">锁定</string>
     <string name="remove_widget">移除微件</string>
+    <string name="clock_widget">时间和日期</string>
     <string name="a11y_open">打开</string>
     <string name="a11y_folder_name">文件夹名称</string>
     <string name="a11y_open_folder">打开文件夹</string>

@@ -112,6 +112,7 @@ import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.WidgetSlot
+import com.lateralnord.sonetlauncher.system.ClockWidget
 import com.lateralnord.sonetlauncher.system.WidgetHost
 import com.lateralnord.sonetlauncher.system.WidgetView
 import kotlin.math.hypot
@@ -365,7 +366,10 @@ fun WidgetRow(
     val context = LocalContext.current
     val density = LocalDensity.current
     // Made again for new theme colors, which a widget only reads when its view is made.
-    val view = remember(widget.id, context, systemPaletteKey()) {
+    // So is Sonet's own for a light or dark wallpaper, which its text goes by, as this color does.
+    val onLight = info.provider == ClockWidget.component(context) && frameColor.luminance() < 0.5f
+    val view = remember(widget.id, context, systemPaletteKey(), onLight) {
+        host.onLightBackground = onLight
         (host.host.createView(context, widget.id, info) as WidgetView).apply { setPadding(0, 0, 0, 0) }
     }
     view.onLongPress = onLongPress
@@ -617,13 +621,13 @@ private class WidgetChoice(val info: AppWidgetProviderInfo, val label: String, v
     var shownBefore = false
 }
 
-/** Every widget there is to pick, grouped by app. Asks the system a lot: not for the main thread. */
+/** Every widget there is to pick, Sonet's own first and the rest grouped by app. Asks the system a lot: not for the main thread. */
 private fun loadWidgetChoices(context: Context, host: WidgetHost): List<WidgetChoice> {
     val pm = context.packageManager
     return host.availableWidgets().map { (info, app) ->
         val appName = app?.let { pm.getApplicationLabel(it).toString() } ?: info.provider.packageName
         WidgetChoice(info = info, label = info.loadLabel(pm), appName = appName)
-    }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, WidgetChoice::appName).thenBy(String.CASE_INSENSITIVE_ORDER, WidgetChoice::label))
+    }.sortedWith(compareBy<WidgetChoice> { it.info.provider.packageName != context.packageName }.thenBy(String.CASE_INSENSITIVE_ORDER, WidgetChoice::appName).thenBy(String.CASE_INSENSITIVE_ORDER, WidgetChoice::label))
 }
 
 /** What the picker shows for a widget, best first. */
@@ -640,6 +644,7 @@ private sealed interface WidgetPreview {
 
 /** Can take long, when the system is busy: not for the main thread. */
 private fun loadWidgetPreview(context: Context, host: WidgetHost, info: AppWidgetProviderInfo): WidgetPreview {
+    if (info.provider == ClockWidget.component(context)) return WidgetPreview.Layout(ClockWidget.preview(context))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
         info.generatedPreviewCategories and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0
     ) {
@@ -804,6 +809,7 @@ private fun WidgetPreviewItem(choice: WidgetChoice, drag: ShelfDrag?, cellAlpha:
     }
     val corner = dimensionResource(android.R.dimen.system_app_widget_background_radius)
     val height = defaultWidgetHeight(info)
+    val onLight = MaterialTheme.colorScheme.surfaceContainerHighest.luminance() > 0.5f
     // Widgets on the home screen get the screen's width, less its side margins, at most.
     val screenWidth = LocalWindowInfo.current.containerDpSize.width - WidgetHorizontalPadding * 2
     // What's drawn, for a picture of it that follows the finger.
@@ -843,6 +849,7 @@ private fun WidgetPreviewItem(choice: WidgetChoice, drag: ShelfDrag?, cellAlpha:
             if (preview !is WidgetPreview.Layout && preview !is WidgetPreview.InitialLayout) null else {
                 AppWidgetHostView(context).apply {
                     setPadding(0, 0, 0, 0)
+                    if (info.provider == ClockWidget.component(context)) setOnLightBackground(onLight)
                     setAppWidget(View.NO_ID, (preview as? WidgetPreview.InitialLayout)?.info ?: info)
                     // Its size, as on the home screen, so a layout made for several sizes shows
                     // the one that fits.

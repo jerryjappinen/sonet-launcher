@@ -97,6 +97,7 @@
     <string name="lock_text">Änderungen am Startbildschirm werden deaktiviert. Zum Entsperren den Hintergrund 5 Sekunden lang gedrückt halten.</string>
     <string name="lock_down">Sperren</string>
     <string name="remove_widget">Widget entfernen</string>
+    <string name="clock_widget">Uhrzeit und Datum</string>
     <string name="a11y_open">Öffnen</string>
     <string name="a11y_folder_name">Ordnername</string>
     <string name="a11y_open_folder">Ordner öffnen</string>

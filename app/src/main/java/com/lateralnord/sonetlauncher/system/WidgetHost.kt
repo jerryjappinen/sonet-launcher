@@ -30,10 +30,13 @@ class WidgetHost(
 
     val host: AppWidgetHost = object : AppWidgetHost(context.applicationContext, HOST_ID) {
         override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo?): AppWidgetHostView =
-            WidgetView(context)
+            WidgetView(context).apply { if (appWidget?.provider == ClockWidget.component(context)) setOnLightBackground(onLightBackground) }
 
         override fun onAppWidgetRemoved(appWidgetId: Int) = onRemoved(appWidgetId)
     }
+
+    /** Whether the wallpaper is light, for the widgets created from then on. Only Sonet's own goes by it. */
+    var onLightBackground = false
 
     /** Whether there were any [availableWidgets] the last time; assumed so until then. */
     var hasWidgets by mutableStateOf(true)

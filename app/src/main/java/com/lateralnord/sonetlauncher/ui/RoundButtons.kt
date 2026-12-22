@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,7 +25,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -39,6 +44,7 @@ import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.AppEntry
 import com.lateralnord.sonetlauncher.data.AppRepository
 import com.lateralnord.sonetlauncher.data.IconShape
+import com.lateralnord.sonetlauncher.ui.theme.systemPaletteKey
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -136,10 +142,19 @@ internal fun roundButtonColors(contrast: WallpaperContrast, highContrast: Boolea
     return RoundButtonColors(if (highContrast) contrast.strongestText else fill, content)
 }
 
+/** Behind search and the trash: Material You's darkest color, or its lightest on light wallpapers. */
+@Composable
+internal fun quietButtonFill(contrast: WallpaperContrast): Color {
+    val context = LocalContext.current
+    return remember(context, systemPaletteKey(), contrast.darkText) {
+        (if (contrast.darkText) dynamicLightColorScheme(context) else dynamicDarkColorScheme(context)).surfaceContainerLowest
+    }
+}
+
 /**
  * A place to drop an app, in the round buttons' shape, shown while one is dragged ([visible]): a
  * free slot for such a button, or the trash. An outline in the list's text color, filled in faintly while the app is
- * over it ([highlighted]), with [content] inside. Takes up as much room as a round button, whatever its [size].
+ * over it ([highlighted]), with [content] inside, over [fill]. Takes up as much room as a round button, whatever its [size].
  */
 @Composable
 internal fun EmptySlot(
@@ -148,6 +163,7 @@ internal fun EmptySlot(
     color: Color,
     modifier: Modifier = Modifier,
     size: Dp = RoundButtonSize,
+    fill: Color = Color.Transparent,
     content: @Composable () -> Unit = {},
 ) {
     val alpha by animateFloatAsState(if (visible) 1f else 0f, label = "slotAlpha")
@@ -160,7 +176,7 @@ internal fun EmptySlot(
             .wrapContentSize()
             .size(size)
             .clip(shape)
-            .background(if (highlighted) color.copy(alpha = 0.25f) else Color.Transparent)
+            .background(if (highlighted) color.copy(alpha = 0.25f).compositeOver(fill) else fill)
             .border(1.5.dp, color.copy(alpha = 0.7f), shape),
         contentAlignment = Alignment.Center,
     ) { content() }
