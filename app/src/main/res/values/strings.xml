@@ -21,8 +21,6 @@
     <string name="welcome_greeting">Welcome to Sonet</string>
     <string name="app_info">App info</string>
     <string name="uninstall">Uninstall</string>
-    <!-- For system apps and apps an admin doesn't allow to be removed. -->
-    <string name="cannot_uninstall">This app can\'t be uninstalled</string>
     <string name="could_not_open_app">Couldn\'t open %1$s</string>
     <string name="could_not_open_link">Couldn\'t open the link</string>
     <string name="could_not_open_settings">Couldn\'t open settings</string>
@@ -52,6 +50,10 @@
     <string name="folder_swipe">Folder swipe</string>
     <!-- A setting: holding an app shows what it offers to do, such as "New message", above it. Named for the gesture, like the swipes above. -->
     <string name="long_press_actions">Long press actions</string>
+    <!-- A setting: whether there's a button on the home screen that opens search. Typing on a keyboard opens it either way. -->
+    <string name="search_button">Search button</string>
+    <!-- For screen readers: that button. -->
+    <string name="search">Search</string>
     <!-- Shown before Android's settings open, where the user gives Sonet notification access. -->
     <string name="notification_access_title">Notification dots</string>
     <string name="notification_access_reason">Sonet needs notification access to show dots. Notification content will not leave your device.</string>
@@ -95,6 +97,15 @@
     <!-- A toast, shown over the other app after its shortcut was added to Sonet's home screen. -->
     <string name="shortcut_added">Added to home screen</string>
     <string name="hidden_apps">Hidden apps</string>
+    <!-- In the empty search field. -->
+    <string name="search_apps">Search apps</string>
+    <!-- Below the search field, when no app has what was typed in its name. -->
+    <string name="no_apps_found">No apps found</string>
+    <!-- A dialog, shown once, when someone with only a few apps turns on search. -->
+    <string name="search_tip_title">Turn on search?</string>
+    <string name="search_tip_text">You don\'t have that many apps. It\'s usually easier to organize them into folders and sections.</string>
+    <string name="search_tip_turn_on">Turn on</string>
+    <string name="search_tip_keep_off">Keep off</string>
     <string name="about">About</string>
     <!-- For screen readers: the button that leaves About, back to the launcher preferences. -->
     <string name="close">Close</string>

@@ -14,7 +14,6 @@
     <string name="welcome_greeting">Te damos la bienvenida a Sonet</string>
     <string name="app_info">Información de la aplicación</string>
     <string name="uninstall">Desinstalar</string>
-    <string name="cannot_uninstall">Esta aplicación no se puede desinstalar</string>
     <string name="could_not_open_app">No se pudo abrir %1$s</string>
     <string name="could_not_open_link">No se pudo abrir el enlace</string>
     <string name="could_not_open_settings">No se pudieron abrir los ajustes</string>
@@ -37,6 +36,8 @@
     <string name="last_folder_swipe">Última carpeta al deslizar</string>
     <string name="folder_swipe">Carpetas al deslizar</string>
     <string name="long_press_actions">Acciones al mantener pulsado</string>
+    <string name="search_button">Botón de búsqueda</string>
+    <string name="search">Búsqueda</string>
     <string name="notification_access_title">Puntos de notificación</string>
     <string name="notification_access_reason">Sonet necesita acceso a las notificaciones para mostrar puntos. El contenido de las notificaciones no saldrá de tu dispositivo.</string>
     <string name="notification_access_continue">Continuar</string>
@@ -74,6 +75,12 @@
     <string name="delete_shortcut">Eliminar acceso directo</string>
     <string name="shortcut_added">Añadido a la pantalla de inicio</string>
     <string name="hidden_apps">Aplicaciones ocultas</string>
+    <string name="search_apps">Buscar aplicaciones</string>
+    <string name="no_apps_found">No se encontraron aplicaciones</string>
+    <string name="search_tip_title">¿Activar la búsqueda?</string>
+    <string name="search_tip_text">No tienes tantas aplicaciones. Suele ser más fácil organizarlas en carpetas y secciones.</string>
+    <string name="search_tip_turn_on">Activar</string>
+    <string name="search_tip_keep_off">Dejar desactivada</string>
     <string name="about">Información</string>
     <string name="close">Cerrar</string>
     <string name="version">Versión %1$s</string>

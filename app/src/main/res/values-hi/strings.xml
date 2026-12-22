@@ -14,7 +14,6 @@
     <string name="welcome_greeting">Sonet में आपका स्वागत है</string>
     <string name="app_info">ऐप्लिकेशन की जानकारी</string>
     <string name="uninstall">अनइंस्टॉल करें</string>
-    <string name="cannot_uninstall">इस ऐप्लिकेशन को अनइंस्टॉल नहीं किया जा सकता</string>
     <string name="could_not_open_app">%1$s को खोला नहीं जा सका</string>
     <string name="could_not_open_link">लिंक को खोला नहीं जा सका</string>
     <string name="could_not_open_settings">सेटिंग को खोला नहीं जा सका</string>
@@ -37,6 +36,8 @@
     <string name="last_folder_swipe">स्वाइप करके आखिरी फ़ोल्डर</string>
     <string name="folder_swipe">स्वाइप करके फ़ोल्डर</string>
     <string name="long_press_actions">दबाकर रखने पर ऐक्शन</string>
+    <string name="search_button">खोज का बटन</string>
+    <string name="search">खोज</string>
     <string name="notification_access_title">सूचनाएं</string>
     <string name="notification_access_reason">डॉट दिखाने के लिए Sonet को सूचनाएं ऐक्सेस करने की अनुमति चाहिए. सूचनाओं का कॉन्टेंट आपके डिवाइस से बाहर नहीं जाएगा.</string>
     <string name="notification_access_continue">जारी रखें</string>
@@ -74,6 +75,12 @@
     <string name="delete_shortcut">शॉर्टकट मिटाएं</string>
     <string name="shortcut_added">होम स्क्रीन पर जोड़ा गया</string>
     <string name="hidden_apps">छिपे हुए ऐप्लिकेशन</string>
+    <string name="search_apps">ऐप्लिकेशन खोजें</string>
+    <string name="no_apps_found">कोई ऐप्लिकेशन नहीं मिला</string>
+    <string name="search_tip_title">खोज चालू करें?</string>
+    <string name="search_tip_text">आपके पास बहुत ज़्यादा ऐप्लिकेशन नहीं हैं. आम तौर पर, उन्हें फ़ोल्डर और सेक्शन में व्यवस्थित करना ज़्यादा आसान होता है.</string>
+    <string name="search_tip_turn_on">चालू करें</string>
+    <string name="search_tip_keep_off">बंद रखें</string>
     <string name="about">Sonet के बारे में</string>
     <string name="close">बंद करें</string>
     <string name="version">वर्शन %1$s</string>

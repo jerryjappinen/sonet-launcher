@@ -756,13 +756,18 @@ def menu_key():
 def hiding():
     """Hiding an app by dragging it to the trash, and bringing it back"""
     def to_trash(name):
-        drag(*middle(name), 940, 185)
+        # Above the one round button, with room for another between them.
+        drag(*middle(name), 940, 1849)
 
     # Only Clock is hidden then, so it's known when there are none.
     start_with(hidden_apps=NONE_HIDDEN)
     to_trash("Clock")
     check("dropped on the trash, an app asks what to do", has(text("hide_app"), text("app_info")))
+    check("hiding is nearest to the trash", element(text("hide_app")).top > element(text("app_info")).top)
     picture("trash")
+    back()
+    check("Back leaves the app as it was", has("Clock") and not has(text("hide_app")))
+    to_trash("Clock")
     tap(text("hide_app"))
     home()
     check("it's hidden", not has("Clock"))
@@ -909,7 +914,7 @@ def preferences_kept():
     def toggles():
         return {e.name: e.checked for e in screen() if e.checked is not None and e.clickable}
 
-    labels = [text(t) for t in ("high_contrast_text", "strong_overlay", "status_bar", "last_folder_swipe", "swipe_down", "long_press_actions", "folder_swipe")]
+    labels = [text(t) for t in ("high_contrast_text", "strong_overlay", "status_bar", "last_folder_swipe", "swipe_down", "search_button", "long_press_actions", "folder_swipe")]
     more_settings()
     before = toggles()
     check("every toggle is in the menu", all(label in before for label in labels))
@@ -925,12 +930,80 @@ def preferences_kept():
 
     check("every toggle changes", as_expected())
     home()
+    # With so few apps, search is asked about first.
+    tap(text("search_tip_turn_on"))
     picture("toggles-changed")
     all_saved = saved("launcher_preferences")
     restart()
     check("they're still saved after a restart", saved("launcher_preferences") == all_saved)
     more_settings()
     check("the toggles show what was saved after a restart", as_expected())
+
+
+@test
+def search():
+    """Searching for apps: with its button, and by typing on a keyboard, also without the button"""
+    def field():
+        """What's typed, if search is open."""
+        return next((n.get("text") for n in device.read_screen().iter("node") if n.get("class") == "android.widget.EditText" and n.get("package") == APP), None)
+
+    def types(*keys):
+        press(*keys)
+        return field()
+
+    check("there's no button at first", not has(text("search")))
+    # One right after another, before the field is there.
+    sh("input keyevent KEYCODE_C KEYCODE_A KEYCODE_L")
+    wait_for("typing opens search with all of it", lambda: (field() or "").lower() == "cal", 3)
+    check("it finds the app", has("Calendar"))
+    check("it doesn't find others", not has("Chrome"))
+    picture("search-typed")
+    check("typing goes on at the end", (types("DEL", "M") or "").lower() == "cam")
+    check("it finds apps on round buttons", has("Camera"))
+    press("ESCAPE")
+    wait_for("Escape closes it", lambda: at_home() and field() is None, 3)
+    press("P", "S")
+    check("initials find an app in a folder", has("Play Store"))
+    press("Q", "Q")
+    check("it says when there's nothing", has(text("no_apps_found")))
+    press("ENTER")
+    check("Enter does nothing then", field() is not None)
+    home()
+    check("Home closes it", at_home() and field() is None)
+
+    press("M", "A", "DPAD_DOWN")
+    selects("Maps")
+    press("DPAD_DOWN")
+    selects("Gmail")
+    picture("search-selected")
+    home()
+    press("C", "L", "O", "ENTER")
+    wait_for("Enter opens the first one", lambda: "deskclock" in in_front(), 5)
+    home()
+
+    preferences()
+    press("C")
+    check("typing doesn't open it in the preferences", field() is None)
+    more_settings()
+    tap(text("search_button"))
+    check("nothing is asked while the menu is open", not has(text("search_tip_title")))
+    press("ESCAPE")
+    wait_for("closing the menu asks about search, with only a few apps", lambda: has(text("search_tip_title")), 3)
+    picture("search-tip")
+    tap(text("search_tip_keep_off"))
+    check("it stays off", saved("launcher_preferences", "search") != "true")
+    more_settings()
+    tap(text("search_button"))
+    home()
+    wait_for("it's only asked once, and then its button shows", lambda: has(text("search")) and not has(text("search_tip_title")), 3)
+    picture("search-button")
+    tap(text("search"))
+    check("the button opens it, empty", field() is not None and has(text("search_apps")))
+    sh("input text playstore")
+    wait_for("spaces don't matter", lambda: has("Play Store"), 3)
+    picture("search-open")
+    home()
+    wait_for("the button is back", lambda: has(text("search")), 3)
 
 
 @test
@@ -1022,7 +1095,7 @@ def languages():
         settle(1)
         tap_at(*at)
         now = names()
-        missing = [t for t in ("high_contrast_text", "status_bar", "folder_swipe", "last_folder_swipe", "swipe_down", "long_press_actions") if translated(t, folder) not in now]
+        missing = [t for t in ("high_contrast_text", "status_bar", "folder_swipe", "last_folder_swipe", "swipe_down", "search_button", "long_press_actions") if translated(t, folder) not in now]
         if missing:
             # The first try after a change of language may come too early.
             sh(f"am start -n {APP}/.PreferencesActivity")

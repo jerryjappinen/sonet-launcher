@@ -14,7 +14,6 @@
     <string name="welcome_greeting">Vítejte v Sonetu</string>
     <string name="app_info">O aplikaci</string>
     <string name="uninstall">Odinstalovat</string>
-    <string name="cannot_uninstall">Tuto aplikaci nelze odinstalovat</string>
     <string name="could_not_open_app">Nepodařilo se otevřít: %1$s</string>
     <string name="could_not_open_link">Odkaz se nepodařilo otevřít</string>
     <string name="could_not_open_settings">Nastavení se nepodařilo otevřít</string>
@@ -37,6 +36,8 @@
     <string name="last_folder_swipe">Poslední složka přejetím</string>
     <string name="folder_swipe">Složky přejetím</string>
     <string name="long_press_actions">Akce podržením</string>
+    <string name="search_button">Tlačítko vyhledávání</string>
+    <string name="search">Vyhledávání</string>
     <string name="notification_access_title">Puntíky s oznámením</string>
     <string name="notification_access_reason">Sonet potřebuje přístup k\u00A0oznámením, aby mohl zobrazovat puntíky. Obsah oznámení neopustí vaše zařízení.</string>
     <string name="notification_access_continue">Pokračovat</string>
@@ -74,6 +75,12 @@
     <string name="delete_shortcut">Smazat zkratku</string>
     <string name="shortcut_added">Přidáno na plochu</string>
     <string name="hidden_apps">Skryté aplikace</string>
+    <string name="search_apps">Hledat aplikace</string>
+    <string name="no_apps_found">Žádné aplikace nenalezeny</string>
+    <string name="search_tip_title">Zapnout vyhledávání?</string>
+    <string name="search_tip_text">Aplikací nemáte mnoho. Obvykle je snazší uspořádat je do složek a sekcí.</string>
+    <string name="search_tip_turn_on">Zapnout</string>
+    <string name="search_tip_keep_off">Nechat vypnuté</string>
     <string name="about">O Sonetu</string>
     <string name="close">Zavřít</string>
     <string name="version">Verze %1$s</string>

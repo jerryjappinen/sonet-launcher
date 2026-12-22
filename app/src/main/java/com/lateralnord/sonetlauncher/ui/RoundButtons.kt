@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -31,12 +32,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.AppEntry
 import com.lateralnord.sonetlauncher.data.AppRepository
 import com.lateralnord.sonetlauncher.data.IconShape
+import kotlin.math.PI
+import kotlin.math.sin
 
 /**
  * An app's round button over the wallpaper: the chosen icon shape, filled in [buttonColors] (Quick
@@ -135,7 +139,7 @@ internal fun roundButtonColors(contrast: WallpaperContrast, highContrast: Boolea
 /**
  * A place to drop an app, in the round buttons' shape, shown while one is dragged ([visible]): a
  * free slot for such a button, or the trash. An outline in the list's text color, filled in faintly while the app is
- * over it ([highlighted]), with [content] inside.
+ * over it ([highlighted]), with [content] inside. Takes up as much room as a round button, whatever its [size].
  */
 @Composable
 internal fun EmptySlot(
@@ -143,6 +147,7 @@ internal fun EmptySlot(
     highlighted: Boolean,
     color: Color,
     modifier: Modifier = Modifier,
+    size: Dp = RoundButtonSize,
     content: @Composable () -> Unit = {},
 ) {
     val alpha by animateFloatAsState(if (visible) 1f else 0f, label = "slotAlpha")
@@ -152,6 +157,8 @@ internal fun EmptySlot(
         modifier
             .graphicsLayer { this.alpha = alpha; scaleX = scale; scaleY = scale }
             .size(RoundButtonSize)
+            .wrapContentSize()
+            .size(size)
             .clip(shape)
             .background(if (highlighted) color.copy(alpha = 0.25f) else Color.Transparent)
             .border(1.5.dp, color.copy(alpha = 0.7f), shape),
@@ -159,17 +166,39 @@ internal fun EmptySlot(
     ) { content() }
 }
 
-/** A trash can, whose lid lifts on the left while it's [open]. */
+/**
+ * One side of a button that turns over, like a coin, as far as [turn] (0 to 1): the [back] shows from
+ * halfway on. It's a little bigger on the way. (A spring can go a little past the end.)
+ */
+internal fun Modifier.coinSide(back: Boolean, turn: () -> Float): Modifier = graphicsLayer {
+    val turned = turn()
+    if (back != turned >= 0.5f) alpha = 0f
+    rotationY = 180f * (if (back) turned - 1f else turned)
+    cameraDistance = CoinCameraDistance
+    val lift = 1f + CoinLift * sin(PI.toFloat() * turned.coerceIn(0f, 1f))
+    scaleX = lift
+    scaleY = lift
+}
+
+private const val CoinLift = 0.25f
+private const val CoinCameraDistance = 12f
+
+/** How big the round buttons look: a little smaller with "Color icons". */
+internal val roundButtonLook: Dp
+    @Composable get() = if (LocalColoredIcons.current) ColoredButtonSize else RoundButtonSize
+
+/** A trash can, whose lid lifts on the left while it's [open]. As big as an app's icon on a round button that [looks][roundButtonLook] as big. */
 @Composable
 internal fun TrashIcon(open: Boolean, color: Color) {
+    val size = RoundButtonIconSize * (roundButtonLook / RoundButtonSize)
     val lid by animateFloatAsState(if (open) 1f else 0f, if (open) Motion.Release else Motion.Small, label = "trashLid")
     val tint = ColorFilter.tint(color)
     Box {
-        Image(painterResource(R.drawable.ic_trash_can), contentDescription = null, Modifier.size(RoundButtonIconSize), colorFilter = tint)
+        Image(painterResource(R.drawable.ic_trash_can), contentDescription = null, Modifier.size(size), colorFilter = tint)
         Image(
             painterResource(R.drawable.ic_trash_lid),
             contentDescription = null,
-            Modifier.size(RoundButtonIconSize).graphicsLayer {
+            Modifier.size(size).graphicsLayer {
                 rotationZ = TrashLidAngle * lid
                 transformOrigin = TrashLidHinge
             },

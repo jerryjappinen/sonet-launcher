@@ -14,7 +14,6 @@
     <string name="welcome_greeting">Вітаємо в Sonet</string>
     <string name="app_info">Про додаток</string>
     <string name="uninstall">Видалити</string>
-    <string name="cannot_uninstall">Цей додаток не можна видалити</string>
     <string name="could_not_open_app">Не вдалося відкрити %1$s</string>
     <string name="could_not_open_link">Не вдалося відкрити посилання</string>
     <string name="could_not_open_settings">Не вдалося відкрити налаштування</string>
@@ -37,6 +36,8 @@
     <string name="last_folder_swipe">Остання папка свайпом</string>
     <string name="folder_swipe">Папки свайпом</string>
     <string name="long_press_actions">Дії втримуванням</string>
+    <string name="search_button">Кнопка пошуку</string>
+    <string name="search">Пошук</string>
     <string name="notification_access_title">Значки сповіщень</string>
     <string name="notification_access_reason">Sonet потрібен доступ до сповіщень, щоб показувати значки. Вміст сповіщень не залишить ваш пристрій.</string>
     <string name="notification_access_continue">Продовжити</string>
@@ -74,6 +75,12 @@
     <string name="delete_shortcut">Видалити ярлик</string>
     <string name="shortcut_added">Додано на головний екран</string>
     <string name="hidden_apps">Сховані додатки</string>
+    <string name="search_apps">Пошук додатків</string>
+    <string name="no_apps_found">Додатків не знайдено</string>
+    <string name="search_tip_title">Увімкнути пошук?</string>
+    <string name="search_tip_text">У вас не так багато додатків. Зазвичай простіше впорядкувати їх у папках і розділах.</string>
+    <string name="search_tip_turn_on">Увімкнути</string>
+    <string name="search_tip_keep_off">Залишити вимкненим</string>
     <string name="about">Про Sonet</string>
     <string name="close">Закрити</string>
     <string name="version">Версія %1$s</string>

@@ -14,7 +14,6 @@
     <string name="welcome_greeting">Καλώς ήρθατε στο Sonet</string>
     <string name="app_info">Πληροφορίες εφαρμογής</string>
     <string name="uninstall">Απεγκατάσταση</string>
-    <string name="cannot_uninstall">Δεν είναι δυνατή η απεγκατάσταση αυτής της εφαρμογής</string>
     <string name="could_not_open_app">Δεν ήταν δυνατό το άνοιγμα: %1$s</string>
     <string name="could_not_open_link">Δεν ήταν δυνατό το άνοιγμα του συνδέσμου</string>
     <string name="could_not_open_settings">Δεν ήταν δυνατό το άνοιγμα των ρυθμίσεων</string>
@@ -37,6 +36,8 @@
     <string name="last_folder_swipe">Τελευταίος φάκελος με σύρσιμο</string>
     <string name="folder_swipe">Φάκελοι με σύρσιμο</string>
     <string name="long_press_actions">Ενέργειες με παρατεταμένο πάτημα</string>
+    <string name="search_button">Κουμπί αναζήτησης</string>
+    <string name="search">Αναζήτηση</string>
     <string name="notification_access_title">Ειδοποιήσεις</string>
     <string name="notification_access_reason">Το Sonet χρειάζεται πρόσβαση στις ειδοποιήσεις για να εμφανίζει κουκκίδες. Το περιεχόμενο των ειδοποιήσεων δεν θα φύγει από τη συσκευή σας.</string>
     <string name="notification_access_continue">Συνέχεια</string>
@@ -74,6 +75,12 @@
     <string name="delete_shortcut">Διαγραφή συντόμευσης</string>
     <string name="shortcut_added">Προστέθηκε στην αρχική οθόνη</string>
     <string name="hidden_apps">Κρυφές εφαρμογές</string>
+    <string name="search_apps">Αναζήτηση εφαρμογών</string>
+    <string name="no_apps_found">Δεν βρέθηκαν εφαρμογές</string>
+    <string name="search_tip_title">Ενεργοποίηση αναζήτησης;</string>
+    <string name="search_tip_text">Δεν έχετε πολλές εφαρμογές. Συνήθως είναι πιο εύκολο να τις οργανώσετε σε φακέλους και ενότητες.</string>
+    <string name="search_tip_turn_on">Ενεργοποίηση</string>
+    <string name="search_tip_keep_off">Να μείνει ανενεργή</string>
     <string name="about">Σχετικά με το Sonet</string>
     <string name="close">Κλείσιμο</string>
     <string name="version">Έκδοση %1$s</string>

@@ -14,7 +14,6 @@
     <string name="welcome_greeting">ברוכים הבאים ל-Sonet</string>
     <string name="app_info">פרטי האפליקציה</string>
     <string name="uninstall">הסרת ההתקנה</string>
-    <string name="cannot_uninstall">אי אפשר להסיר את האפליקציה הזו</string>
     <string name="could_not_open_app">לא ניתן לפתוח את %1$s</string>
     <string name="could_not_open_link">לא ניתן לפתוח את הקישור</string>
     <string name="could_not_open_settings">לא ניתן לפתוח את ההגדרות</string>
@@ -37,6 +36,8 @@
     <string name="last_folder_swipe">החלקה לתיקייה האחרונה</string>
     <string name="folder_swipe">החלקה לתיקיות</string>
     <string name="long_press_actions">לחיצה ארוכה לפעולות</string>
+    <string name="search_button">לחצן חיפוש</string>
+    <string name="search">חיפוש</string>
     <string name="notification_access_title">סימני ההתראות</string>
     <string name="notification_access_reason">כדי להציג את סימני ההתראות, נדרשת ל-Sonet גישה להתראות. תוכן ההתראות לא יוצא מהמכשיר.</string>
     <string name="notification_access_continue">המשך</string>
@@ -74,6 +75,12 @@
     <string name="delete_shortcut">מחיקת קיצור הדרך</string>
     <string name="shortcut_added">נוסף למסך הבית</string>
     <string name="hidden_apps">אפליקציות מוסתרות</string>
+    <string name="search_apps">חיפוש אפליקציות</string>
+    <string name="no_apps_found">לא נמצאו אפליקציות</string>
+    <string name="search_tip_title">להפעיל את החיפוש?</string>
+    <string name="search_tip_text">אין כאן כל כך הרבה אפליקציות. בדרך כלל קל יותר לארגן אותן בתיקיות ובקטעים.</string>
+    <string name="search_tip_turn_on">הפעלה</string>
+    <string name="search_tip_keep_off">להשאיר כבוי</string>
     <string name="about">מידע כללי</string>
     <string name="close">סגירה</string>
     <string name="version">גרסה %1$s</string>

@@ -185,7 +185,7 @@ private const val LockedPauseMillis = 260L
 /**
  * A big button, with text as large as the choices in dialogs: in the accent color for the one
  * choice that matters most, or plain, as the pills, if not [accented]. Without a [background], only the
- * text, colored as a plain one.
+ * text, colored as a plain one, and as small as the links in [AboutPanel].
  */
 @Composable
 internal fun BigButton(
@@ -208,7 +208,9 @@ internal fun BigButton(
     ) {
         Text(
             label,
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = DialogOptionSize, lineHeight = 26.sp, fontWeight = ButtonWeight),
+            style = MaterialTheme.typography.bodyLarge.let {
+                if (background) it.copy(fontSize = DialogOptionSize, lineHeight = 26.sp, fontWeight = ButtonWeight) else it
+            },
             color = if (accented) colors.onPrimary else colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )

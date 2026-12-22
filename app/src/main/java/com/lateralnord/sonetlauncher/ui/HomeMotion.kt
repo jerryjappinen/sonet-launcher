@@ -43,6 +43,15 @@ internal fun Modifier.homeContent(folderShown: Boolean, fade: Float, shrunk: () 
     }
     .then(if (folderShown) Modifier.clearAndSetSemantics { } else Modifier)
 
+/** What's behind search, blurred and faded by [fade] (0 to 1) as [homeContent] is, and hidden from screen readers while it's [open]. */
+internal fun Modifier.behindSearch(open: Boolean, fade: () -> Float): Modifier = this
+    .graphicsLayer {
+        alpha = 1f - (1f - HomeTraceAlpha) * fade()
+        val blur = HomeBlur.toPx() * fade()
+        renderEffect = if (blur > 0f) BlurEffect(blur, blur, TileMode.Decal) else null
+    }
+    .then(if (open) Modifier.clearAndSetSemantics { } else Modifier)
+
 /** How much smaller the home screen's list gets, and a round button. */
 internal const val HomeListShrink = 0.04f
 internal const val HomeButtonShrink = 0.08f

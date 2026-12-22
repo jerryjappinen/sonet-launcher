@@ -14,7 +14,6 @@
     <string name="welcome_greeting">Fáilte go Sonet</string>
     <string name="app_info">Eolas faoin aip</string>
     <string name="uninstall">Díshuiteáil</string>
-    <string name="cannot_uninstall">Ní féidir an aip seo a dhíshuiteáil</string>
     <string name="could_not_open_app">Níorbh fhéidir é seo a oscailt: %1$s</string>
     <string name="could_not_open_link">Níorbh fhéidir an nasc a oscailt</string>
     <string name="could_not_open_settings">Níorbh fhéidir na socruithe a oscailt</string>
@@ -37,6 +36,8 @@
     <string name="last_folder_swipe">An fillteán deireanach le svaidhpeáil</string>
     <string name="folder_swipe">Fillteáin le svaidhpeáil</string>
     <string name="long_press_actions">Gníomhartha le brú fada</string>
+    <string name="search_button">Cnaipe cuardaigh</string>
+    <string name="search">Cuardach</string>
     <string name="notification_access_title">Poncanna fógra</string>
     <string name="notification_access_reason">Teastaíonn rochtain ar fhógraí ó Sonet chun poncanna a thaispeáint. Ní fhágfaidh ábhar na bhfógraí do ghléas.</string>
     <string name="notification_access_continue">Lean ar aghaidh</string>
@@ -74,6 +75,12 @@
     <string name="delete_shortcut">Scrios an t-aicearra</string>
     <string name="shortcut_added">Curtha leis an scáileán baile</string>
     <string name="hidden_apps">Aipeanna folaithe</string>
+    <string name="search_apps">Cuardaigh aipeanna</string>
+    <string name="no_apps_found">Níor aimsíodh aon aip</string>
+    <string name="search_tip_title">Cuardach a chur ar siúl?</string>
+    <string name="search_tip_text">Níl an oiread sin aipeanna agat. Is gnách go mbíonn sé níos éasca iad a eagrú i bhfillteáin agus i rannáin.</string>
+    <string name="search_tip_turn_on">Cuir ar siúl</string>
+    <string name="search_tip_keep_off">Fág as</string>
     <string name="about">Maidir le Sonet</string>
     <string name="close">Dún</string>
     <string name="version">Leagan %1$s</string>

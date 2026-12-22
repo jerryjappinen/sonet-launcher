@@ -8,7 +8,6 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,8 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -40,50 +37,6 @@ import com.lateralnord.sonetlauncher.ui.theme.popupContainer
 import com.lateralnord.sonetlauncher.data.AppEntry
 
 /**
- * What to do with [app], just dropped on the trash: hide it (or, if it's [hidden], bring it back)
- * or uninstall it. If it can't be uninstalled, a note at the bottom says so, and the system's App
- * info, which may have more to offer, such as disabling it, takes the place of uninstalling.
- * A pinned shortcut is deleted instead ([onDelete]).
- */
-@Composable
-fun TrashDialog(
-    app: AppEntry,
-    hidden: Boolean,
-    onToggleHidden: () -> Unit,
-    onUninstall: () -> Unit,
-    onAppInfo: () -> Unit,
-    onDelete: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    BasicAlertDialog(onDismissRequest = onDismiss) {
-        Surface(shape = AlertDialogDefaults.shape, color = MaterialTheme.colorScheme.popupContainer) {
-            Column(Modifier.padding(top = 24.dp, bottom = 12.dp)) {
-                Text(
-                    app.name,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = AlertDialogDefaults.titleContentColor,
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp).semantics { heading() },
-                )
-                DialogOption(hideLabel(app, hidden), onToggleHidden)
-                if (app.isShortcut) {
-                    DialogOption(R.string.delete_shortcut, onDelete)
-                } else if (app.canUninstall) {
-                    DialogOption(R.string.uninstall, onUninstall)
-                } else {
-                    DialogOption(R.string.app_info, onAppInfo)
-                    Text(
-                        stringResource(R.string.cannot_uninstall),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 12.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
  * Why Sonet asks for access to notifications, before Android's settings open to give it: those
  * only say what any app with access could do. Google Play expects this too.
  */
@@ -96,6 +49,20 @@ fun NotificationAccessDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
     ) {
         BigButton(stringResource(R.string.notification_access_continue), Modifier.fillMaxWidth(), onClick = onContinue)
         BigButton(stringResource(R.string.notification_access_not_now), Modifier.fillMaxWidth(), accented = false, onClick = onDismiss)
+    }
+}
+
+/** Said once, on turning on search with only a few apps: see [hasFewApps]. */
+@Composable
+fun SearchTipDialog(onTurnOn: () -> Unit, onKeepOff: () -> Unit) {
+    InfoDialog(
+        title = stringResource(R.string.search_tip_title),
+        text = stringResource(R.string.search_tip_text),
+        onDismiss = onKeepOff,
+    ) {
+        // Neither stands out, so as not to encourage turning it on.
+        BigButton(stringResource(R.string.search_tip_turn_on), Modifier.fillMaxWidth(), accented = false, onClick = onTurnOn)
+        BigButton(stringResource(R.string.search_tip_keep_off), Modifier.fillMaxWidth(), accented = false, onClick = onKeepOff)
     }
 }
 
@@ -186,21 +153,6 @@ private fun InfoDialog(
 
 internal val DialogOptionSize = 20.sp
 private val DialogButtonGap = 8.dp
-
-/** One of the choices in a dialog, across its whole width. */
-@Composable
-private fun DialogOption(label: Int, onClick: () -> Unit) {
-    Text(
-        stringResource(label),
-        style = MaterialTheme.typography.bodyLarge.copy(fontSize = DialogOptionSize, lineHeight = 26.sp),
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier
-            .fillMaxWidth()
-            .focusItem(RoundedCornerShape(16.dp), outset = (-4).dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 13.dp),
-    )
-}
 
 /** What hiding [app] (or, if it's [hidden], bringing it back) is called: an app or a shortcut. */
 fun hideLabel(app: AppEntry, hidden: Boolean): Int = when {

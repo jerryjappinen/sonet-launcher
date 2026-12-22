@@ -124,6 +124,9 @@ import com.lateralnord.sonetlauncher.system.uninstallApp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -146,8 +149,10 @@ private const val ListBottomMillis = 500
 // folder is open: an app dragged in a folder only becomes a drag once it leaves the folder,
 // which then fades away.)
 private val SlotRevealDistance = 200.dp
-// How far below the status bar the trash is.
-private val TrashTopGap = 16.dp
+/** Between the round buttons and search or the trash above them, besides the gap between those: a free slot fits in it. */
+private val AboveButtonsGap = 88.dp
+/** At least this far below the status bar, on a small screen. */
+private val AboveButtonsMinTop = 16.dp
 // How long an app is held over a folder before it opens.
 private val FolderOpenDelay = 800.milliseconds
 internal val FoldersGap = 26.dp
@@ -201,6 +206,9 @@ fun LauncherScreen(
     folderSwipe: Boolean,
     // Chosen in Launcher preferences: holding an app shows what it offers to do, above it.
     quickActions: Boolean,
+    // Chosen in Launcher preferences: a search button above the round buttons.
+    search: Boolean,
+    searchTipSeen: Boolean,
     // Chosen in Launcher preferences: even lighter (or darker) text and one-color icons in the list.
     highContrastText: Boolean,
     // Which of Sonet's own wallpapers is in use, if any.
@@ -228,6 +236,8 @@ fun LauncherScreen(
     // Binds and places a widget picked in the home screen's sheet; the activity runs that flow.
     onAddWidget: (info: AppWidgetProviderInfo, slot: String, index: Int?) -> Unit,
     homePressed: Flow<Unit>,
+    // On a keyboard, while nothing takes it.
+    typed: Flow<Typed>,
     // For new users: the home screen's entrance, then a message at the end of the list.
     welcomeStep: WelcomeStep,
     // Whether the apps are loaded and in their places, so the entrance can start.
@@ -292,22 +302,39 @@ fun LauncherScreen(
         val saved = sections.group(id)?.apps?.mapTo(HashSet()) { it.key }
         if (saved == null || next.all { section -> section.apps.all { it.key in saved } }) settlingFolder = null
     }
-    // The app just dropped on the trash, while its dialog is open.
-    var trashedApp by remember { mutableStateOf<AppEntry?>(null) }
     // Explaining why notification dots need access to notifications.
     var askingNotificationAccess by rememberSaveable { mutableStateOf(false) }
     var licensesOpen by rememberSaveable { mutableStateOf(false) }
+    // Search was turned on in the menu, but with only a few apps: once the menu closes, [SearchTipDialog]
+    // asks if it should be.
+    var searchPending by rememberSaveable { mutableStateOf(false) }
+    var askingAboutSearch by rememberSaveable { mutableStateOf(false) }
+    fun answerAboutSearch(on: Boolean) {
+        askingAboutSearch = false
+        searchPending = false
+        actions.setSearchTipSeen()
+        if (on) actions.setSearch(true)
+    }
     // A dropped app on its way to its place, where it lands with a tick.
     val landing = remember(scope, haptics, density) {
         Landing(scope, with(density) { NudgeVelocity.toPx() }) { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
     }
+    val resources = LocalResources.current
     // What the app being held offers to do, if that's on: stays after the finger lifts, unless the app is dragged.
     val currentActions by rememberUpdatedState(actions)
-    val quickMenu = remember(scope) { QuickMenu(scope) { currentActions.quickActions(it) } }
+    val quickMenu = remember(scope, context) {
+        QuickMenu(scope) { app ->
+            currentActions.quickActions(app).map {
+                MenuItem(it.label, it.icon, it.inColor) { openFolder = null; launchQuickAction(context, app, it) }
+            }
+        }
+    }
     fun openQuickMenu(app: AppEntry, place: LandingPlace) { if (quickActions && !app.isShortcut) quickMenu.open(app, place) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { quickMenu.close() }
     // An app is being dragged inside the open folder; outside it, [drag] takes over.
     var draggingInFolder by remember { mutableStateOf(false) }
+    var searchOpen by remember { mutableStateOf(false) }
+    val searchQuery = rememberTextFieldState()
     // The folder just made by dropping an app on another, until it's open and being named.
     var newFolder by remember { mutableStateOf<String?>(null) }
     val newFolderName = stringResource(R.string.new_folder)
@@ -463,11 +490,12 @@ fun LauncherScreen(
         // First, as it may bring back the folder the app came from.
         drag.cancel()
         quickMenu.close()
+        searchOpen = false
         openFolder = null
         folderBehind = null
-        trashedApp = null
         askingNotificationAccess = false
         licensesOpen = false
+        if (askingAboutSearch) answerAboutSearch(false)
         newFolder = null
         sheetWidgetSlot = null
         resizingWidget = null
@@ -532,6 +560,32 @@ fun LauncherScreen(
         drag.cancel()
     }
 
+    /** Hides [app], wherever it is, or brings it back if it's hidden. */
+    fun toggleHidden(app: AppEntry) {
+        val hide = sections.hidden.none { it.key == app.key }
+        // An app on a round button shows there even if it's hidden.
+        if (hide && sections.buttons.any { it.key == app.key }) actions.removeFromSlots(app)
+        actions.setHidden(app, hide)
+    }
+
+    /** What dropping [app] on the trash offers, the nearest first. */
+    fun trashItems(app: AppEntry): List<MenuItem> {
+        val hidden = sections.hidden.any { it.key == app.key }
+        fun item(label: Int, icon: Int, onPick: () -> Unit) = MenuItem(resources.getString(label), iconId = icon, onPick = onPick)
+        return listOf(
+            item(hideLabel(app, hidden), if (hidden) R.drawable.ic_unhide else R.drawable.ic_hide) { toggleHidden(app) },
+            when {
+                app.isShortcut -> item(R.string.delete_shortcut, R.drawable.ic_uninstall) { actions.deleteShortcut(app) }
+                app.canUninstall -> item(R.string.uninstall, R.drawable.ic_uninstall) { uninstallApp(context, app) }
+                // It may have more to offer, such as disabling the app.
+                else -> item(R.string.app_info, R.drawable.ic_info) { openAppInfo(context, app) }
+            },
+        )
+    }
+    fun openTrashMenu(app: AppEntry) {
+        drag.boundsOf(DropTarget.Trash)?.let { quickMenu.openOnTrash(app, it, trashItems(app)) }
+    }
+
     fun onDrop(app: AppEntry, target: DropTarget?) {
         when (target) {
             is DropTarget.Slot -> actions.placeInSlot(app, target.index)
@@ -541,7 +595,7 @@ fun LauncherScreen(
             is DropTarget.InGroup -> dropInFolder(app, target)
             is DropTarget.Section, is DropTarget.NewSection, is DropTarget.NewFirstSection ->
                 dropInSections(app, target)
-            DropTarget.Trash -> trashedApp = app
+            DropTarget.Trash -> openTrashMenu(app)
             null -> Unit
         }
     }
@@ -568,8 +622,8 @@ fun LauncherScreen(
                 dropInSections(app, target)
                 leave()
             }
-            // It stays in the folder unless the dialog then takes it out.
-            DropTarget.Trash -> trashedApp = app
+            // It stays in the folder unless hiding it then takes it out.
+            DropTarget.Trash -> openTrashMenu(app)
             null -> leave()
         }
     }
@@ -583,8 +637,8 @@ fun LauncherScreen(
     fun onDropFromButton(app: AppEntry, target: DropTarget?) {
         when (target) {
             is DropTarget.Slot -> actions.placeInSlot(app, target.index)
-            // It stays on its button unless the dialog then takes it off.
-            DropTarget.Trash -> trashedApp = app
+            // It stays on its button unless hiding it then takes it off.
+            DropTarget.Trash -> openTrashMenu(app)
             null -> actions.removeFromSlots(app)
             else -> {
                 actions.removeFromSlots(app)
@@ -593,19 +647,10 @@ fun LauncherScreen(
         }
     }
 
-    /** Hides [app], wherever it is, or brings it back if it's hidden. */
-    fun toggleHidden(app: AppEntry) {
-        val hide = sections.hidden.none { it.key == app.key }
-        // An app on a round button shows there even if it's hidden.
-        if (hide && sections.buttons.any { it.key == app.key }) actions.removeFromSlots(app)
-        actions.setHidden(app, hide)
-    }
-
     // Screen-reader actions: what a sighted user does by dragging, for people who can't. They
     // go through the same drop handling, so they behave just like the drags. None shows on
     // screen; screen readers list them in their actions menu.
     val announcer = LocalView.current
-    val resources = LocalResources.current
     /** Says [text] through the screen reader, confirming an action taken with it. */
     fun announce(text: String) = announcer.announceForAccessibility(text)
     fun a11yAction(label: String, run: () -> Unit) = CustomAccessibilityAction(label) { run(); true }
@@ -653,16 +698,7 @@ fun LauncherScreen(
         a11yAction(resources.getString(R.string.a11y_quick_actions)) { showQuickActions(app, place) },
     )
     /** What dropping [app] on the trash offers. */
-    fun trashActions(app: AppEntry) = listOf(
-        a11yAction(resources.getString(hideLabel(app, hidden = sections.hidden.any { it.key == app.key }))) {
-            toggleHidden(app)
-        },
-        when {
-            app.isShortcut -> a11yAction(resources.getString(R.string.delete_shortcut)) { actions.deleteShortcut(app) }
-            app.canUninstall -> a11yAction(resources.getString(R.string.uninstall)) { uninstallApp(context, app) }
-            else -> a11yAction(resources.getString(R.string.app_info)) { openAppInfo(context, app) }
-        },
-    )
+    fun trashActions(app: AppEntry) = trashItems(app).map { a11yAction(it.label, it.onPick) }
     /** Moving [app] from section [sectionIndex] of [all] to another; [drop] does it (as a drop there would). */
     fun sectionActions(app: AppEntry, sectionIndex: Int, all: List<MainSection>, drop: (DropTarget) -> Unit) = buildList {
         val alone = all[sectionIndex].apps.size == 1
@@ -938,6 +974,23 @@ fun LauncherScreen(
         label = "homeShrink",
     )
     val homeShrink = { homeShrinkWhenOpen.value * (1f - FolderBackShare * folderBack.progress) * (1f - folderPull.progress) }
+    // Search is open over all of it, an open folder too. 0 to 1, with a little overshoot cut off.
+    val searchGrowth = animateFloatAsState(if (searchOpen) 1f else 0f, Motion.Small, label = "searchGrowth")
+    val searchFade = { searchGrowth.value.coerceIn(0f, 1f) }
+    // Typing opens search, over an open folder too, whether or not there's a button for it. Dialogs, and a
+    // folder's name, get the keys themselves.
+    val onTyped by rememberUpdatedState { it: Typed ->
+        val free = sections.loaded && entrance.finished && sheetWidgetSlot == null && !quickMenu.isOpen &&
+            drag.dragging == null && !draggingInFolder && widgetDragId == null
+        if (!searchOpen && free && it.opensSearch) {
+            resizingWidget = null
+            searchQuery.clearText()
+            searchOpen = true
+        }
+        // Also the next letters, until the field gets them.
+        if (searchOpen && !it.composed) searchQuery.setTextAndPlaceCursorAtEnd(searchQuery.text.toString() + it.text)
+    }
+    LaunchedEffect(typed) { typed.collect { onTyped(it) } }
     // An app or widget is being dragged, not just held.
     val dragging = (drag.dragging != null && drag.moved) || draggingInFolder || widgetDragMoved
     // The status bar goes away while something is dragged (the system animates it), and comes
@@ -964,7 +1017,7 @@ fun LauncherScreen(
         LocalLocked provides locked,
         LocalDottedApps provides if (notificationDots) dottedApps else emptySet(),
         LocalPressRipples provides pressRipples,
-        LocalFocusLayer provides rememberFocusLayer(openFolder == null && !quickMenu.isOpen && sheetWidgetSlot == null),
+        LocalFocusLayer provides rememberFocusLayer(openFolder == null && !quickMenu.isOpen && sheetWidgetSlot == null && !searchOpen),
     ) {
         Box(
             Modifier
@@ -1004,6 +1057,7 @@ fun LauncherScreen(
                     // A subtler shrink than the round buttons': the list is much bigger.
                     .homeContent(folderShown, homeFade, homeShrink, shrink = HomeListShrink)
                     .behindQuickMenu(inFolder = false, shrink = HomeListShrink)
+                    .behindSearch(searchOpen, searchFade)
                     .graphicsLayer {
                         val scale = 1f - SheetListShrink * sheetShrink.value
                         scaleX = scale
@@ -1367,7 +1421,7 @@ fun LauncherScreen(
                 showLowBattery = batteryLow,
                 covered = openFolder != null || dragging,
                 // These take the focus too, but leave the top of the screen as it is.
-                ownPopupOpen = trashedApp != null || askingNotificationAccess || licensesOpen,
+                ownPopupOpen = askingNotificationAccess || licensesOpen || askingAboutSearch,
                 style = wallpaperStyle,
                 buttonColors = buttonColors,
                 statusBarHeight = statusBarPadding.calculateTopPadding(),
@@ -1402,7 +1456,8 @@ fun LauncherScreen(
                             (cover + SheetListGap.toPx() - bottom).coerceAtMost(room).coerceAtLeast(0f)
                         }
                     }
-                    .onGloballyPositioned { buttonsArea = it.boundsInRoot() },
+                    .onGloballyPositioned { buttonsArea = it.boundsInRoot() }
+                    .behindSearch(searchOpen, searchFade),
                 enter = fadeIn(tween(ButtonsFadeMillis)) + scaleIn(Motion.Small, initialScale = ButtonsHiddenScale),
                 exit = fadeOut(tween(ButtonsFadeMillis)) + scaleOut(Motion.Exit, targetScale = ButtonsHiddenScale),
             ) {
@@ -1412,7 +1467,8 @@ fun LauncherScreen(
                 verticalArrangement = Arrangement.spacedBy(if (LocalColoredIcons.current) ColoredButtonGap else RoundButtonGap),
                 horizontalAlignment = Alignment.End,
             ) {
-                val slots = if (appDragged) BUTTON_SLOTS else sections.buttons.size
+                // One free slot is enough, as there are no gaps between them. The trash is above it.
+                val slots = if (appDragged) (sections.buttons.size + 1).coerceAtMost(BUTTON_SLOTS) else sections.buttons.size
                 for (slot in slots - 1 downTo 0) {
                     val app = sections.buttons.getOrNull(slot)
                     // Keyed by app, so a button being dragged keeps its gesture when the free
@@ -1485,12 +1541,13 @@ fun LauncherScreen(
 
             // Drawn in this window (not as a dialog), so an app can be dragged out of it
             // straight into the list.
+            Box(Modifier.matchParentSize().behindSearch(searchOpen, searchFade)) {
             repeat(2) { place ->
                 key(place) {
                     val inFront = place == folderPlace
                     val folder = if (inFront) openFolder else folderBehind
                     fun close() { if (place == folderPlace) openFolder = null else folderBehind = null }
-                    val focusLayer = rememberFocusLayer(inFront && folder != null && !quickMenu.isOpen && sheetWidgetSlot == null)
+                    val focusLayer = rememberFocusLayer(inFront && folder != null && !quickMenu.isOpen && sheetWidgetSlot == null && !searchOpen)
                     CompositionLocalProvider(LocalFocusLayer provides focusLayer) {
                     FolderPopupHost(
                         sections = sections,
@@ -1530,6 +1587,7 @@ fun LauncherScreen(
                     }
                 }
             }
+            }
 
             // What's behind it is as behind a folder, which has its own already.
             if (quickMenu.inFolder == false) WallpaperScrim(
@@ -1555,22 +1613,58 @@ fun LauncherScreen(
                     ) { quickMenu.close(); launchApp(context, app) }
                 },
                 onOpenApp = { app -> quickMenu.close(); openFolder = null; launchApp(context, app) },
-                onPick = { app, action -> quickMenu.close(); openFolder = null; launchQuickAction(context, app, action) },
             )
             }
+
+            // Above the round buttons, within reach: search, and the trash in its place while dragging.
+            // As high up as there's room for, on a small screen.
+            val aboveButtons = (
+                buttonsBottom + AboveButtonsGap +
+                    (RoundButtonSize + if (LocalColoredIcons.current) ColoredButtonGap else RoundButtonGap) * sections.buttons.size
+            ).coerceAtMost(with(density) { screenHeight.toDp() } - statusBarPadding.calculateTopPadding() - AboveButtonsMinTop - RoundButtonSize).coerceAtLeast(0.dp)
+
+            // Also over an open folder.
+            val trashShown = appDragged || draggingInFolder || quickMenu.isOnTrash
+            // Open for an app over it, and then for as long as it asks what to do with that.
+            val trashOpen = drag.hovered == DropTarget.Trash || quickMenu.isOnTrash
+            val searchShown = search && sections.loaded && entrance.finished && sheetWidgetSlot == null && (trashShown || !dragging)
+            // The search button turns over to become the trash, and back.
+            val trashTurn = animateFloatAsState(if (trashShown) 1f else 0f, Motion.Turn, label = "trashTurn")
+            val searchShows by remember { derivedStateOf { searchOpen || searchGrowth.value > 0f } }
+            if (search || searchShows) SearchLayer(
+                button = search,
+                // Not before the round buttons, which it's above.
+                shown = searchShown,
+                trash = trashShown,
+                turn = { trashTurn.value },
+                open = searchOpen,
+                growth = searchFade,
+                onOpenChange = { searchOpen = it },
+                query = searchQuery,
+                apps = remember(sections) { searchable(sections) },
+                color = wallpaperStyle.text,
+                scrim = contrast.folderScrim,
+                topInset = statusBarPadding.calculateTopPadding(),
+                buttonBottom = aboveButtons,
+                onLaunch = { app -> openFolder = null; launchApp(context, app) },
+            )
 
             // Where a dragged app can be dropped to hide or uninstall it: above an open folder
             // too, and in line with the round buttons.
             EmptySlot(
-                visible = appDragged || draggingInFolder,
-                highlighted = drag.hovered == DropTarget.Trash,
+                // With search, which side shows is up to the turn.
+                visible = trashShown || search,
+                highlighted = trashOpen,
                 color = wallpaperStyle.text,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = statusBarPadding.calculateTopPadding() + TrashTopGap, end = ButtonsMargin)
-                    .dropTarget(drag, DropTarget.Trash),
+                    .align(Alignment.BottomEnd)
+                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+                    .padding(bottom = aboveButtons, end = ButtonsMargin)
+                    .dropTarget(drag, DropTarget.Trash)
+                    .then(if (search) Modifier.coinSide(back = true) { trashTurn.value } else Modifier),
+                size = roundButtonLook,
             ) {
-                TrashIcon(open = drag.hovered == DropTarget.Trash, color = wallpaperStyle.text)
+                TrashIcon(open = trashOpen, color = wallpaperStyle.text)
             }
 
             // Where a dragged widget would land: a line in the middle of the gap. It fades from one
@@ -1634,6 +1728,12 @@ fun LauncherScreen(
             onFolderSwipeChange = actions::setFolderSwipe,
             quickActions = quickActions,
             onQuickActionsChange = actions::setQuickActions,
+            search = search || searchPending,
+            onSearchChange = { on ->
+                searchPending = on && !searchTipSeen && hasFewApps(sections)
+                if (!searchPending) actions.setSearch(on)
+            },
+            onMenuClosed = { if (searchPending) askingAboutSearch = true },
             highContrastText = highContrastText,
             onHighContrastTextChange = actions::setHighContrastText,
             locked = locked,
@@ -1696,19 +1796,9 @@ fun LauncherScreen(
         )
     }
 
-    if (licensesOpen) LicensesDialog(onDismiss = { licensesOpen = false })
+    if (askingAboutSearch) SearchTipDialog(onTurnOn = { answerAboutSearch(true) }, onKeepOff = { answerAboutSearch(false) })
 
-    trashedApp?.let { app ->
-        TrashDialog(
-            app = app,
-            hidden = sections.hidden.any { it.key == app.key },
-            onToggleHidden = { trashedApp = null; toggleHidden(app) },
-            onUninstall = { trashedApp = null; uninstallApp(context, app) },
-            onAppInfo = { trashedApp = null; openAppInfo(context, app) },
-            onDelete = { trashedApp = null; actions.deleteShortcut(app) },
-            onDismiss = { trashedApp = null },
-        )
-    }
+    if (licensesOpen) LicensesDialog(onDismiss = { licensesOpen = false })
 }
 
 /** The round buttons, as they go away while a widget is resized. */

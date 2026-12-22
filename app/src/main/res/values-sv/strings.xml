@@ -14,7 +14,6 @@
     <string name="welcome_greeting">Välkommen till Sonet</string>
     <string name="app_info">Appinformation</string>
     <string name="uninstall">Avinstallera</string>
-    <string name="cannot_uninstall">Den här appen kan inte avinstalleras</string>
     <string name="could_not_open_app">Det gick inte att öppna %1$s</string>
     <string name="could_not_open_link">Det gick inte att öppna länken</string>
     <string name="could_not_open_settings">Det gick inte att öppna inställningarna</string>
@@ -37,6 +36,8 @@
     <string name="last_folder_swipe">Sista mappen med svep</string>
     <string name="folder_swipe">Mappar med svep</string>
     <string name="long_press_actions">Åtgärder med långt tryck</string>
+    <string name="search_button">Sökknapp</string>
+    <string name="search">Sök</string>
     <string name="notification_access_title">Aviseringsprickar</string>
     <string name="notification_access_reason">Sonet behöver åtkomst till aviseringar för att visa prickar. Innehållet i aviseringarna lämnar inte din enhet.</string>
     <string name="notification_access_continue">Fortsätt</string>
@@ -74,6 +75,12 @@
     <string name="delete_shortcut">Radera genvägen</string>
     <string name="shortcut_added">Tillagd på startskärmen</string>
     <string name="hidden_apps">Dolda appar</string>
+    <string name="search_apps">Sök efter appar</string>
+    <string name="no_apps_found">Inga appar hittades</string>
+    <string name="search_tip_title">Slå på sökning?</string>
+    <string name="search_tip_text">Du har inte så många appar. Det är oftast enklare att ordna dem i mappar och avsnitt.</string>
+    <string name="search_tip_turn_on">Slå på</string>
+    <string name="search_tip_keep_off">Låt vara av</string>
     <string name="about">Om Sonet</string>
     <string name="close">Stäng</string>
     <string name="version">Version %1$s</string>

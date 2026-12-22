@@ -14,7 +14,6 @@
     <string name="welcome_greeting">Tervetuloa Sonetiin</string>
     <string name="app_info">Sovelluksen tiedot</string>
     <string name="uninstall">Poista asennus</string>
-    <string name="cannot_uninstall">Tämän sovelluksen asennusta ei voi poistaa</string>
     <string name="could_not_open_app">Sovelluksen %1$s avaaminen epäonnistui</string>
     <string name="could_not_open_link">Linkin avaaminen epäonnistui</string>
     <string name="could_not_open_settings">Asetusten avaaminen epäonnistui</string>
@@ -37,6 +36,8 @@
     <string name="last_folder_swipe">Viimeinen kansio pyyhkäisyllä</string>
     <string name="folder_swipe">Kansiot pyyhkäisyllä</string>
     <string name="long_press_actions">Toiminnot pitkällä painalluksella</string>
+    <string name="search_button">Hakupainike</string>
+    <string name="search">Haku</string>
     <string name="notification_access_title">Ilmoitusten pistemerkit</string>
     <string name="notification_access_reason">Sonet tarvitsee ilmoitusten käyttöoikeuden näyttääkseen pistemerkit. Ilmoitusten sisältö ei poistu laitteeltasi.</string>
     <string name="notification_access_continue">Jatka</string>
@@ -74,6 +75,12 @@
     <string name="delete_shortcut">Poista pikakuvake</string>
     <string name="shortcut_added">Lisätty aloitusnäytölle</string>
     <string name="hidden_apps">Piilotetut sovellukset</string>
+    <string name="search_apps">Hae sovelluksia</string>
+    <string name="no_apps_found">Sovelluksia ei löytynyt</string>
+    <string name="search_tip_title">Otetaanko haku käyttöön?</string>
+    <string name="search_tip_text">Sinulla ei ole kovin monta sovellusta. Yleensä on helpompaa järjestää ne kansioihin ja osioihin.</string>
+    <string name="search_tip_turn_on">Ota käyttöön</string>
+    <string name="search_tip_keep_off">Pidä pois käytöstä</string>
     <string name="about">Tietoja</string>
     <string name="close">Sulje</string>
     <string name="version">Versio %1$s</string>
