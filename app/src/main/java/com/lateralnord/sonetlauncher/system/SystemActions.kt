@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Rect
 import android.net.Uri
+import android.os.Build
 import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
@@ -87,8 +88,18 @@ fun expandNotificationShade(context: Context) {
 }
 
 /**
+ * Whether Android shows the middle of a whole picture by itself, whichever way the screen is turned, as its
+ * preview does. That's sharper than a crop for one way, which is stretched when it's turned. Seen on a tablet with
+ * Android 16. Phones show the left of it instead, and a foldable's outer screen is a phone's.
+ */
+private fun showsMiddle(context: Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
+        context.resources.configuration.smallestScreenWidthDp >= 600 &&
+        !context.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
+
+/**
  * The middle of [picture], as wide or as tall as the screen's shape allows: what its preview in the
- * launcher preferences shows. Without it, Android shows another part of it.
+ * launcher preferences shows. Without it, Android may show another part of it: see [showsMiddle].
  */
 private fun centeredCrop(context: Context, picture: WallpaperPicture): Rect? {
     val screen = context.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds
@@ -120,7 +131,7 @@ fun setWallpaper(context: Context, wallpaper: Wallpaper): Int? = runCatching {
     val screens = WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
     when (wallpaper) {
         is WallpaperPicture -> context.resources.openRawResource(wallpaper.image).use { image ->
-            manager.setStream(image, centeredCrop(context, wallpaper), true, screens)
+            manager.setStream(image, if (showsMiddle(context)) null else centeredCrop(context, wallpaper), true, screens)
         }
         // Android stretches it to fill the screen.
         is WallpaperColor -> {
