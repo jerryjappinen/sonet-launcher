@@ -113,6 +113,8 @@ fun LauncherPreferencesSheet(
     onFolderSwipeChange: (Boolean) -> Unit,
     quickActions: Boolean,
     onQuickActionsChange: (Boolean) -> Unit,
+    search: Boolean,
+    onSearchChange: (Boolean) -> Unit,
     highContrastText: Boolean,
     onHighContrastTextChange: (Boolean) -> Unit,
     // Whether it takes a longer press to open this sheet, and apps and widgets can't be moved.
@@ -474,6 +476,7 @@ fun LauncherPreferencesSheet(
                                     checked = !hideStatusBar,
                                     onCheckedChange = { onHideStatusBarChange(!it) },
                                 )
+                                MenuToggle(label = "Search", checked = search, onCheckedChange = onSearchChange)
                                 // The gestures, apart from how things look.
                                 Spacer(Modifier.height(MenuGroupGap))
                                 MenuToggle(

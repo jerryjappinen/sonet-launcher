@@ -146,8 +146,10 @@ private const val ListBottomMillis = 500
 // folder is open: an app dragged in a folder only becomes a drag once it leaves the folder,
 // which then fades away.)
 private val SlotRevealDistance = 200.dp
-// How far below the status bar the trash is.
-private val TrashTopGap = 16.dp
+/** Between the round buttons and search or the trash above them, besides the gap between those: a free slot fits in it. */
+private val AboveButtonsGap = 88.dp
+/** At least this far below the status bar, on a small screen. */
+private val AboveButtonsMinTop = 16.dp
 // How long an app is held over a folder before it opens.
 private val FolderOpenDelay = 800.milliseconds
 internal val FoldersGap = 26.dp
@@ -201,6 +203,8 @@ fun LauncherScreen(
     folderSwipe: Boolean,
     // Chosen in Launcher preferences: holding an app shows what it offers to do, above it.
     quickActions: Boolean,
+    // Chosen in Launcher preferences: a search button above the round buttons.
+    search: Boolean,
     // Chosen in Launcher preferences: even lighter (or darker) text and one-color icons in the list.
     highContrastText: Boolean,
     // Which of Sonet's own wallpapers is in use, if any.
@@ -308,6 +312,7 @@ fun LauncherScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { quickMenu.close() }
     // An app is being dragged inside the open folder; outside it, [drag] takes over.
     var draggingInFolder by remember { mutableStateOf(false) }
+    var searchOpen by remember { mutableStateOf(false) }
     // The folder just made by dropping an app on another, until it's open and being named.
     var newFolder by remember { mutableStateOf<String?>(null) }
     val newFolderName = stringResource(R.string.new_folder)
@@ -463,6 +468,7 @@ fun LauncherScreen(
         // First, as it may bring back the folder the app came from.
         drag.cancel()
         quickMenu.close()
+        searchOpen = false
         openFolder = null
         folderBehind = null
         trashedApp = null
@@ -938,6 +944,9 @@ fun LauncherScreen(
         label = "homeShrink",
     )
     val homeShrink = { homeShrinkWhenOpen.value * (1f - FolderBackShare * folderBack.progress) * (1f - folderPull.progress) }
+    // Search is open over all of it, an open folder too. 0 to 1, with a little overshoot cut off.
+    val searchGrowth = animateFloatAsState(if (searchOpen) 1f else 0f, Motion.Small, label = "searchGrowth")
+    val searchFade = { searchGrowth.value.coerceIn(0f, 1f) }
     // An app or widget is being dragged, not just held.
     val dragging = (drag.dragging != null && drag.moved) || draggingInFolder || widgetDragMoved
     // The status bar goes away while something is dragged (the system animates it), and comes
@@ -1004,6 +1013,7 @@ fun LauncherScreen(
                     // A subtler shrink than the round buttons': the list is much bigger.
                     .homeContent(folderShown, homeFade, homeShrink, shrink = HomeListShrink)
                     .behindQuickMenu(inFolder = false, shrink = HomeListShrink)
+                    .behindSearch(searchOpen, searchFade)
                     .graphicsLayer {
                         val scale = 1f - SheetListShrink * sheetShrink.value
                         scaleX = scale
@@ -1402,7 +1412,8 @@ fun LauncherScreen(
                             (cover + SheetListGap.toPx() - bottom).coerceAtMost(room).coerceAtLeast(0f)
                         }
                     }
-                    .onGloballyPositioned { buttonsArea = it.boundsInRoot() },
+                    .onGloballyPositioned { buttonsArea = it.boundsInRoot() }
+                    .behindSearch(searchOpen, searchFade),
                 enter = fadeIn(tween(ButtonsFadeMillis)) + scaleIn(Motion.Small, initialScale = ButtonsHiddenScale),
                 exit = fadeOut(tween(ButtonsFadeMillis)) + scaleOut(Motion.Exit, targetScale = ButtonsHiddenScale),
             ) {
@@ -1412,7 +1423,8 @@ fun LauncherScreen(
                 verticalArrangement = Arrangement.spacedBy(if (LocalColoredIcons.current) ColoredButtonGap else RoundButtonGap),
                 horizontalAlignment = Alignment.End,
             ) {
-                val slots = if (appDragged) BUTTON_SLOTS else sections.buttons.size
+                // One free slot is enough, as there are no gaps between them. The trash is above it.
+                val slots = if (appDragged) (sections.buttons.size + 1).coerceAtMost(BUTTON_SLOTS) else sections.buttons.size
                 for (slot in slots - 1 downTo 0) {
                     val app = sections.buttons.getOrNull(slot)
                     // Keyed by app, so a button being dragged keeps its gesture when the free
@@ -1485,6 +1497,7 @@ fun LauncherScreen(
 
             // Drawn in this window (not as a dialog), so an app can be dragged out of it
             // straight into the list.
+            Box(Modifier.matchParentSize().behindSearch(searchOpen, searchFade)) {
             repeat(2) { place ->
                 key(place) {
                     val inFront = place == folderPlace
@@ -1530,6 +1543,7 @@ fun LauncherScreen(
                     }
                 }
             }
+            }
 
             // What's behind it is as behind a folder, which has its own already.
             if (quickMenu.inFolder == false) WallpaperScrim(
@@ -1559,16 +1573,48 @@ fun LauncherScreen(
             )
             }
 
+            // Above the round buttons, within reach: search, and the trash in its place while dragging.
+            // As high up as there's room for, on a small screen.
+            val aboveButtons = (
+                buttonsBottom + AboveButtonsGap +
+                    (RoundButtonSize + if (LocalColoredIcons.current) ColoredButtonGap else RoundButtonGap) * sections.buttons.size
+            ).coerceAtMost(with(density) { screenHeight.toDp() } - statusBarPadding.calculateTopPadding() - AboveButtonsMinTop - RoundButtonSize).coerceAtLeast(0.dp)
+
+            // Also over an open folder.
+            val trashShown = appDragged || draggingInFolder
+            val searchShown = search && sections.loaded && entrance.finished && sheetWidgetSlot == null && (trashShown || !dragging)
+            // The search button turns over to become the trash, and back.
+            val trashTurn = animateFloatAsState(if (trashShown) 1f else 0f, Motion.Turn, label = "trashTurn")
+            if (search || searchOpen) SearchLayer(
+                // Not before the round buttons, which it's above.
+                shown = searchShown,
+                trash = trashShown,
+                turn = { trashTurn.value },
+                open = searchOpen,
+                growth = searchFade,
+                onOpenChange = { searchOpen = it },
+                apps = remember(sections) { searchable(sections) },
+                color = wallpaperStyle.text,
+                scrim = contrast.folderScrim,
+                topInset = statusBarPadding.calculateTopPadding(),
+                buttonBottom = aboveButtons,
+                onLaunch = { app -> openFolder = null; launchApp(context, app) },
+            )
+
             // Where a dragged app can be dropped to hide or uninstall it: above an open folder
             // too, and in line with the round buttons.
             EmptySlot(
-                visible = appDragged || draggingInFolder,
+                // With search, which side shows is up to the turn.
+                visible = trashShown || search,
                 highlighted = drag.hovered == DropTarget.Trash,
                 color = wallpaperStyle.text,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = statusBarPadding.calculateTopPadding() + TrashTopGap, end = ButtonsMargin)
-                    .dropTarget(drag, DropTarget.Trash),
+                    .align(Alignment.BottomEnd)
+                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+                    .padding(bottom = aboveButtons, end = ButtonsMargin)
+                    .dropTarget(drag, DropTarget.Trash)
+                    .then(if (search) Modifier.coinSide(back = true) { trashTurn.value } else Modifier),
+                size = roundButtonLook,
             ) {
                 TrashIcon(open = drag.hovered == DropTarget.Trash, color = wallpaperStyle.text)
             }
@@ -1634,6 +1680,8 @@ fun LauncherScreen(
             onFolderSwipeChange = actions::setFolderSwipe,
             quickActions = quickActions,
             onQuickActionsChange = actions::setQuickActions,
+            search = search,
+            onSearchChange = actions::setSearch,
             highContrastText = highContrastText,
             onHighContrastTextChange = actions::setHighContrastText,
             locked = locked,

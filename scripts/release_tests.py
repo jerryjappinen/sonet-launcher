@@ -756,7 +756,8 @@ def menu_key():
 def hiding():
     """Hiding an app by dragging it to the trash, and bringing it back"""
     def to_trash(name):
-        drag(*middle(name), 940, 185)
+        # Above the one round button, with room for another between them.
+        drag(*middle(name), 940, 1849)
 
     # Only Clock is hidden then, so it's known when there are none.
     start_with(hidden_apps=NONE_HIDDEN)

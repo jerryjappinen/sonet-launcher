@@ -27,6 +27,7 @@ interface LauncherActions {
     fun setLastFolderSwipe(on: Boolean)
     fun setFolderSwipe(on: Boolean)
     fun setQuickActions(on: Boolean)
+    fun setSearch(on: Boolean)
     /** What [app] offers to do, the most important first: often nothing. */
     suspend fun quickActions(app: AppEntry): List<QuickAction>
     fun setHighContrastText(on: Boolean)

@@ -27,6 +27,9 @@ object Motion {
     /** For something small that comes and goes, such as a button. */
     val Small: FiniteAnimationSpec<Float> = spring(dampingRatio = 0.9f, stiffness = 1400f, visibilityThreshold = 0.001f)
 
+    /** For a button that turns over: slow enough to see both sides, and a little past the end. */
+    val Turn: FiniteAnimationSpec<Float> = spring(dampingRatio = 0.65f, stiffness = 250f, visibilityThreshold = 0.001f)
+
     /** For what grows out of something much smaller, such as a menu out of its button. */
     val Grow: FiniteAnimationSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 800f, visibilityThreshold = 0.001f)
 

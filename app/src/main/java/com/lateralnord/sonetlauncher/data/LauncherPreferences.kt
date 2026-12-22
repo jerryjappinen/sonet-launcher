@@ -160,6 +160,15 @@ class LauncherPreferencesStore(context: Context, newUser: Boolean = false) {
         _folderSwipe.value = on
     }
 
+    /** Whether there's a search button above the round buttons. */
+    private val _search = MutableStateFlow(prefs.getBoolean(KEY_SEARCH, true))
+    val search: StateFlow<Boolean> = _search.asStateFlow()
+
+    fun setSearch(on: Boolean) {
+        prefs.edit { putBoolean(KEY_SEARCH, on) }
+        _search.value = on
+    }
+
     /** Whether holding an app shows what it offers to do: see [QuickAction]. */
     private val _quickActions = MutableStateFlow(prefs.getBoolean(KEY_QUICK_ACTIONS, false))
     val quickActions: StateFlow<Boolean> = _quickActions.asStateFlow()
@@ -199,6 +208,7 @@ class LauncherPreferencesStore(context: Context, newUser: Boolean = false) {
         // From when it was only for closing.
         const val KEY_FOLDER_SWIPE = "close_folder_swipe"
         const val KEY_QUICK_ACTIONS = "quick_actions"
+        const val KEY_SEARCH = "search"
         const val KEY_NOTIFICATION_DOTS = "notification_dots"
         const val KEY_COLORED_ICONS = "colored_icons"
         const val KEY_HIDE_STATUS_BAR = "hide_status_bar"
