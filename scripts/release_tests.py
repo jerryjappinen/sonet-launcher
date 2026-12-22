@@ -756,8 +756,8 @@ def menu_key():
 def hiding():
     """Hiding an app by dragging it to the trash, and bringing it back"""
     def to_trash(name):
-        # Above the one round button, with room for another between them.
-        drag(*middle(name), 940, 1849)
+        # Above the one round button, with room for two more between them.
+        drag(*middle(name), 940, 1723)
 
     # Only Clock is hidden then, so it's known when there are none.
     start_with(hidden_apps=NONE_HIDDEN)
@@ -1088,6 +1088,25 @@ def search_swipe():
     home()
     tap(text("search"))
     check("a tap still does", is_open())
+
+    sh("input motionevent DOWN 540 1200")
+    try:
+        wait_for("touching beside the results closes it, before letting go", lambda: not is_open(), 3)
+    finally:
+        sh("input motionevent UP 540 1200")
+    check("the touch does nothing else", at_home())
+
+    tap("Google")
+    tap(text("search"))
+    check("it opens over a folder", is_open())
+    # From the edge, where a touch may be the start of this. The first swipe only hides the keyboard.
+    swipe(3, 1200, 500, 1200, 0.2)
+    time.sleep(1)
+    check("swiping back first leaves it open", is_open())
+    swipe(3, 1200, 500, 1200, 0.2)
+    wait_for("swiping back closes it", lambda: not is_open(), 3)
+    check("the folder stays open", has("Gmail"))
+    home()
 
 
 @test

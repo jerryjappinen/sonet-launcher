@@ -7,7 +7,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,6 +26,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -63,6 +66,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -70,9 +74,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -160,20 +166,35 @@ internal fun SearchLayer(
     val currentOnOpenChange by rememberUpdatedState(onOpenChange)
     val haptics = LocalHapticFeedback.current
     val buttonPlace = remember { CoordinatesHolder() }
-    val noRipple = remember { MutableInteractionSource() }
+    val gestureEdges = WindowInsets.systemGestures
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
     // For the results: while it's open, nothing behind it can be selected with the keys.
     val resultsFocus = remember { FocusLayer() }
     val searchLabel = stringResource(R.string.search)
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val grown = opening.progress
-        // A tap beside the results closes it.
+        // Touching beside the results closes it, without waiting for the finger to lift.
         if (open || grown > 0f) Box(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = grown }
                 .background(scrim)
-                .then(if (open) Modifier.clickable(noRipple, indication = null) { close() } else Modifier),
+                .then(
+                    if (!open) Modifier else Modifier
+                        .semantics { onClick { close(); true } }
+                        .pointerInput(gestureEdges, density, direction) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown().apply { consume() }
+                                val fromLeft = down.position.x
+                                val fromRight = size.width - fromLeft
+                                // It may be the back swipe, which would then go to what's behind search.
+                                val onEdge = fromLeft < gestureEdges.getLeft(density, direction) || fromRight < gestureEdges.getRight(density, direction)
+                                if (!onEdge || waitForUpOrCancellation() != null) currentOnOpenChange(false)
+                            }
+                        }
+                ),
         )
         // Without a button, there's nothing to grow from.
         val size = if (button) grown else 1f
@@ -181,7 +202,6 @@ internal fun SearchLayer(
         if (fieldAlpha > 0f) {
             val fieldTop = topInset + SearchTopGap
             val buttonTop = (maxHeight - buttonBottom - RoundButtonSize).coerceAtLeast(fieldTop)
-            val density = LocalDensity.current
             SideEffect { opening.distancePx = with(density) { (buttonTop - fieldTop).toPx() }.coerceAtLeast(1f) }
             BoxWithConstraints(
                 Modifier
@@ -235,10 +255,11 @@ internal fun SearchLayer(
                         Spacer(Modifier.height(12.dp))
                         if (hits.isEmpty()) Text(
                             stringResource(R.string.no_apps_found),
-                            // In line with the text in the field. Said by screen readers as it appears.
-                            Modifier.padding(start = RoundButtonSize, end = 20.dp, top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                            // Said by screen readers as it appears.
+                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = NoResultsGap).semantics { liveRegion = LiveRegionMode.Polite },
                             color = color.copy(alpha = 0.55f),
                             fontSize = 20.sp,
+                            textAlign = TextAlign.Center,
                         )
                         else CompositionLocalProvider(LocalIconTint provides color, LocalFocusLayer provides resultsFocus) {
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(ResultGap)) {
@@ -328,3 +349,5 @@ private fun ResultRow(label: String, color: Color, onClick: () -> Unit, icon: @C
 private val SearchTopGap = 16.dp
 private val ResultIconSize = 36.dp
 private val ResultGap = 4.dp
+/** Above the message that there are no results, besides the gap above results. */
+private val NoResultsGap = 72.dp

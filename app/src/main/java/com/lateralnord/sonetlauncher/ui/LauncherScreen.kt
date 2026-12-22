@@ -150,7 +150,7 @@ private const val ListBottomMillis = 500
 // which then fades away.)
 private val SlotRevealDistance = 200.dp
 /** Between the round buttons and search or the trash above them, besides the gap between those: a free slot fits in it. */
-private val AboveButtonsGap = 88.dp
+private val AboveButtonsGap = 136.dp
 /** At least this far below the status bar, on a small screen. */
 private val AboveButtonsMinTop = 16.dp
 // How long an app is held over a folder before it opens.
