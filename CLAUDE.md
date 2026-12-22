@@ -52,8 +52,8 @@ Say in a line what wasn't checked.
 - Sonet's own data there isn't precious: clear it, change its settings and remove its widgets freely,
   without asking. `reset()` in a test clears everything and opens Sonet as if new, which is also how
   to see the welcome. It may have been reset between tests too, so don't count on a certain layout.
-- Never uninstall Sonet there or change Android's own settings. Never clear Sonet's data on a real
-  phone.
+- Never uninstall Sonet there or change Android's own settings, except to turn off animations: use
+  `without_animations()` in a test, which puts them back. Never clear Sonet's data on a real phone.
 - Put everything into one run rather than several.
 
 ## After a pull request is merged
@@ -68,7 +68,7 @@ Start with `scripts/translations.py` and `git log` since the last release, then:
 
 1. `./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug`, with no
    new warnings, and GitHub's checks on `main`.
-2. **The release tests**, which do what people do with Sonet on the emulator, and take about twelve minutes:
+2. **The release tests**, which do what people do with Sonet on the emulator, and take about 20 minutes:
 
    ```bash
    scripts/release_tests.py
@@ -77,11 +77,15 @@ Start with `scripts/translations.py` and `git log` since the last release, then:
    They cover the welcome, opening apps, folders and their swipes, dragging, hiding, widgets, locking,
    every toggle, labels for screen readers, the menu in every language, right to left, and updating from the last release
    (`--list` says more). All of them have to pass. Look into one that's `FLAKY` too: it failed the first time.
+   Most run with Android's animations turned off, which is faster and how some people use Sonet. Those about
+   gestures and motion always have them. If animations have changed a lot since the last release, run them all
+   with animations: `scripts/release_tests.py --animations`.
 3. Look through the screenshots they leave in `build/release-tests/index.html`.
 4. What they don't cover: each change since the last release, with what's next to it, and whatever was
    left unchecked; light and dark wallpapers; the largest font; the rest of the text, as in
    [docs/TRANSLATING.md](docs/TRANSLATING.md#b-before-a-release); and how animations look.
 
 When a change adds something people do, or a release test would have caught a bug, add it to
-`scripts/release_tests.py`: one function for each thing. If a change breaks a test on purpose, change the test
-in the same pull request.
+`scripts/release_tests.py`: one function for each thing. Mark it `@test(animated=True)` if it's about a
+gesture or how something moves. If a change breaks a test on purpose, change the test in the same pull
+request.

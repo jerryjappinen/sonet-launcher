@@ -20,7 +20,7 @@ marked **Google Play** only apply from then on.
   git pull
   ```
 - Test it thoroughly, since changes only get a quick check while they're made. This runs the release tests
-  on the emulator, in about twelve minutes:
+  on the emulator, in about 20 minutes:
 
   ```bash
   scripts/release_tests.py
