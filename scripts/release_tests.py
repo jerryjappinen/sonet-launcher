@@ -4,17 +4,24 @@
   scripts/release_tests.py                  build, and run them all
   scripts/release_tests.py widgets lock     only these
   scripts/release_tests.py --no-build ...   with the last build
+  scripts/release_tests.py --animations ... with animations in every test
   scripts/release_tests.py --list           what there is
 
 Uses the same emulator as scripts/device.py, and expects the apps an emulator with Google Play comes
-with, in English. Sonet's data there is cleared. Nothing else on it is changed.
+with, in English. Sonet's data there is cleared. Nothing else on it is changed, except for animations.
+
+Most tests run with animations turned off in Android, as some people have them. That's faster, and also
+tests Sonet that way. The ones about how things move always run with animations. Android's settings for
+them are put back after each test, or by the next run if this one is stopped.
 
 A test that fails is tried once more. If it passes then, it's listed as FLAKY: look at why. Screenshots
 to look through, and one from each failure, are in build/release-tests/index.html.
 
 A test is a function with @test below. It starts on the home screen, as it is after the welcome, and
-calls check(what, whether it's so).
+calls check(what, whether it's so). With @test(animated=True), it always runs with animations: for
+gestures and what moves with them. After a step, wait for animations with settle, not time.sleep.
 """
+import contextlib
 import html
 import json
 import re
@@ -27,7 +34,7 @@ import xml.etree.ElementTree as ET
 from collections import namedtuple
 
 import device
-from device import APP, ROOT, adb, back, sh, text
+from device import APP, ROOT, adb, back, settle, sh, text
 
 OUT = ROOT / "build/release-tests"
 EMPTY_X = 850  # To the right of the app names, where there's only wallpaper.
@@ -35,6 +42,7 @@ LANGUAGE = "en-US"
 WIDGET = "Calendar schedule"
 
 tests = {}
+animated_tests = set()  # The ones that always run with animations.
 pictures = []
 start = {}  # Sonet's settings after the welcome: what each test starts from.
 
@@ -47,8 +55,12 @@ class Skipped(Exception):
     pass
 
 
-def test(function):
+def test(function=None, *, animated=False):
+    if function is None:
+        return lambda function: test(function, animated=animated)
     tests[function.__name__] = function
+    if animated:
+        animated_tests.add(function.__name__)
     return function
 
 
@@ -134,12 +146,12 @@ def tap(name):
 
 def tap_at(x, y):
     sh(f"input tap {x} {y}")
-    time.sleep(0.7)
+    settle(0.7)
 
 
 def swipe(x1, y1, x2, y2, seconds=0.25):
     sh(f"input swipe {x1} {y1} {x2} {y2} {int(seconds * 1000)}")
-    time.sleep(0.8)
+    settle(0.8)
 
 
 def swipe_up(x, y):
@@ -153,7 +165,7 @@ def drag(x1, y1, x2, y2, hold=0.9):
         f"input motionevent MOVE {(x1 + x2) // 2} {(y1 + y2) // 2}; input motionevent MOVE {x2} {y2}; "
         f"input motionevent MOVE {x2} {y2}; sleep 0.6; input motionevent UP {x2} {y2}"
     )
-    time.sleep(1.2)
+    settle(1.2)
 
 
 def press(*keys, source="keyboard"):
@@ -161,7 +173,7 @@ def press(*keys, source="keyboard"):
     for key in keys:
         sh(f"input {source} keyevent KEYCODE_{key}")
         time.sleep(0.25)
-    time.sleep(0.5)
+    settle(0.5)
 
 
 def selected():
@@ -184,13 +196,13 @@ def selects(name):
 
 def press_empty(seconds=0.9):
     sh(f"input swipe {EMPTY_X} 250 {EMPTY_X} 250 {int(seconds * 1000)}")
-    time.sleep(0.8)
+    settle(0.8)
 
 
 def home():
     """Closes everything over the home screen, as pressing Home does."""
     sh(f"am start -a android.intent.action.MAIN -c android.intent.category.HOME -n {APP}/.MainActivity")
-    time.sleep(0.8)
+    settle(0.8)
 
 
 def at_home():
@@ -201,7 +213,7 @@ def at_home():
 def preferences():
     for _ in range(3):
         sh(f"am start -n {APP}/.PreferencesActivity")
-        time.sleep(1.2)
+        settle(1.2)
         if has(text("more_settings")):
             return
     raise Failed("the launcher preferences open")
@@ -233,7 +245,7 @@ def hidden_apps():
 
 def long_press_widget(y):
     sh(f"input swipe 540 {y} 540 {y} 1000")
-    time.sleep(0.8)
+    settle(0.8)
 
 
 def resize_widget():
@@ -244,7 +256,7 @@ def resize_widget():
         long_press_widget(first - 250)
         sh(f"input motionevent DOWN 540 {edge}; input motionevent MOVE 540 {edge + 40}; input motionevent MOVE 540 {edge + 200}; "
            f"input motionevent MOVE 540 {edge + 200}; sleep .2; input motionevent UP 540 {edge + 200}")
-        time.sleep(0.8)
+        settle(0.8)
         if "&quot;height&quot;" in saved("widgets"):
             return True
         home()
@@ -314,7 +326,7 @@ def picture(name):
 # The tests.
 
 
-@test
+@test(animated=True)
 def welcome():
     """The welcome, and the home screen a new user gets"""
     device.reset(LANGUAGE)
@@ -347,7 +359,7 @@ def opening():
         home()
 
 
-@test
+@test(animated=True)
 def folders():
     """Opening and closing a folder by tap, Back and swipe"""
     at = folder_at("Google")
@@ -391,7 +403,7 @@ def renaming():
     tap_at((title.left + title.right) // 2, (title.top + title.bottom) // 2)
     sh("input keyevent MOVE_END; input keyevent " + "DEL " * 8)
     sh("input text Things; input keyevent ENTER")
-    time.sleep(0.8)
+    settle(0.8)
     home()
     check("the folder has its new name", has("Things"))
     restart()
@@ -407,7 +419,7 @@ def lit(left, top, right, bottom):
     return max(greens) - min(greens) > 100
 
 
-@test
+@test(animated=True)
 def reopening():
     """Swiping a folder open again right after closing it: its name comes along"""
     more_settings()
@@ -432,7 +444,7 @@ def reopening():
         home()
 
 
-@test
+@test(animated=True)
 def folder_swipes():
     """Swiping up from a folder's name, and from anywhere for the last folder"""
     drag(*middle("Clock"), *middle("Files"))
@@ -538,7 +550,7 @@ def long_lists():
     check(f"at the end of a long folder, an app can be dragged out at the bottom ({last.name})", has(last.name))
 
 
-@test
+@test(animated=True)
 def dragging():
     """Dragging apps into and out of folders and sections, and to a round button"""
     drag(*middle("Photos"), *folder_at("Google"))
@@ -577,7 +589,7 @@ def quick_actions():
     def hold(name):
         x, y = middle(name)
         sh(f"input swipe {x} {y} {x} {y} 900")
-        time.sleep(0.8)
+        settle(0.8)
 
     def menu(app, action):
         """Only the app and what it offers are there for a screen reader."""
@@ -810,7 +822,7 @@ def widgets():
     check("it's removed", saved("widgets", "widgets") == "[]")
 
 
-@test
+@test(animated=True)
 def lock():
     """Locking the home screen, what that prevents, and unlocking"""
     def locked():
@@ -843,7 +855,7 @@ def lock():
     check("then a long press opens the preferences again", not at_home())
 
 
-@test
+@test(animated=True)
 def wallpaper_row():
     """Swiping the wallpapers back to their start, which doesn't change the page, and on from there, which does"""
     preferences()
@@ -905,7 +917,7 @@ def preferences_kept():
     # Folder swipe last, as it hides another.
     for label in labels:
         tap(label)
-    time.sleep(0.5)
+    settle(0.5)
     expected = {label: not before[label] for label in labels if label != text("last_folder_swipe")}
 
     def as_expected():
@@ -951,11 +963,11 @@ def sheet_buttons():
     about = element(text("about"))
     check("About is in the bottom right corner", about.left > 1080 * 3 // 4 and about.top > 2400 * 3 // 4)
     swipe(100, about.top, 1000, about.top)
-    time.sleep(0.5)
+    settle(0.5)
     picture("sheet-widgets")
     check("About isn't on the widgets page", not has(text("about")))
     swipe(1000, about.top, 100, about.top)
-    time.sleep(0.5)
+    settle(0.5)
     tap(text("change_font_size"))
     time.sleep(1)
     check("Font size opens Android's settings", "settings" in front().lower())
@@ -980,7 +992,7 @@ def labels():
     tap(text("more_settings"))
     named("More settings")
     hidden_apps()
-    time.sleep(0.5)
+    settle(0.5)
     named("the hidden apps")
     home()
     preferences()
@@ -1008,7 +1020,7 @@ def languages():
         tag = folder.removeprefix("values-").replace("-r", "-")
         device.language({"in": "id", "iw": "he"}.get(tag, tag))
         sh(f"am start -n {APP}/.PreferencesActivity")
-        time.sleep(1)
+        settle(1)
         tap_at(*at)
         now = names()
         missing = [t for t in ("high_contrast_text", "status_bar", "folder_swipe", "last_folder_swipe", "swipe_down", "long_press_actions") if translated(t, folder) not in now]
@@ -1025,7 +1037,7 @@ def languages():
         back()
 
 
-@test
+@test(animated=True)
 def right_to_left():
     """Dragging, a folder's name and resizing a widget in a language written from right to left"""
     device.language("ar")
@@ -1154,15 +1166,16 @@ def build_release(tag):
 # Running them.
 
 
-def attempt(function):
-    """None if it passed, or what went wrong."""
+def attempt(function, animations):
+    """None if it passed, or what went wrong. With [animations] even if the test doesn't need them."""
     sh("logcat -b crash -c")
     sh("cmd statusbar collapse")
     if function is not welcome:
         device.language(LANGUAGE)
         start_with()
     try:
-        function()
+        with contextlib.nullcontext() if animations or function.__name__ in animated_tests else device.without_animations():
+            function()
         problem = None
     except Failed as failed:
         problem = f"not so: {failed}"
@@ -1201,10 +1214,12 @@ def write_gallery():
 def main():
     args = sys.argv[1:]
     build = "--no-build" not in args
-    wanted = [a for a in args if a != "--no-build"]
+    animations = "--animations" in args
+    wanted = [a for a in args if a not in ("--no-build", "--animations")]
     if wanted == ["--list"]:
         for name, function in tests.items():
-            print(f"{name:18}{function.__doc__}")
+            print(f"{name:18}{'~' if name in animated_tests else ' '} {function.__doc__}")
+        print("\n~ always with animations")
         return
     if any(name not in tests for name in wanted):
         sys.exit(__doc__.strip())
@@ -1218,11 +1233,11 @@ def main():
         for name in wanted or tests:
             began = time.time()
             try:
-                problem = attempt(tests[name])
+                problem = attempt(tests[name], animations)
                 result = "ok"
                 if problem:
                     print(f"     {name}: {problem}; trying again", flush=True)
-                    result = "FAILED" if attempt(tests[name]) else "FLAKY"
+                    result = "FAILED" if attempt(tests[name], animations) else "FLAKY"
             except Skipped as why:
                 problem, result = str(why), "SKIPPED"
             results[name] = result

@@ -11,11 +11,13 @@ running. If someone else is using it, this waits until they haven't touched it f
 test.py can use the functions below, such as tap("About") and shot("about"). Screenshots go to
 build/device. Sonet's settings are put back afterwards if the test changed them, and so is its
 language, unless the test calls reset(): then Sonet stays as the test leaves it. See CLAUDE.md.
+What runs inside "with without_animations():" is as for someone who has turned them off in Android.
 
 The tests to run before a release are in scripts/release_tests.py.
 """
 import contextlib
 import io
+import json
 import os
 import pathlib
 import re
@@ -38,9 +40,17 @@ DUMP = "/data/local/tmp/sonet_screen.xml"
 TOUCHED = OUT / "touched"
 IDLE_SECONDS = 20
 WAIT_SECONDS = 180
+# How long Android's own animations take, as in its developer options. "Remove animations" in its
+# accessibility settings sets them all to 0. Sonet's follow the first.
+ANIMATION_SCALES = ("animator_duration_scale", "transition_animation_scale", "window_animation_scale")
+# What they were before [without_animations], until they're put back.
+SCALES_BACKUP = OUT / f"animations-{AVD}.bak"
+# Enough for Sonet to show what changed, when nothing moves.
+STILL_SECONDS = 0.25
 
 device = None
 was_reset = False
+animated = True
 
 
 def adb(*args):
@@ -124,7 +134,40 @@ def put_back(before):
     print("put back: " + ", ".join(changed) if changed else "settings unchanged")
 
 
+def write_scales(scales):
+    # "null" is one that was never set.
+    sh("; ".join(f"settings delete global {name}" if value == "null" else f"settings put global {name} {value}" for name, value in scales.items()))
+
+
+def put_back_animations():
+    """Also after a run that was stopped half way."""
+    global animated
+    if SCALES_BACKUP.exists():
+        write_scales(json.loads(SCALES_BACKUP.read_text()))
+        SCALES_BACKUP.unlink()
+    animated = True
+
+
+@contextlib.contextmanager
+def without_animations():
+    """Turns off animations in all of Android meanwhile, and shortens the waits for them: see [settle]."""
+    global animated
+    SCALES_BACKUP.write_text(json.dumps({name: sh(f"settings get global {name}") for name in ANIMATION_SCALES}))
+    try:
+        write_scales(dict.fromkeys(ANIMATION_SCALES, 0))
+        animated = False
+        yield
+    finally:
+        put_back_animations()
+
+
 # For tests.
+
+
+def settle(seconds):
+    """Waits for an animation that takes less than [seconds], or hardly at all without animations. For
+    anything else that takes time, such as another app opening, use time.sleep."""
+    time.sleep(seconds if animated else min(seconds, STILL_SECONDS))
 
 
 def open_app():
@@ -179,22 +222,22 @@ def find(name):
 def tap(name):
     x, y = find(name)
     sh(f"input tap {x} {y}")
-    time.sleep(0.8)
+    settle(0.8)
 
 
 def long_press(x, y, seconds=0.8):
     sh(f"input swipe {x} {y} {x} {y} {int(seconds * 1000)}")
-    time.sleep(1)
+    settle(1)
 
 
 def swipe(x1, y1, x2, y2, seconds=0.3):
     sh(f"input swipe {x1} {y1} {x2} {y2} {int(seconds * 1000)}")
-    time.sleep(0.8)
+    settle(0.8)
 
 
 def back():
     sh("input keyevent BACK")
-    time.sleep(0.8)
+    settle(0.8)
 
 
 def language(tag):
@@ -241,6 +284,7 @@ def prepare(build):
     OUT.mkdir(parents=True, exist_ok=True)
     connect()
     wait_until_free()
+    put_back_animations()
     install()
 
 
