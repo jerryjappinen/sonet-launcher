@@ -74,7 +74,9 @@ import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.input.pointer.pointerInput
@@ -567,7 +569,8 @@ private fun RemoveButton(color: Color, onClick: () -> Unit, modifier: Modifier) 
 @Composable
 private fun ResizeHandle(color: Color, modifier: Modifier, onDrag: (dx: Dp, dy: Dp) -> Unit, onEnd: () -> Unit) {
     val density = LocalDensity.current
-    var origin by remember { mutableStateOf(Offset.Zero) }
+    // Asked where it is with each touch: told of it after each change, it could be a step behind the finger.
+    var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
     // The gesture below outlives recompositions: always call the latest handlers.
     val currentOnDrag by rememberUpdatedState(onDrag)
     val currentOnEnd by rememberUpdatedState(onEnd)
@@ -576,16 +579,17 @@ private fun ResizeHandle(color: Color, modifier: Modifier, onDrag: (dx: Dp, dy: 
             .size(HandleTouchSize)
             // Side handles sit near the screen edge: keep the system's back swipe from taking them.
             .systemGestureExclusion()
-            .onGloballyPositioned { origin = it.positionInRoot() }
+            .onPlaced { place = it }
             .pointerInput(Unit) {
+                fun onScreen(position: Offset) = place?.takeIf { it.isAttached }?.localToRoot(position)
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     down.consume()
-                    var last = origin + down.position
+                    var last = onScreen(down.position) ?: return@awaitEachGesture
                     while (true) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                         if (!change.pressed) break
-                        val now = origin + change.position
+                        val now = onScreen(change.position) ?: break
                         with(density) { currentOnDrag((now.x - last.x).toDp(), (now.y - last.y).toDp()) }
                         last = now
                         change.consume()
