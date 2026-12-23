@@ -238,8 +238,8 @@ def hidden_apps():
     tap(text("hidden_apps"))
 
 
-def long_press_widget(y):
-    sh(f"input swipe 540 {y} 540 {y} 1000")
+def long_press_widget(y, x=540):
+    sh(f"input swipe {x} {y} {x} {y} 1000")
     settle(0.8)
 
 
@@ -253,7 +253,7 @@ def resize_widget(inside=250, by=200):
         sh(f"input motionevent DOWN 540 {edge}; input motionevent MOVE 540 {edge + by // 5}; input motionevent MOVE 540 {edge + by}; "
            f"input motionevent MOVE 540 {edge + by}; sleep .2; input motionevent UP 540 {edge + by}")
         settle(0.8)
-        if "&quot;height&quot;" in saved("widgets") and saved("widgets") != before:
+        if saved("widgets") != before:
             return True
         home()
     return False
@@ -825,6 +825,62 @@ def widgets():
     tap(text("remove_widget"))
     time.sleep(1)
     check("it's removed", saved("widgets", "widgets") == "[]")
+
+
+@test
+def widget_snapping():
+    """Resizing a widget, whose width always ends up at a snap point"""
+    dp = 1080 / 411.43
+    side = 20  # Beside a widget, in dp.
+    full = 411.43 - 2 * side
+
+    def size(what):
+        """What's stored, in dp. None is the default."""
+        found = re.search(rf"&quot;{what}&quot;:([\d.]+)", saved("widgets"))
+        return float(found[1]) if found else None
+
+    def drag_side(start, end):
+        """Drags the handle at the widget's side from one width to another."""
+        long_press_widget(element("Contacts").top - 350, x=300)
+        x1, x2 = (round((side + w + 6) * dp) for w in (start, end))
+        y = handle_y
+        steps = "; ".join(f"input motionevent MOVE {round(x1 + (x2 - x1) * i / 6)} {y}" for i in range(1, 7))
+        sh(f"input motionevent DOWN {x1} {y}; {steps}; input motionevent MOVE {x2} {y}; sleep .2; input motionevent UP {x2} {y}")
+        settle(0.8)
+        home()
+        return size("width")
+
+    press_empty()
+    tap(WIDGET)
+    time.sleep(2)
+    if in_front() != APP:
+        back()
+        raise Skipped("Android asks whether Sonet may add widgets. Add one by hand once, with Always allow ticked")
+    home()
+    # The middle of the widget, between the top of the list and the first app.
+    long_press_widget(element("Contacts").top - 350)
+    handle_y = middle(text("remove_widget"))[1] + round(110 * dp)
+    home()
+
+    def near(value, expected):
+        return value is not None and abs(value - expected) < 1.5
+
+    width = drag_side(full, full / 2 + 10)
+    check("it snaps to half the width", near(width, full / 2))
+    picture("widget-half")
+    check("let go of in between, it goes to the nearest", near(drag_side(width, 225), full / 2))
+    width = drag_side(width, 265)
+    check("it snaps to what clears the round buttons", 285 < width < 311)
+    picture("widget-beside-buttons")
+    button = element("Camera")
+    check("it does clear them", (side + width) * dp < button.left)
+    check("it snaps back to full width", drag_side(width, full - 10) is None)
+
+    height = element("Contacts").top
+    resize_widget(inside=350, by=120)
+    check("its height can be changed", size("height") is not None and element("Contacts").top != height)
+    resize_widget(inside=350, by=-108)
+    check("it snaps back to its own height", size("height") is None)
 
 
 @test

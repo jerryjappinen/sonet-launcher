@@ -1038,6 +1038,9 @@ fun LauncherScreen(
         ) {
             WallpaperPreviewImage(wallpaperPreview, Modifier.matchParentSize())
             WallpaperScrim(scrim, centered = appListStyle == AppListStyle.Centered, Modifier.matchParentSize())
+            // How far in from the list's end a widget would be beside the round buttons.
+            val buttonsReach = if (sections.buttons.isEmpty() && !search) 0.dp
+            else ButtonsMargin + (RoundButtonSize + roundButtonLook) / 2 - sideInset
             // The home screen's list (apps and widgets) and each round button shrink and fade
             // away on their own while a folder is open, and are hidden from screen readers.
             LazyColumn(
@@ -1187,6 +1190,7 @@ fun LauncherScreen(
                                     actions.saveWidgets(widgets.map { if (it.id == widget.id) it.copy(width = w, height = h) else it })
                                 },
                                 onFrameBounds = { widgetFrames[widget.id] = it },
+                                buttonsReach = buttonsReach,
                                 modifier = Modifier
                                     .animateItem()
                                     .entrance(entrance, "widget:${widget.id}")
