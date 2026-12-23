@@ -15,15 +15,21 @@ import android.text.format.DateFormat
 import android.text.style.RelativeSizeSpan
 import android.util.SizeF
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.RemoteViews
+import android.widget.TextView
 import com.lateralnord.sonetlauncher.R
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 /**
- * Sonet's own widget: the time, and below it the date if it's tall enough. A tap opens the phone's clock app. It has no background, so its text is light
- * or dark to suit the wallpaper: see [WidgetHost.onLightBackground]. Its texts keep time by themselves,
- * and follow the phone's 12 or 24-hour setting. Only their formats, which depend on the language and
- * region, are set here.
+ * Sonet's own widget: the time, and below it the date if it's tall enough. The date is short where the
+ * full one may not fit. A tap opens the phone's clock app. It has no background, so its text is light or
+ * dark to suit the wallpaper: see [WidgetHost.onLightBackground]. On Sonet's home screen it's centered if
+ * the apps are: see [center]. Its texts keep time by themselves, and follow the phone's 12 or 24-hour
+ * setting. Only their formats, which depend on the language and region, are set here.
  */
 class ClockWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = manager.updateAppWidget(ids, views(context))
@@ -45,25 +51,35 @@ class ClockWidget : AppWidgetProvider() {
         /** Android picks the one that suits the widget's size, also as that changes. */
         fun views(context: Context): RemoteViews = RemoteViews(
             mapOf(
-                SizeF(MIN_WIDTH, MIN_HEIGHT) to views(context, withDate = false),
-                SizeF(MIN_WIDTH, heightWithDate(context)) to views(context, withDate = true),
+                SizeF(MIN_WIDTH, MIN_HEIGHT) to views(context, date = null),
+                SizeF(MIN_WIDTH, heightWithDate(context)) to views(context, date = SHORT_DATE),
+                SizeF(widthOfFullDate(context), heightWithDate(context)) to views(context, date = FULL_DATE),
             )
         )
 
         /** For the list of widgets, where Android doesn't know its size. */
-        fun preview(context: Context): RemoteViews = views(context, withDate = true)
+        fun preview(context: Context): RemoteViews = views(context, date = FULL_DATE)
 
-        private fun views(context: Context, withDate: Boolean): RemoteViews {
+        /** Centers the texts of the widget shown in [view], or puts them back at the start. Other home screens don't. */
+        fun center(view: View, centered: Boolean) {
+            val side = if (centered) Gravity.CENTER_HORIZONTAL else Gravity.START
+            view.findViewById<LinearLayout>(android.R.id.background)?.gravity = side or Gravity.CENTER_VERTICAL
+            view.findViewById<TextView>(R.id.clock_date)?.gravity = side or Gravity.TOP
+        }
+
+        /** With the parts of the [date] there's room for, or none. */
+        private fun views(context: Context, date: String?): RemoteViews {
             val locale = context.resources.configuration.locales[0]
             fun pattern(skeleton: String) = DateFormat.getBestDateTimePattern(locale, skeleton)
             return RemoteViews(context.packageName, R.layout.widget_clock).apply {
                 setLightBackgroundLayoutId(R.layout.widget_clock_on_light)
                 setCharSequence(R.id.clock_time, "setFormat12Hour", withSmallAmPm(pattern("hm")))
                 setCharSequence(R.id.clock_time, "setFormat24Hour", pattern("Hm"))
-                val date = pattern("EEEEMMMMd")
-                setCharSequence(R.id.clock_date, "setFormat12Hour", date)
-                setCharSequence(R.id.clock_date, "setFormat24Hour", date)
-                setViewVisibility(R.id.clock_date, if (withDate) View.VISIBLE else View.GONE)
+                if (date != null) {
+                    setCharSequence(R.id.clock_date, "setFormat12Hour", pattern(date))
+                    setCharSequence(R.id.clock_date, "setFormat24Hour", pattern(date))
+                }
+                setViewVisibility(R.id.clock_date, if (date != null) View.VISIBLE else View.GONE)
                 openClock(context)?.let { setOnClickPendingIntent(android.R.id.background, it) }
             }
         }
@@ -90,6 +106,18 @@ class ClockWidget : AppWidgetProvider() {
             return text / metrics.density * LINE_HEIGHT + DATE_GAP
         }
 
+        /** What the longest date of the year takes in full, in dp, in this language and font size. */
+        private fun widthOfFullDate(context: Context): Float {
+            val metrics = context.resources.displayMetrics
+            val paint = TextView(context, null, 0, R.style.ClockWidgetText).paint
+            paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, DATE_SIZE, metrics)
+            val locale = context.resources.configuration.locales[0]
+            val format = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, FULL_DATE), locale)
+            // Each weekday of each month, late in it, for two digits.
+            val widest = (1..12).flatMap { month -> (20..26).map { LocalDate.of(2026, month, it) } }.maxOf { paint.measureText(format.format(it)) }
+            return widest / metrics.density + 2 * SIDE_PADDING + 1
+        }
+
         /** AM or PM is before or after the time, depending on the language, often with a space between. */
         private fun withSmallAmPm(pattern: String): CharSequence {
             val amPm = Regex("\\p{Z}*a+\\p{Z}*").find(pattern)?.range ?: return pattern
@@ -101,7 +129,11 @@ class ClockWidget : AppWidgetProvider() {
         // In dp. The smallest it can be, by widget_clock.xml or in Sonet, or less.
         private const val MIN_WIDTH = 50f
         private const val MIN_HEIGHT = 40f
+        // The parts of the date, for Android to put in the order the language has them.
+        private const val FULL_DATE = "EEEEMMMMd"
+        private const val SHORT_DATE = "EEEMMMd"
         // As in the layout.
+        private const val SIDE_PADDING = 20f
         private const val TIME_SIZE = 48f
         private const val DATE_SIZE = 18f
         private const val DATE_GAP = 4f

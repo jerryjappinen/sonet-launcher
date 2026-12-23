@@ -260,32 +260,35 @@ fun LauncherPreferencesSheet(
                 ) {
                     HorizontalPager(pages, Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) { page ->
                         when (if (withWidgets) page else OptionsPage) {
-                            WidgetsPage -> WidgetShelf(
-                                host = widgetHost,
-                                onPick = { info -> closeThen { onPickWidget(info) } },
-                                drag = widgetDrag,
-                                contentPadding = PaddingValues(
-                                    start = WidgetShelfGap,
-                                    end = WidgetShelfGap,
-                                    top = WidgetShelfGap,
-                                    bottom = PageDotsRoom + navigationBar,
-                                ),
-                                // Building previews takes long enough to make the sheet stutter as it slides up.
-                                showWidgets = settled,
-                                modifier = Modifier.fillMaxSize().fadingBottom(PageDotsRoom + navigationBar),
-                                // Below the widgets, as far from them as they are from each other, and with
-                                // room under it to be clear of the dots. Not there without any hidden apps.
-                                footer = onShowHiddenApps?.let { show ->
-                                    {
-                                        Box(
-                                            Modifier.fillMaxWidth().padding(bottom = HiddenAppsGap),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            BigButton(stringResource(R.string.hidden_apps), accented = false, background = false) { closeThen(show) }
+                            // Sonet's own widget looks as it would on the home screen, which goes by this.
+                            WidgetsPage -> CompositionLocalProvider(LocalAppListStyle provides appListStyle) {
+                                WidgetShelf(
+                                    host = widgetHost,
+                                    onPick = { info -> closeThen { onPickWidget(info) } },
+                                    drag = widgetDrag,
+                                    contentPadding = PaddingValues(
+                                        start = WidgetShelfGap,
+                                        end = WidgetShelfGap,
+                                        top = WidgetShelfGap,
+                                        bottom = PageDotsRoom + navigationBar,
+                                    ),
+                                    // Building previews takes long enough to make the sheet stutter as it slides up.
+                                    showWidgets = settled,
+                                    modifier = Modifier.fillMaxSize().fadingBottom(PageDotsRoom + navigationBar),
+                                    // Below the widgets, as far from them as they are from each other, and with
+                                    // room under it to be clear of the dots. Not there without any hidden apps.
+                                    footer = onShowHiddenApps?.let { show ->
+                                        {
+                                            Box(
+                                                Modifier.fillMaxWidth().padding(bottom = HiddenAppsGap),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                BigButton(stringResource(R.string.hidden_apps), accented = false, background = false) { closeThen(show) }
+                                            }
                                         }
-                                    }
-                                },
-                            )
+                                    },
+                                )
+                            }
                             else -> BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = navigationBar)) {
                                 // Everything a little bigger than it would be in less room, as far as the
                                 // widest row, the round buttons, fits.

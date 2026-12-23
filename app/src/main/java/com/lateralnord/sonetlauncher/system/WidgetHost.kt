@@ -10,6 +10,7 @@ import android.content.pm.LauncherApps
 import android.os.SystemClock
 import android.os.UserManager
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,6 +88,20 @@ class WidgetHost(
  * coordinates, which are also the home screen's root coordinates.
  */
 class WidgetView(context: Context) : AppWidgetHostView(context) {
+    /** For Sonet's own widget only: whether its texts are centered, like the names of apps. Null for the others. */
+    var centered: Boolean? = null
+        set(value) {
+            if (value == field) return
+            field = value
+            value?.let { ClockWidget.center(this, it) }
+        }
+
+    // Its content is made again when a size needs another layout.
+    override fun onViewAdded(child: View) {
+        super.onViewAdded(child)
+        centered?.let { ClockWidget.center(this, it) }
+    }
+
     /** Null: no long press for the launcher, so the whole touch is the widget's. */
     var onLongPress: ((x: Float, y: Float) -> Unit)? = null
     var onLongPressMove: ((x: Float, y: Float) -> Unit)? = null
