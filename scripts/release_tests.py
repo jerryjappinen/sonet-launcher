@@ -850,6 +850,11 @@ def widget_snapping():
         home()
         return size("width")
 
+    more_settings()
+    tap(text("search_button"))
+    home()
+    tap(text("search_tip_turn_on"))
+    home()
     press_empty()
     tap(WIDGET)
     time.sleep(2)
@@ -860,7 +865,11 @@ def widget_snapping():
     # The middle of the widget, between the top of the list and the first app.
     long_press_widget(element("Contacts").top - 350)
     handle_y = middle(text("remove_widget"))[1] + round(110 * dp)
+    settle(0.5)
+    check("the buttons at the side are gone meanwhile", not has("Camera") and not has(text("search")))
+    picture("widget-resizing")
     home()
+    check("they're back after", has("Camera") and has(text("search")))
 
     def near(value, expected):
         return value is not None and abs(value - expected) < 1.5
@@ -930,6 +939,22 @@ def clock_widget():
     resize_widget(inside=120)
     home()
     check("it's back when there's room again", len(texts()) == 2)
+
+    def is_centered():
+        return all(abs((e.left + e.right) / 2 - 540) < 20 for e in texts())
+
+    check("it's not centered with the apps at the side", not is_centered())
+    preferences()
+    tap(text("app_list_style_centered"))
+    settle(0.5)
+    home()
+    check("it's centered when they are", is_centered())
+    picture("clock-widget-centered")
+    restart()
+    check("it still is after a restart", is_centered())
+    resize_widget(inside=150, by=-220)
+    home()
+    check("also without the date", len(texts()) == 1 and is_centered())
 
 
 @test(animated=True)

@@ -1450,9 +1450,10 @@ fun LauncherScreen(
                 derivedStateOf { drag.dragging != null && drag.moved && buttonsArea.inflate(distance).contains(drag.pointer) }
             }
             // Not while a widget is resized, as they could cover its handles. A widget is also held first
-            // to move it, so they only come back once it's dropped.
+            // to move it, so they only come back once it's dropped. Search above them does the same.
+            val clearOfWidget = resizingWidget == null && (widgetDragId == null || widgetDragId == NEW_WIDGET)
             AnimatedVisibility(
-                visible = resizingWidget == null && (widgetDragId == null || widgetDragId == NEW_WIDGET),
+                visible = clearOfWidget,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
@@ -1639,7 +1640,7 @@ fun LauncherScreen(
             val trashShown = appDragged || draggingInFolder || quickMenu.isOnTrash
             // Open for an app over it, and then for as long as it asks what to do with that.
             val trashOpen = drag.hovered == DropTarget.Trash || quickMenu.isOnTrash
-            val searchShown = search && sections.loaded && entrance.finished && sheetWidgetSlot == null && (trashShown || !dragging)
+            val searchShown = search && clearOfWidget && sections.loaded && entrance.finished && sheetWidgetSlot == null && (trashShown || !dragging)
             // The search button turns over to become the trash, and back.
             val trashTurn = animateFloatAsState(if (trashShown) 1f else 0f, Motion.Turn, label = "trashTurn")
             val searchShows by remember { derivedStateOf { searchOpen || searchOpening.progress > 0f } }

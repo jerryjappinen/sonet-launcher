@@ -244,7 +244,7 @@ internal fun SearchLayer(
                                         .size(roundButtonLook)
                                         .then(if (button && !open) Modifier.focusItem(shape, color = color, first = false, over = ListEdge.End) else Modifier)
                                         .clip(shape)
-                                        .then(if (open || trash || !button) Modifier else Modifier.clickable(role = Role.Button) { onOpenChange(true) }.semantics { contentDescription = searchLabel }),
+                                        .then(if (open || trash || !button || !shown) Modifier else Modifier.clickable(role = Role.Button) { onOpenChange(true) }.semantics { contentDescription = searchLabel }),
                                 )
                                 SearchIcon(color.copy(alpha = 0.75f + 0.25f * size))
                             }

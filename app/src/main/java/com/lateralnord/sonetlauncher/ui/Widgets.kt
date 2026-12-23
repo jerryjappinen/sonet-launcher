@@ -381,6 +381,7 @@ fun WidgetRow(
     view.onLongPressEnd = onLongPressEnd
 
     val centered = LocalAppListStyle.current == AppListStyle.Centered
+    view.centered = centered.takeIf { info.provider == ClockWidget.component(context) }
     val heights = widgetHeightRange(info)
     // The size while a handle is being dragged; saved, and cleared, once the new size is stored.
     var dragHeight by remember(widget.id) { mutableStateOf<Dp?>(null) }
@@ -882,7 +883,8 @@ private fun WidgetPreviewItem(choice: WidgetChoice, drag: ShelfDrag?, cellAlpha:
         val homeWidth = if (wanted > 0.dp) wanted.coerceAtMost(screenWidth) else screenWidth
         // The widget, made once, and how big its content wants to be at that size: some draw
         // at a fixed size larger than what launchers give them, and would be cut off.
-        val hostView = remember(choice, systemPaletteKey()) {
+        val centered = LocalAppListStyle.current == AppListStyle.Centered
+        val hostView = remember(choice, systemPaletteKey(), centered) {
             if (preview !is WidgetPreview.Layout && preview !is WidgetPreview.InitialLayout) null else {
                 AppWidgetHostView(context).apply {
                     setPadding(0, 0, 0, 0)
@@ -892,6 +894,7 @@ private fun WidgetPreviewItem(choice: WidgetChoice, drag: ShelfDrag?, cellAlpha:
                     // the one that fits.
                     updateAppWidgetSize(Bundle(), listOf(SizeF(homeWidth.value, height.value)))
                     updateAppWidget((preview as? WidgetPreview.Layout)?.views)
+                    if (info.provider == ClockWidget.component(context)) ClockWidget.center(this, centered)
                     // Only a picture: the sheet takes every touch.
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                 }
