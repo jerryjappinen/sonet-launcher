@@ -102,16 +102,14 @@
     <plurals name="clock_notifications">
         <item quantity="other">%d notifikasi</item>
     </plurals>
+    <string name="clock_media_widget">Waktu dan media</string>
     <string name="media_widget">Kontrol media</string>
-    <string name="media_nothing_playing">Tidak ada yang diputar</string>
-    <string name="media_open_app">Buka %1$s</string>
     <string name="media_set_up">Ketuk untuk menyiapkan</string>
     <string name="media_access_reason">Sonet memerlukan akses notifikasi untuk menampilkan dan mengontrol yang sedang diputar. Isi notifikasi tidak akan keluar dari perangkat Anda.</string>
     <string name="media_play">Putar</string>
     <string name="media_pause">Jeda</string>
     <string name="media_previous">Sebelumnya</string>
     <string name="media_next">Berikutnya</string>
-    <string name="media_position">Posisi</string>
     <string name="a11y_open">Buka</string>
     <string name="a11y_folder_name">Nama folder</string>
     <string name="a11y_open_folder">Buka folder</string>

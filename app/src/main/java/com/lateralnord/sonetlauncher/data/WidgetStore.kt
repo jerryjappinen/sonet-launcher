@@ -28,27 +28,47 @@ data class PlacedWidget(
     /** Which of Sonet's own it is. Only means anything if it [isOwn]. */
     val own: OwnWidget = OwnWidget.Clock,
     val split: Float? = null,
+    /** How many lines tall it is, if it's a clock. Not there for those from before 0.21.0, which had a [height] in dp. */
+    val lines: Int? = null,
 ) {
     /** Whether Sonet shows it by itself. */
     val isOwn: Boolean get() = id < 0
+
+    companion object {
+        /** The most [lines] there are, which new ones have. */
+        const val MAX_LINES = 4
+    }
 }
 
 /** The widgets Sonet shows by itself. [key] is how it's saved. */
-enum class OwnWidget(val key: String) { Clock("clock"), Media("media") }
+enum class OwnWidget(val key: String) {
+    ClockMedia("clock_media"),
+    Clock("clock"),
+}
+
+/** The key of what was a widget of its own in 0.19.0 and 0.20.0: only the media controls. */
+private const val OLD_MEDIA = "media"
+
+/**
+ * These without the ones in [oldMedia], which had only the media controls. The first clock gets them instead, at its
+ * place; without one, the first of them becomes a clock that has them. [isClock] is for those that the system knows.
+ */
+internal fun List<PlacedWidget>.withMediaInClock(oldMedia: Set<Int>, isClock: (id: Int) -> Boolean): List<PlacedWidget> {
+    if (oldMedia.isEmpty()) return this
+    val clock = find { it.id !in oldMedia && if (it.isOwn) true else isClock(it.id) } ?: first { it.id in oldMedia }
+    val left = oldMedia.filter { it != clock.id }.fold(this) { widgets, id -> widgets.withoutWidget(id) }
+    return left.map {
+        if (it.id != clock.id) it
+        else it.copy(id = if (it.isOwn) it.id else nextOwnId(), own = OwnWidget.ClockMedia, height = null, lines = PlacedWidget.MAX_LINES)
+    }
+}
 
 /** An id for another widget of Sonet's own. */
 fun List<PlacedWidget>.nextOwnId(): Int = minOf(minOfOrNull { it.id } ?: 0, FIRST_OWN_ID + 1) - 1
 
-/**
- * These with [widget], one of Sonet's own, where it goes when it's tapped: the clock at the very top of the
- * list, and the media controls right below the clock, if that's at the top too. [isClock] is for telling a clock.
- */
-fun List<PlacedWidget>.withOwnOnTop(widget: PlacedWidget, isClock: (PlacedWidget) -> Boolean): List<PlacedWidget> {
-    val clock = if (widget.own == OwnWidget.Media) indexOfFirst { it.slot == WidgetSlot.TOP && isClock(it) } else -1
-    // Below the whole row, if there's one beside the clock.
-    val below = if (clock >= 0 && getOrNull(clock + 1)?.split != null) clock + 2 else clock + 1
-    return toMutableList().apply { add(below, widget.copy(slot = WidgetSlot.TOP)) }
-}
+/** One of Sonet's own to add to these [widgets], as tall as it can be. It goes to the very top unless it's put elsewhere. */
+fun newOwnWidget(own: OwnWidget, widgets: List<PlacedWidget>) =
+    PlacedWidget(widgets.nextOwnId(), WidgetSlot.TOP, own = own, lines = PlacedWidget.MAX_LINES)
 
 /** Widgets of one place, by row: alone, or two side by side, from start to end. */
 fun List<PlacedWidget>.widgetRows(): List<List<PlacedWidget>> {
@@ -89,13 +109,16 @@ object WidgetSlot {
     fun dividerId(slot: String): String? = slot.removePrefix("before:").takeIf { it != slot }
 }
 
-/** Persists the home screen's widgets, in order. A [newUser] starts with Sonet's own at the top. */
-class WidgetStore(context: Context, newUser: Boolean = false) {
+/**
+ * Persists the home screen's widgets, in order. A [newUser] starts with Sonet's clock at the top, with media controls.
+ * [isClock] tells whether one that the system knows is Sonet's clock.
+ */
+class WidgetStore(context: Context, newUser: Boolean = false, private val isClock: (id: Int) -> Boolean = { false }) {
     private val prefs = context.getSharedPreferences("widgets", Context.MODE_PRIVATE)
 
     init {
         if (newUser && !prefs.contains(KEY)) {
-            prefs.edit { putString(KEY, write(listOf(PlacedWidget(emptyList<PlacedWidget>().nextOwnId(), WidgetSlot.TOP)))) }
+            prefs.edit { putString(KEY, write(listOf(newOwnWidget(OwnWidget.ClockMedia, emptyList())))) }
         }
     }
 
@@ -109,8 +132,10 @@ class WidgetStore(context: Context, newUser: Boolean = false) {
 
     private fun read(): List<PlacedWidget> = runCatching {
         val array = JSONArray(prefs.getString(KEY, "[]"))
-        List(array.length()) { i ->
+        val oldMedia = HashSet<Int>()
+        val widgets = List(array.length()) { i ->
             val obj = array.getJSONObject(i)
+            if (obj.optString("own") == OLD_MEDIA) oldMedia += obj.getInt("id")
             PlacedWidget(
                 id = obj.getInt("id"),
                 slot = obj.getString("slot"),
@@ -119,8 +144,11 @@ class WidgetStore(context: Context, newUser: Boolean = false) {
                 // Not there for the clock, which was the only one at first.
                 own = OwnWidget.entries.find { it.key == obj.optString("own") } ?: OwnWidget.Clock,
                 split = if (obj.has("split")) obj.getDouble("split").toFloat() else null,
+                lines = if (obj.has("lines")) obj.getInt("lines") else null,
             )
         }
+        // Saved right away: a clock that the system knows is forgotten once it's replaced.
+        widgets.withMediaInClock(oldMedia, isClock).also { if (oldMedia.isNotEmpty()) prefs.edit { putString(KEY, write(it)) } }
     }.getOrDefault(emptyList())
 
     private fun write(widgets: List<PlacedWidget>): String = JSONArray().apply {
@@ -132,6 +160,7 @@ class WidgetStore(context: Context, newUser: Boolean = false) {
                 widget.width?.let { put("width", it.toDouble()) }
                 if (widget.own != OwnWidget.Clock) put("own", widget.own.key)
                 widget.split?.let { put("split", it.toDouble()) }
+                widget.lines?.let { put("lines", it) }
             })
         }
     }.toString()

@@ -1,20 +1,19 @@
 package com.lateralnord.sonetlauncher.ui
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.drawable.Icon
-import android.text.format.DateUtils
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
+import android.text.TextDirectionHeuristics
 import androidx.compose.animation.core.Animatable
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,8 +21,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,43 +32,42 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
@@ -81,66 +77,93 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.AppEntry
 import com.lateralnord.sonetlauncher.data.AppListStyle
+import com.lateralnord.sonetlauncher.system.ClockSizes
 import com.lateralnord.sonetlauncher.system.MediaButton
 import com.lateralnord.sonetlauncher.system.MediaButtons
 import com.lateralnord.sonetlauncher.system.MediaPlayback
 import com.lateralnord.sonetlauncher.system.NowPlaying
-import com.lateralnord.sonetlauncher.system.openPackage
 import kotlinx.coroutines.delay
 
 /** What the home screen knows that Sonet's media controls need. */
 class MediaSource(
     val playback: MediaPlayback,
-    /** Without notification access, there's nothing to see. */
+    /** Without notification access, Sonet can only tell that something's playing. */
     val access: Boolean,
+    /** Whether to offer to set them up then. */
+    val offerSetUp: Boolean,
     val onAskForAccess: () -> Unit,
     /** The app with a package name, for its icon and name. */
     val findApp: (String) -> AppEntry?,
 )
 
-/**
- * Sonet's own widget that shows what's playing in any app, and controls it. No background: it has the colors of the
- * app names around it. It has more the taller it is: see [mediaHeights]. Not
- * playing anything, it opens the app that did last.
- */
+/** What Sonet's clock has below the time while something plays or is paused in any app. Null: nothing. */
+sealed interface MediaShown {
+    class Playing(val now: NowPlaying) : MediaShown
+    /** Something is, but it takes notification access to tell what. */
+    data object SetUp : MediaShown
+}
+
+/** Follows what's playing for as long as it's here. */
 @Composable
-fun MediaControls(source: MediaSource, style: RowStyle) {
-    val context = LocalContext.current
+fun rememberMediaShown(source: MediaSource): MediaShown? {
     val playback = source.playback
     DisposableEffect(playback, source.access) {
         if (source.access) playback.start()
         onDispose { if (source.access) playback.stop() }
     }
-    val playing by playback.nowPlaying.collectAsState()
-    val lastPlayer by playback.lastPlayer.collectAsState()
-    val now = playing
-    val lastApp = lastPlayer?.let(source.findApp)
-    if (now != null) {
-        val app = source.findApp(now.packageName)
-        MediaLayout(
-            // Some apps only say that they're playing.
-            title = now.title ?: app?.name ?: stringResource(R.string.media_widget),
-            subtitle = now.artist ?: app?.name?.takeIf { now.title != null },
-            cover = { MediaCover(now, app, style) },
+    val now by playback.nowPlaying.collectAsState()
+    val unknown = rememberAnythingPlaying(!source.access && source.offerSetUp)
+    return now?.let { MediaShown.Playing(it) } ?: if (unknown) MediaShown.SetUp else null
+}
+
+/** Whether any app plays music, a video or the like, which Android tells every app. */
+@Composable
+private fun rememberAnythingPlaying(enabled: Boolean): Boolean {
+    val context = LocalContext.current
+    var playing by remember { mutableStateOf(false) }
+    DisposableEffect(context, enabled) {
+        val audio = if (enabled) context.getSystemService(AudioManager::class.java) else null
+        fun update(all: List<AudioPlaybackConfiguration>) { playing = all.any { it.audioAttributes.usage == AudioAttributes.USAGE_MEDIA } }
+        val callback = object : AudioManager.AudioPlaybackCallback() {
+            override fun onPlaybackConfigChanged(configs: List<AudioPlaybackConfiguration>) = update(configs)
+        }
+        audio?.registerAudioPlaybackCallback(callback, null)
+        update(audio?.activePlaybackConfigurations.orEmpty())
+        onDispose { audio?.unregisterAudioPlaybackCallback(callback) }
+    }
+    return playing
+}
+
+/**
+ * What's playing in any app, and its buttons, as Sonet's clock has them below the time: in one of its [lines] or two. No
+ * background: they have the colors of the app names around them.
+ */
+@Composable
+fun MediaControls(shown: MediaShown?, lines: Int, source: MediaSource, style: RowStyle) {
+    if (lines == 0) return
+    when (shown) {
+        null -> {}
+        is MediaShown.Playing -> {
+            val now = shown.now
+            val app = source.findApp(now.packageName)
+            MediaLayout(
+                // Some apps only say that they're playing.
+                title = now.title ?: app?.name ?: stringResource(R.string.media_widget),
+                subtitle = now.artist ?: app?.name?.takeIf { now.title != null },
+                cover = { MediaCover(now, app, style) },
+                lines = lines,
+                style = style,
+                onOpen = now.onOpen,
+                now = now,
+            )
+        }
+        MediaShown.SetUp -> MediaLayout(
+            title = stringResource(R.string.media_widget),
+            subtitle = stringResource(R.string.media_set_up),
+            cover = { CoverNote(style) },
+            lines = lines,
             style = style,
-            onOpen = now.onOpen,
-            now = now,
-        )
-    } else {
-        MediaLayout(
-            title = stringResource(if (source.access) R.string.media_nothing_playing else R.string.media_widget),
-            subtitle = when {
-                !source.access -> stringResource(R.string.media_set_up)
-                lastApp != null -> stringResource(R.string.media_open_app, lastApp.name)
-                else -> null
-            },
-            cover = { if (source.access && lastApp != null) CoverIcon(lastApp) else CoverNote(style) },
-            style = style,
-            onOpen = when {
-                !source.access -> source.onAskForAccess
-                lastApp != null -> { { openPackage(context, lastApp.component.packageName) } }
-                else -> null
-            },
+            onOpen = source.onAskForAccess,
         )
     }
 }
@@ -148,58 +171,37 @@ fun MediaControls(source: MediaSource, style: RowStyle) {
 /** For the list of widgets. */
 @Composable
 fun MediaControlsPreview(style: RowStyle) =
-    MediaLayout(stringResource(R.string.media_nothing_playing), subtitle = null, cover = { CoverNote(style) }, style = style, onOpen = null)
+    MediaLayout(stringResource(R.string.media_widget), subtitle = null, cover = { CoverNote(style) }, lines = 2, style = style, onOpen = null)
 
-/**
- * The heights it can have: only what's playing, with a button or two; all the buttons in a row of their own; and the position
- * too. In all of them it's the same at the top. Taller with a larger font size, so they're saved as [MediaHeights].
- */
-internal fun mediaHeights(density: Density): List<Dp> {
-    val small = headerHeight(density)
-    return listOf(small, small + ButtonsHeight, small + ButtonsHeight + positionHeight(density))
-}
-
-/** The [mediaHeights] as they're saved, whatever the font size. */
-internal val MediaHeights = listOf(56f, 112f, 160f)
-
-/** The one it has until it's resized. */
-internal const val DefaultMediaHeight = 1
-
-private fun headerHeight(density: Density) = maxOf(CoverSize + 8.dp, with(density) { (TitleSize.toDp() + SubtitleSize.toDp()) * LineHeight } + 8.dp)
-
-private fun positionHeight(density: Density) = PositionTouchHeight + with(density) { TimeSize.toDp() * LineHeight }
-
-/** All of it. [now] is null if nothing is playing: then the buttons are only there to show what it's for. */
+/** All of it. [now] is null if it's not known what's playing: then the buttons are only there to show what it's for. */
 @Composable
 private fun MediaLayout(
     title: String,
     subtitle: String?,
     cover: @Composable () -> Unit,
+    lines: Int,
     style: RowStyle,
     onOpen: (() -> Unit)?,
     now: NowPlaying? = null,
 ) {
-    val density = LocalDensity.current
     val centered = LocalAppListStyle.current == AppListStyle.Centered
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val heights = mediaHeights(density)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // While it's being resized, more comes as soon as there's room for it.
-        val size = heights.indexOfLast { it <= maxHeight + 1.dp }.coerceAtLeast(0)
         val wide = maxWidth >= WideWidth
         // Less space around the text, for more of it.
         val narrow = maxWidth < NarrowWidth
         val gap = if (narrow) NarrowGap else CoverGap
+        val oneLine = lines == 1
         Column(Modifier.fillMaxSize()) {
             Row(
-                Modifier.fillMaxWidth().height(heights[0]).padding(start = SidePadding, end = if (size == 0) SidePadding - ButtonInset else if (narrow) 0.dp else SidePadding),
-                horizontalArrangement = Arrangement.spacedBy(gap, if (centered && size > 0) Alignment.CenterHorizontally else Alignment.Start),
+                Modifier.fillMaxWidth().weight(1f).padding(start = SidePadding, end = if (oneLine) SidePadding - ButtonInset else if (narrow) 0.dp else SidePadding),
+                horizontalArrangement = Arrangement.spacedBy(gap, if (centered) Alignment.CenterHorizontally else Alignment.Start),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val press = rememberPress(PressStage.Touched.scale)
                 Row(
                     Modifier
-                        .weight(1f, fill = size == 0)
+                        .weight(1f, fill = oneLine && !centered)
                         .focusItem(RoundedCornerShape(CoverCorner), color = style.text, first = false)
                         .then(
                             if (onOpen == null) Modifier
@@ -210,44 +212,39 @@ private fun MediaLayout(
                     horizontalArrangement = Arrangement.spacedBy(gap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // No room for it beside a button.
-                    if (!narrow || size > 0) Box(Modifier.size(if (narrow) CoverIconSize else CoverSize), contentAlignment = Alignment.Center) { cover() }
-                    Column(Modifier.weight(1f, fill = false)) {
-                        MediaText(title, style, TitleSize, FontWeight.Medium)
-                        if (subtitle != null) MediaText(subtitle, style, SubtitleSize)
+                    if (!oneLine) Box(Modifier.size(CoverSize), contentAlignment = Alignment.Center) { cover() }
+                    val text = buildAnnotatedString {
+                        append(title)
+                        if (subtitle != null) withStyle(SpanStyle(fontWeight = FontWeight.Normal)) { append(" · $subtitle") }
                     }
+                    MediaText(text, style)
                 }
-                if (size == 0) Row {
+                if (oneLine && now != null) Row {
                     PlayPauseButton(now, style)
-                    if (wide) MediaIconButton((now?.buttons ?: NoButtons).after, now, style)
+                    if (wide && now.buttons.after != null) MediaIconButton(now.buttons.after, now, style)
                 }
             }
-            AnimatedVisibility(size == 2, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                Box(Modifier.fillMaxWidth().height(positionHeight(density)).padding(horizontal = SidePadding)) {
-                    Position(now, style)
-                }
-            }
-            AnimatedVisibility(size > 0, enter = fadeIn(), exit = fadeOut()) {
-                // As on a player: these are the same way around in every language.
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(ButtonsHeight)
-                            .padding(horizontal = SidePadding - ButtonInset),
-                        horizontalArrangement = Arrangement.spacedBy(
-                            if (wide) ButtonGap else 0.dp,
-                            if (centered) Alignment.CenterHorizontally else if (rtl) Alignment.End else Alignment.Start,
-                        ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val buttons = now?.buttons ?: NoButtons
-                        val more = if (wide) buttons.more else emptyList()
-                        MediaIconButton(buttons.before, now, style)
-                        PlayPauseButton(now, style)
-                        MediaIconButton(buttons.after, now, style)
-                        more.forEach { MediaIconButton(it, now, style) }
-                    }
+            // As on a player: these are the same way around in every language.
+            if (!oneLine) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        // Not in the list of widgets.
+                        .alpha(if (now == null && onOpen != null) OffAlpha else 1f)
+                        .padding(horizontal = SidePadding - ButtonInset),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        if (wide) ButtonGap else 0.dp,
+                        if (centered) Alignment.CenterHorizontally else if (rtl) Alignment.End else Alignment.Start,
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val buttons = now?.buttons ?: NoButtons
+                    val more = if (wide) buttons.more else emptyList()
+                    MediaIconButton(buttons.before, now, style)
+                    PlayPauseButton(now, style)
+                    MediaIconButton(buttons.after, now, style)
+                    more.forEach { MediaIconButton(it, now, style) }
                 }
             }
         }
@@ -257,18 +254,62 @@ private fun MediaLayout(
 /** What there would be. */
 private val NoButtons = MediaButtons<MediaButton>(MediaButton.Previous, MediaButton.Next, emptyList())
 
+/**
+ * On one line. If it's too long, it scrolls to its end and back a few times, for each song and each time the home screen is
+ * back: not forever, which would take battery. It fades out towards what can't be seen.
+ */
 @Composable
-private fun MediaText(text: String, style: RowStyle, size: TextUnit, weight: FontWeight = FontWeight.Normal) = Text(
-    text,
-    color = style.text,
-    maxLines = 1,
-    overflow = TextOverflow.Ellipsis,
-    style = mediaTextStyle(style, size).copy(fontWeight = weight),
-)
-
-@Composable
-private fun mediaTextStyle(style: RowStyle, size: TextUnit): TextStyle =
-    MaterialTheme.typography.bodyLarge.copy(fontSize = size, lineHeight = size * LineHeight, letterSpacing = 0.sp, shadow = style.textShadow)
+private fun MediaText(text: AnnotatedString, style: RowStyle) {
+    val scroll = remember(text) { ScrollState(0) }
+    val density = LocalDensity.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(scroll, scroll.maxValue, lifecycle) {
+        // Not known until it's laid out.
+        if (scroll.maxValue !in 1..<Int.MAX_VALUE || !ValueAnimator.areAnimatorsEnabled()) return@LaunchedEffect
+        val millis = with(density) { scroll.maxValue.toDp().value / SCROLL_DP_PER_SECOND * 1000 }.toInt()
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            scroll.scrollTo(0)
+            repeat(SCROLL_TIMES) {
+                delay(SCROLL_PAUSE_MILLIS)
+                scroll.animateScrollTo(scroll.maxValue, tween(millis, easing = LinearEasing))
+                delay(SCROLL_PAUSE_MILLIS)
+                scroll.animateScrollTo(0, tween(millis, easing = LinearEasing))
+            }
+        }
+    }
+    // From the start of the text, which can be in another direction than the language.
+    val heuristic = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextDirectionHeuristics.FIRSTSTRONG_RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR
+    val direction = if (heuristic.isRtl(text, 0, text.length)) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(LocalLayoutDirection provides direction) { Text(
+        text,
+        color = style.text,
+        maxLines = 1,
+        softWrap = false,
+        style = MaterialTheme.typography.bodyLarge.copy(
+            fontSize = TitleSize, lineHeight = TitleSize * ClockSizes.MEDIA_LINE_HEIGHT, fontWeight = FontWeight.Medium, letterSpacing = 0.sp, shadow = style.textShadow,
+        ),
+        modifier = Modifier
+            .graphicsLayer { compositingStrategy = if (scroll.maxValue in 1..<Int.MAX_VALUE) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
+            .drawWithContent {
+                drawContent()
+                val max = scroll.maxValue
+                if (max !in 1..<Int.MAX_VALUE) return@drawWithContent
+                val fade = FadeWidth.toPx().coerceAtMost(size.width / 2)
+                // Less of a fade the less there is beyond it.
+                fun edge(hidden: Int, from: Float, to: Float) {
+                    val gone = (hidden / fade).coerceAtMost(1f)
+                    if (gone > 0f) drawRect(
+                        Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 1f - gone), Color.Black), from, to),
+                        Offset(minOf(from, to), 0f), Size(fade, size.height), blendMode = BlendMode.DstIn,
+                    )
+                }
+                val (left, right) = if (layoutDirection == LayoutDirection.Rtl) max - scroll.value to scroll.value else scroll.value to max - scroll.value
+                edge(left, 0f, fade)
+                edge(right, size.width, size.width - fade)
+            }
+            .horizontalScroll(scroll, enabled = false),
+    ) }
+}
 
 /** The cover of what's playing, or else the app's icon. */
 @Composable
@@ -318,11 +359,11 @@ private fun MediaButton.Own.loadIcon(context: Context, size: Int): Painter? = ru
     Icon.createWithResource(packageName, icon).loadDrawable(context)?.let { BitmapPainter(it.toBitmap(size, size).asImageBitmap()) }
 }.getOrNull()
 
-/** Faint without an [onClick]. */
+/** Only a picture without an [onClick]. */
 @Composable
 private fun MediaIcon(icon: Painter, label: String, style: RowStyle, size: Dp = IconSizeInButton, onClick: (() -> Unit)?) {
     val press = rememberPress(ButtonPressedScale)
-    val button = if (onClick == null) Modifier.alpha(OffAlpha).clearAndSetSemantics {} else Modifier
+    val button = if (onClick == null) Modifier.clearAndSetSemantics {} else Modifier
         .focusItem(color = style.text, outset = (-4).dp, first = false)
         .pressable(press, onClick)
         .semantics { contentDescription = label }
@@ -358,101 +399,19 @@ private fun Modifier.shrunkBy(press: Press): Modifier = graphicsLayer { scaleX =
 /** Icons are small, so they shrink more than other things do, for it to be seen. */
 private const val ButtonPressedScale = 0.75f
 
-/** How far it is, on a bar that can be dragged or tapped if the app lets it, and in numbers below it. */
-@Composable
-private fun Position(now: NowPlaying?, style: RowStyle) {
-    var position by remember { mutableLongStateOf(0L) }
-    // Where the finger is, from 0 to 1. Kept until the app has gone there, or doesn't.
-    var dragged by remember { mutableStateOf<Float?>(null) }
-    var held by remember { mutableStateOf(false) }
-    LaunchedEffect(held) {
-        if (held) return@LaunchedEffect
-        delay(SeekMillis)
-        dragged = null
-    }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(now, lifecycle) {
-        if (!held) dragged = null
-        position = now?.position() ?: 0
-        if (now?.playing != true) return@LaunchedEffect
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                position = now.position()
-                delay(PositionMillis)
-            }
-        }
-    }
-    val duration = now?.duration ?: 0
-    val seek = now?.onSeek?.takeIf { duration > 0 }
-    val currentSeek by rememberUpdatedState(seek)
-    val currentDuration by rememberUpdatedState(duration)
-    val reached = dragged ?: if (duration > 0) position.toFloat() / duration else 0f
-    val shownPosition = dragged?.let { (it * duration).toLong() } ?: position
-    val label = stringResource(R.string.media_position)
-    val time = DateUtils.formatElapsedTime(shownPosition / 1000)
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(Modifier.alpha(if (duration > 0) 1f else OffAlpha)) {
-            Canvas(
-                Modifier
-                    .fillMaxWidth()
-                    .height(PositionTouchHeight)
-                    .then(
-                        if (duration <= 0) Modifier.clearAndSetSemantics {} else Modifier.semantics {
-                            contentDescription = label
-                            stateDescription = time
-                            progressBarRangeInfo = ProgressBarRangeInfo(reached.coerceIn(0f, 1f), 0f..1f)
-                            if (seek != null) setProgress { seek((it.coerceIn(0f, 1f) * duration).toLong()); true }
-                        }
-                    )
-                    .then(
-                        if (seek == null) Modifier else Modifier
-                            .pointerInput(Unit) {
-                                detectTapGestures { currentSeek?.invoke((it.x / size.width * currentDuration).toLong()) }
-                            }
-                            .pointerInput(Unit) {
-                                detectHorizontalDragGestures(
-                                    onDragStart = { held = true; dragged = (it.x / size.width).coerceIn(0f, 1f) },
-                                    onDragCancel = { held = false; dragged = null },
-                                    onDragEnd = { held = false; dragged?.let { currentSeek?.invoke((it * currentDuration).toLong()) } },
-                                ) { change, _ ->
-                                    change.consume()
-                                    dragged = (change.position.x / size.width).coerceIn(0f, 1f)
-                                }
-                            }
-                    )
-            ) {
-                val y = size.height / 2
-                val width = BarWidth.toPx()
-                val from = width / 2
-                val to = from + (size.width - width) * reached.coerceIn(0f, 1f)
-                drawLine(style.text.copy(alpha = style.text.alpha * BarAlpha), Offset(from, y), Offset(size.width - from, y), width, StrokeCap.Round)
-                if (duration > 0) {
-                    drawLine(style.text, Offset(from, y), Offset(to, y), width, StrokeCap.Round)
-                    if (seek != null) drawCircle(style.text, ThumbSize.toPx() / 2, Offset(to, y))
-                }
-            }
-            // Screen readers have it from the bar.
-            if (duration > 0) Row(Modifier.fillMaxWidth().offset(y = -TimeRise).clearAndSetSemantics {}, horizontalArrangement = Arrangement.SpaceBetween) {
-                MediaText(time, style, TimeSize)
-                MediaText(DateUtils.formatElapsedTime(duration / 1000), style, TimeSize)
-            }
-        }
-    }
-}
-
-private val TitleSize = 18.sp
-private val SubtitleSize = 14.sp
-private val TimeSize = 12.sp
-private const val LineHeight = 1.3f
+private val TitleSize = ClockSizes.MEDIA_TEXT.sp
+private val FadeWidth = 24.dp
+private const val SCROLL_DP_PER_SECOND = 30f
+private const val SCROLL_PAUSE_MILLIS = 2_000L
+private const val SCROLL_TIMES = 3
 
 /** As far in as the app names' icons, and the clock. */
 private val SidePadding = 20.dp
-private val CoverSize = 48.dp
+private val CoverSize = 40.dp
 private val CoverCorner = 10.dp
-private val CoverIconSize = 40.dp
+private val CoverIconSize = 36.dp
 private val CoverGap = 14.dp
 
-private val ButtonsHeight = 56.dp
 private val ButtonSize = 48.dp
 private val ButtonGap = 8.dp
 private val IconSizeInButton = 28.dp
@@ -465,14 +424,5 @@ private val WideWidth = 280.dp
 private val NarrowWidth = 200.dp
 private val NarrowGap = 8.dp
 
-private val PositionTouchHeight = 32.dp
-/** The numbers go up this far below the bar, which has room around it for a finger. */
-private val TimeRise = 6.dp
-private val BarWidth = 4.dp
-private val ThumbSize = 12.dp
-private const val BarAlpha = 0.3f
 /** What can't be used at the moment. */
 private const val OffAlpha = 0.38f
-private const val PositionMillis = 500L
-/** At most how long an app takes to go to another position. */
-private const val SeekMillis = 1_000L

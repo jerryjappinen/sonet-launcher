@@ -25,6 +25,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.RemoteViews
 import android.widget.TextClock
@@ -89,7 +90,7 @@ class ClockWidget : AppWidgetProvider() {
         /** Makes the widget shown in [view] suit Sonet's home screen. Other home screens show it as in its layout. */
         fun applyLook(view: View, look: ClockLook) {
             val side = if (look.centered) Gravity.CENTER_HORIZONTAL else Gravity.START
-            view.findViewById<LinearLayout>(android.R.id.background)?.gravity = side or Gravity.CENTER_VERTICAL
+            view.findViewById<LinearLayout>(android.R.id.background)?.gravity = side or if (look.preview) Gravity.CENTER_VERTICAL else Gravity.BOTTOM
             view.findViewById<TextView>(R.id.clock_date)?.gravity = side or Gravity.TOP
             look.accent?.let { view.findViewById<TextView>(R.id.clock_notifications)?.setTextColor(it) }
             fit(view, look)
@@ -100,32 +101,44 @@ class ClockWidget : AppWidgetProvider() {
             val time = view.findViewById<TextClock>(R.id.clock_time) ?: return
             val date = view.findViewById<TextClock>(R.id.clock_date) ?: return
             val notifications = view.findViewById<TextView>(R.id.clock_notifications) ?: return
-            val (sizes, width, height, centered) = look
+            val (sizes, width, height, centered, content) = look
             val (start, end) = sizes.padding(centered)
-            view.findViewById<View>(android.R.id.background)?.setPaddingRelative(start, 0, end, 0)
+            val below = sizes.belowTime(look.mediaHeight).roundToInt()
+            view.findViewById<View>(android.R.id.background)?.let {
+                it.setPaddingRelative(start, sizes.edge, end, sizes.edge)
+                // The media controls are below it.
+                val params = it.layoutParams as? FrameLayout.LayoutParams
+                // Android has it in the middle.
+                if (params != null && (params.bottomMargin != below || params.gravity != Gravity.TOP)) {
+                    it.layoutParams = params.apply { bottomMargin = below; gravity = Gravity.TOP }
+                }
+            }
             // Not with setTypeface, which makes it bolder a second time with "Bold text" on.
             for (text in listOf(time, date, notifications)) if (text.paint.typeface != sizes.typeface) {
                 text.paint.typeface = sizes.typeface
                 text.paint.letterSpacing = 0f
                 text.requestLayout()
             }
-            val timeSize = sizes.time(width, height, centered)
+            val timeSize = sizes.time(width, height - below, look.textHeight, centered)
             time.setTextSize(TypedValue.COMPLEX_UNIT_PX, timeSize)
             // Not over what's below it, which a screen reader could then read first.
-            time.setPlace(top = -sizes.spaceAbove(timeSize).roundToInt(), height = sizes.shortened(timeSize)?.roundToInt() ?: ViewGroup.LayoutParams.WRAP_CONTENT)
-            val shown = sizes.showsLine(width, height, centered)
-            date.visibility = if (shown && look.notifications == 0) View.VISIBLE else View.GONE
-            notifications.visibility = if (shown && look.notifications > 0) View.VISIBLE else View.GONE
-            val gap = (LINE_GAP * view.resources.displayMetrics.density).roundToInt()
+            time.setPlace(top = -sizes.spaceAbove(timeSize).roundToInt(), height = sizes.viewHeight(timeSize).roundToInt())
+            // As it comes and goes, the text has less room than it needs: it's then partly over what's below.
+            time.setBottomMargin(if (content.hasText) 0 else look.textHeight.roundToInt())
+            for (text in listOf(date, notifications)) text.alpha = (look.textHeight / sizes.textHeight).coerceIn(0f, 1f)
+            val missing = (look.textHeight - sizes.textHeight).roundToInt()
+            date.visibility = if (content.date) View.VISIBLE else View.GONE
+            notifications.visibility = if (content.notifications) View.VISIBLE else View.GONE
             val (format, dateSize) = sizes.date(width, centered)
             date.format12Hour = format
             date.format24Hour = format
             date.setTextSize(TypedValue.COMPLEX_UNIT_PX, dateSize)
-            date.setPlace(top = gap)
+            date.setPlace(top = 0)
+            date.setBottomMargin(missing)
             notifications.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizes.line(notifications.text.toString(), width, centered))
-            // Easier to tap.
-            notifications.setPadding(notifications.paddingLeft, gap, notifications.paddingRight, notifications.paddingBottom)
+            notifications.setPadding(notifications.paddingLeft, 0, notifications.paddingRight, notifications.paddingBottom)
             notifications.setPlace(top = 0)
+            notifications.setBottomMargin(missing - notifications.paddingBottom)
         }
 
         private fun View.setPlace(top: Int, height: Int = ViewGroup.LayoutParams.WRAP_CONTENT) {
@@ -133,6 +146,13 @@ class ClockWidget : AppWidgetProvider() {
             if (params.topMargin == top && params.height == height) return
             params.topMargin = top
             params.height = height
+            layoutParams = params
+        }
+
+        private fun View.setBottomMargin(margin: Int) {
+            val params = layoutParams as? ViewGroup.MarginLayoutParams ?: return
+            if (params.bottomMargin == margin) return
+            params.bottomMargin = margin
             layoutParams = params
         }
 
@@ -298,8 +318,6 @@ class ClockWidget : AppWidgetProvider() {
         // The parts of the date, for Android to put in the order the language has them.
         internal const val FULL_DATE = "EEEEMMMMd"
         internal const val SHORT_DATE = "EEEMMMd"
-        /** Between the time and what's below it, on Sonet's home screen. */
-        internal const val LINE_GAP = 2f
         // As in the layout.
         private const val SIDE_PADDING = 20f
         private const val TIME_SIZE = 48f
@@ -323,13 +341,17 @@ class ClockText(private val view: TextView, val isTime: Boolean, val bounds: Rec
 
 /**
  * How Sonet's home screen shows [ClockWidget]: its [sizes] when it's this wide and tall, in pixels, [centered], like the names
- * of apps, with the number of [notifications] in place of the date if there are any, and that in the [accent] color, if not the layout's.
+ * of apps, with this [content]. The notifications are in the [accent] color, if not the layout's. [mediaHeight] and [textHeight]
+ * are what the media controls and the line of text take of its height at the moment. In a [preview], what's not filled is around it, and not above it.
  */
 data class ClockLook(
     val sizes: ClockSizes,
     val width: Float,
     val height: Float,
     val centered: Boolean,
-    val notifications: Int = 0,
+    val content: ClockContent,
+    val mediaHeight: Float = 0f,
+    val textHeight: Float = if (content.hasText) sizes.textHeight else 0f,
     val accent: Int? = null,
+    val preview: Boolean = false,
 )

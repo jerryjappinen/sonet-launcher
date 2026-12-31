@@ -144,13 +144,11 @@
         <item quantity="one">%d notification</item>
         <item quantity="other">%d notifications</item>
     </plurals>
-    <!-- The name of Sonet's other own widget, which controls music, podcasts and videos in any app. -->
+    <!-- The name of a widget like that one, which also controls music, podcasts and videos in any app. -->
+    <string name="clock_media_widget">Time and media</string>
+    <!-- What that widget has below the time while something plays. Also in the widget itself, until Sonet has notification access. -->
     <string name="media_widget">Media controls</string>
-    <!-- In that widget. Below it is "Open Spotify" or the like, for the app that played last. Space is tight. -->
-    <string name="media_nothing_playing">Nothing playing</string>
-    <!-- %1$s is the name of an app. -->
-    <string name="media_open_app">Open %1$s</string>
-    <!-- In that widget, below its name, until Sonet has notification access. -->
+    <!-- Below or after "Media controls", until Sonet has notification access. -->
     <string name="media_set_up">Tap to set up</string>
     <string name="media_access_reason">Sonet needs notification access to show and control what\'s playing. Notification content will not leave your device.</string>
     <!-- For screen readers and other assistive tech only: never shown on screen. -->
@@ -158,7 +156,6 @@
     <string name="media_pause">Pause</string>
     <string name="media_previous">Previous</string>
     <string name="media_next">Next</string>
-    <string name="media_position">Position</string>
     <string name="a11y_open">Open</string>
     <string name="a11y_folder_name">Folder name</string>
     <string name="a11y_open_folder">Open folder</string>

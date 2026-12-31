@@ -111,6 +111,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.coerceAtMost
 import com.lateralnord.sonetlauncher.data.widgetRows
+import com.lateralnord.sonetlauncher.data.OwnWidget
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.ProfileKind
 import com.lateralnord.sonetlauncher.data.WelcomeStep
@@ -244,6 +245,8 @@ fun LauncherScreen(
     notificationsPerApp: Boolean,
     // Whether Sonet has access to notifications, which both need.
     notificationAccess: Boolean,
+    // Whether they've said not now to setting up the media controls.
+    mediaSetUpDeclined: Boolean,
     // Those that have them.
     dottedApps: Set<DottedApp>,
     // Whether there's anything in the notification shade.
@@ -297,7 +300,6 @@ fun LauncherScreen(
     val buttonColors = roundButtonColors(contrast, highContrast = highContrast)
     val drag = remember { DragState(moveThresholdPx = with(density) { 16.dp.toPx() }) }
     val currentSections by rememberUpdatedState(sections)
-    val currentOnAddWidget by rememberUpdatedState(onAddWidget)
 
     val folders = rememberOpenFolders()
     // Id of the group open as a popup, or HIDDEN_APPS for the hidden apps list. One inside it can be open too.
@@ -314,6 +316,15 @@ fun LauncherScreen(
     // Explaining why showing notifications needs access to them, and if it was for those of each app.
     var askingNotificationAccess by rememberSaveable { mutableStateOf(false) }
     var askingForMedia by rememberSaveable { mutableStateOf(false) }
+    val addWidget = { info: AppWidgetProviderInfo, slot: String, drop: WidgetDrop? ->
+        onAddWidget(info, slot, drop)
+        // The media controls can't do without.
+        if (widgetHost.ownWidget(info) == OwnWidget.ClockMedia && !notificationAccess) {
+            askingForMedia = true
+            askingNotificationAccess = true
+        }
+    }
+    val currentAddWidget by rememberUpdatedState(addWidget)
     var askingForEachApp by rememberSaveable { mutableStateOf(false) }
     var licensesOpen by rememberSaveable { mutableStateOf(false) }
     // Search was turned on, but with only a few apps: [SearchTipDialog] asks if it should be.
@@ -480,10 +491,11 @@ fun LauncherScreen(
         widgetsAfterDrop(widgets, sections.main.keys(), mainSections.keys(), draggedApp.key, previewed, sections.groups.isNotEmpty())
     }
     val shownWidgets = if (!sections.loaded) emptyList() else placedWidgets.mapNotNull { w -> widgetHost.info(w)?.let { w to it } }
-    val media = remember(widgetHost, notificationAccess, sections) {
+    val media = remember(widgetHost, notificationAccess, mediaSetUpDeclined, sections) {
         MediaSource(
             playback = widgetHost.media,
             access = notificationAccess,
+            offerSetUp = !mediaSetUpDeclined,
             onAskForAccess = { askingForMedia = true; askingNotificationAccess = true },
             // Android only tells of personal apps' players. Not hidden apps, which shouldn't show up here either.
             findApp = { name -> searchable(sections).map { it.app }.find { it.packageName == name && !it.isShortcut && it.profile.kind == ProfileKind.Personal } },
@@ -1046,7 +1058,7 @@ fun LauncherScreen(
                 // Canceled, the sheet comes back.
                 if (canceled || drop == null) return
                 sheetWidgetSlot = null
-                currentOnAddWidget(held.info, drop.slot, drop)
+                currentAddWidget(held.info, drop.slot, drop)
             }
         }
     }
@@ -1367,8 +1379,8 @@ fun LauncherScreen(
                                         },
                                         style = wallpaperStyle,
                                         media = media,
-                                        onResize = { w, h ->
-                                            actions.saveWidgets(widgets.map { if (it.id == widget.id) it.copy(width = w, height = h) else it })
+                                        onResize = { resized ->
+                                            actions.saveWidgets(widgets.map { if (it.id == resized.id) resized else it })
                                         },
                                         onFrameBounds = { widgetFrames[widget.id] = it },
                                         buttonsReach = buttonsReach,
@@ -2035,7 +2047,7 @@ fun LauncherScreen(
             onMoreWallpapers = { openWallpaperSettings(context) },
             onChangeFontSize = { openFontSizeSettings(context) },
             widgetHost = widgetHost,
-            onPickWidget = { sheetWidgetSlot = null; onAddWidget(it, slot, null) },
+            onPickWidget = { sheetWidgetSlot = null; addWidget(it, slot, null) },
             widgetDrag = shelfDrag.takeUnless { locked },
             away = newWidget?.moved == true,
             onShowHiddenApps = if (sections.hidden.isEmpty()) null else {
@@ -2069,7 +2081,10 @@ fun LauncherScreen(
                 }
                 openNotificationAccessSettings(context)
             },
-            onDismiss = { askingNotificationAccess = false },
+            onDismiss = {
+                askingNotificationAccess = false
+                if (askingForMedia) actions.declineMediaSetUp()
+            },
         )
     }
 

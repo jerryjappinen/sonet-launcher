@@ -103,16 +103,14 @@
         <item quantity="one">%d melding</item>
         <item quantity="other">%d meldingen</item>
     </plurals>
+    <string name="clock_media_widget">Tijd en media</string>
     <string name="media_widget">Mediabediening</string>
-    <string name="media_nothing_playing">Er wordt niets afgespeeld</string>
-    <string name="media_open_app">%1$s openen</string>
     <string name="media_set_up">Tik om in te stellen</string>
     <string name="media_access_reason">Sonet heeft toegang tot meldingen nodig om te laten zien en te bedienen wat er wordt afgespeeld. De inhoud van meldingen verlaat je apparaat niet.</string>
     <string name="media_play">Afspelen</string>
     <string name="media_pause">Pauzeren</string>
     <string name="media_previous">Vorige</string>
     <string name="media_next">Volgende</string>
-    <string name="media_position">Positie</string>
     <string name="a11y_open">Openen</string>
     <string name="a11y_folder_name">Mapnaam</string>
     <string name="a11y_open_folder">Map openen</string>

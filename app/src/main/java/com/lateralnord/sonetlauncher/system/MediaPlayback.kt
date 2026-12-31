@@ -11,9 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.util.Log
-import com.lateralnord.sonetlauncher.data.LastPlayerStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,10 +30,6 @@ class MediaPlayback(private val context: Context) {
     private val _nowPlaying = MutableStateFlow<NowPlaying?>(null)
     /** Null when no app has anything to play. */
     val nowPlaying: StateFlow<NowPlaying?> = _nowPlaying.asStateFlow()
-
-    private val last = LastPlayerStore(context)
-    /** The package of the app that was shown last, also if that was long ago. */
-    val lastPlayer: StateFlow<String?> = last.packageName
 
     /** How many widgets show it. */
     private var followers = 0
@@ -68,7 +62,7 @@ class MediaPlayback(private val context: Context) {
 
     private fun update() {
         shown = shownPlayer(players, shown) { it.state?.state }
-        _nowPlaying.value = shown?.nowPlaying()?.also { last.save(it.packageName) }
+        _nowPlaying.value = shown?.nowPlaying()
     }
 
     /** One app's player. Each question to it goes to the system, so its answers are kept. */
@@ -108,8 +102,6 @@ class MediaPlayback(private val context: Context) {
                 art = listOf(MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_DISPLAY_ICON)
                     .firstNotNullOfOrNull { metadata?.getBitmap(it) },
                 playing = state.isActive,
-                duration = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.coerceAtLeast(0) ?: 0,
-                state = state,
                 buttons = mediaButtons(
                     previous = MediaButton.Previous.takeIf { can(PlaybackState.ACTION_SKIP_TO_PREVIOUS) },
                     next = MediaButton.Next.takeIf { can(PlaybackState.ACTION_SKIP_TO_NEXT) },
@@ -125,7 +117,6 @@ class MediaPlayback(private val context: Context) {
                         is MediaButton.Own -> controls.sendCustomAction(button.action, button.extras)
                     }
                 },
-                onSeek = if (can(PlaybackState.ACTION_SEEK_TO)) controls::seekTo else null,
                 onOpen = { openPlayer() },
             )
         }
@@ -163,23 +154,11 @@ class NowPlaying(
     val artist: String?,
     val art: Bitmap?,
     val playing: Boolean,
-    /** In milliseconds. 0 if it has no end, or isn't known. */
-    val duration: Long,
-    private val state: PlaybackState,
     val buttons: MediaButtons<MediaButton>,
     val onPlayPause: () -> Unit,
     val onButton: (MediaButton) -> Unit,
-    /** To a position in milliseconds. Null if the app doesn't allow it. */
-    val onSeek: ((Long) -> Unit)?,
     val onOpen: () -> Unit,
-) {
-    /** Where it is now, in milliseconds. Apps only tell when that changes in another way than by playing on. */
-    fun position(): Long {
-        val since = if (state.state == PlaybackState.STATE_PLAYING) SystemClock.elapsedRealtime() - state.lastPositionUpdateTime else 0
-        return (state.position + (since * state.playbackSpeed).toLong()).coerceIn(0, duration)
-    }
-}
-
+)
 /** A button other than play and pause. */
 sealed interface MediaButton {
     data object Previous : MediaButton

@@ -104,16 +104,14 @@
         <item quantity="many">%d de notifications</item>
         <item quantity="other">%d notifications</item>
     </plurals>
+    <string name="clock_media_widget">Heure et multimédia</string>
     <string name="media_widget">Commandes multimédias</string>
-    <string name="media_nothing_playing">Aucune lecture en cours</string>
-    <string name="media_open_app">Ouvrir %1$s</string>
     <string name="media_set_up">Appuyez pour configurer</string>
     <string name="media_access_reason">Sonet a besoin d\'accéder aux notifications pour afficher et contrôler la lecture en cours. Le contenu des notifications ne quittera pas votre appareil.</string>
     <string name="media_play">Lire</string>
     <string name="media_pause">Mettre en pause</string>
     <string name="media_previous">Précédent</string>
     <string name="media_next">Suivant</string>
-    <string name="media_position">Position</string>
     <string name="a11y_open">Ouvrir</string>
     <string name="a11y_folder_name">Nom du dossier</string>
     <string name="a11y_open_folder">Ouvrir le dossier</string>

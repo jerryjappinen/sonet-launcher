@@ -13,8 +13,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Calendar
 
 /**
- * How big Sonet's clock and what's in it are on its home screen, in pixels. The time gets bigger as the widget gets
- * taller, up to what fits in its width. [line] is the size of the text below it, as that of app names.
+ * How big Sonet's clock and what's in it are on its home screen, in pixels. It's one to four lines tall, and the time
+ * fills what's left of that, up to what fits in its width. [line] is the size of the text below it, as that of app names.
  */
 class ClockSizes(context: Context, private val line: Float, private val is24Hour: Boolean) {
     /** The font of app names. */
@@ -25,9 +25,6 @@ class ClockSizes(context: Context, private val line: Float, private val is24Hour
     private fun dp(value: Float) = value * metrics.density
     private fun sp(value: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, metrics)
 
-    private val targets = TimeSizes.map(::sp)
-    private val base = targets.first()
-
     // Of the time, for each pixel of its size. A line is this tall, and its digits are this much of that.
     private val lineHeight: Float
     private val digitHeight: Float
@@ -36,17 +33,17 @@ class ClockSizes(context: Context, private val line: Float, private val is24Hour
     private val timeWidth: Float
 
     init {
-        paint.textSize = base
+        paint.textSize = MEASURED_AT
         val font = paint.fontMetrics
-        descent = font.descent / base
-        lineHeight = (font.descent - font.ascent) / base
-        digitHeight = Rect().also { paint.getTextBounds("0", 0, 1, it) }.height() / base
+        descent = font.descent / MEASURED_AT
+        lineHeight = (font.descent - font.ascent) / MEASURED_AT
+        digitHeight = Rect().also { paint.getTextBounds("0", 0, 1, it) }.height() / MEASURED_AT
         val pattern = if (is24Hour) DateFormat.getBestDateTimePattern(locale, "Hm") else ClockWidget.withSmallAmPm(DateFormat.getBestDateTimePattern(locale, "hm"))
         // In the morning and the evening, with two digits.
         timeWidth = listOf(10, 22).maxOf { hour ->
             val time = Calendar.getInstance().apply { set(2026, 0, 1, hour, 48) }
             Layout.getDesiredWidth(DateFormat.format(pattern, time), paint)
-        } / base
+        } / MEASURED_AT
     }
 
     /** Before the text, as far as app names are from the edge, and after it. */
@@ -54,34 +51,44 @@ class ClockSizes(context: Context, private val line: Float, private val is24Hour
 
     private fun room(width: Float, centered: Boolean) = padding(centered).let { (start, end) -> (width - start - end - 1).coerceAtLeast(1f) }
 
-    private fun fitting(size: Float, width: Float, centered: Boolean) = minOf(size, room(width, centered) / timeWidth)
+    /** How tall each line is: enough for a finger, and for what's playing. */
+    val row: Float = maxOf(dp(48f), sp(MEDIA_TEXT * MEDIA_LINE_HEIGHT) + dp(2f))
 
-    // A bigger time has more space above and below its digits. That's left out, so it's as far from what's around it.
-    private fun beyondBase(time: Float) = (time - base).coerceAtLeast(0f)
-    fun spaceAbove(time: Float): Float = beyondBase(time) * (lineHeight - digitHeight - descent)
-    private fun spaceBelow(time: Float): Float = beyondBase(time) * descent
-    /** How tall the time's own view is without [spaceBelow]. Null: as it is. */
-    fun shortened(time: Float): Float? = if (time > base) time * lineHeight - spaceBelow(time) else null
-    private fun timeHeight(time: Float) = time * lineHeight - spaceAbove(time) - spaceBelow(time)
+    /** The heights it can have: one for each number of lines. */
+    val heights: List<Float> = (1..MAX_CLOCK_LINES).map { it * row }
 
-    private val lineBelow = dp(ClockWidget.LINE_GAP) + line * lineHeight
+    /** How many lines there's room for. A little early, as it springs to its height. */
+    fun lines(height: Float): Int = (heights.indexOfLast { it <= height + dp(4f) } + 1).coerceAtLeast(1)
 
-    /**
-     * The heights it can have in this [width]: only the time; with a line below; and with a large and a massive time.
-     * Some are the same if the width has no room for a larger one. Saved as [SavedHeights].
-     */
-    fun heights(width: Float, centered: Boolean): List<Float> =
-        listOf(timeHeight(fitting(base, width, centered)) + dp(Margins)) +
-            targets.map { timeHeight(fitting(it, width, centered)) + lineBelow + dp(Margins) }
+    // Below the digits there's room for what small letters after them need, such as those of "pm".
+    private val timeHeight = digitHeight + descent * SMALL_DESCENT
 
-    /** Whether there's room for the line below the time. A little early, as it springs to its height. */
-    fun showsLine(width: Float, height: Float, centered: Boolean): Boolean = height >= heights(width, centered)[1] - dp(4f)
+    /** How tall the line of text below the time is. */
+    val textHeight: Float = line * lineHeight
 
-    /** How big the time is. */
-    fun time(width: Float, height: Float, centered: Boolean): Float {
-        val more = (height - heights(width, centered)[1]).coerceAtLeast(0f)
-        return fitting((base + more / digitHeight).coerceAtMost(targets.last()), width, centered)
+    /** How big the time is, to fill a [height] with as much [text] below it, in pixels. */
+    fun time(width: Float, height: Float, text: Float, centered: Boolean): Float {
+        val left = height - 2 * dp(EDGE) - text
+        return minOf(left.coerceAtLeast(dp(SMALLEST_TIME)) / timeHeight, room(width, centered) / timeWidth)
     }
+
+    /** What a [height] has that the time can't fill, with this [content], as it's as wide as it can be. */
+    fun unused(width: Float, height: Float, content: ClockContent, centered: Boolean): Float {
+        val media = belowTime(content.mediaLines * row)
+        val text = if (content.hasText) textHeight else 0f
+        val time = time(width, height - media, text, centered) * timeHeight
+        return (height - media - time - 2 * dp(EDGE) - text).coerceAtLeast(0f)
+    }
+
+    /** What the media controls take when they're that tall, with a little space above them. */
+    fun belowTime(mediaHeight: Float): Float = mediaHeight + minOf(mediaHeight, dp(EDGE))
+
+    /** What's left out above the digits of a [time] that big, for them to start at the top. */
+    fun spaceAbove(time: Float): Float = time * (lineHeight - digitHeight - descent)
+    /** How tall its view is, with [spaceAbove] but not all of what's below the digits. */
+    fun viewHeight(time: Float): Float = spaceAbove(time) + time * timeHeight
+    /** Above and below it all. */
+    val edge: Int get() = dp(EDGE).toInt()
 
     private fun widthOf(text: String) = paint.run { textSize = line; measureText(text) }
 
@@ -108,21 +115,17 @@ class ClockSizes(context: Context, private val line: Float, private val is24Hour
     private fun shrunk(needed: Float, width: Float, centered: Boolean) = line * (room(width, centered) / needed).coerceIn(SmallestLine, 1f)
 
     companion object {
-        /**
-         * The [heights] as they're saved, whatever the font size. In dp, but further apart than they are: it could once have
-         * any height, and one that was only a little taller keeps its size.
-         */
-        val SavedHeights = listOf(68f, 102f, 132f, 172f)
-        /** The one it has until it's resized. */
-        const val DEFAULT_HEIGHT = 1
-
-        // In sp. The last is about as wide as a phone.
-        private val TimeSizes = listOf(48f, 72f, 104f)
+        /** In pixels. Everything's as large for each pixel of its size. */
+        private const val MEASURED_AT = 100f
+        /** The title and artist of what's playing, in sp. */
+        const val MEDIA_TEXT = 18f
+        const val MEDIA_LINE_HEIGHT = 1.3f
         // In dp.
         private const val SidePadding = 20f
         private const val EndPadding = 4f
-        /** Above and below it all together. */
-        private const val Margins = 8f
+        private const val EDGE = 4f
+        private const val SMALLEST_TIME = 12f
+        private const val SMALL_DESCENT = 0.45f
         /** Below this, a text is cut off instead. */
         private const val SmallestLine = 0.6f
     }

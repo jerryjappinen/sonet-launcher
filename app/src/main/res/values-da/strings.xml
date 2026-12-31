@@ -103,16 +103,14 @@
         <item quantity="one">%d notifikation</item>
         <item quantity="other">%d notifikationer</item>
     </plurals>
+    <string name="clock_media_widget">Tid og medier</string>
     <string name="media_widget">Mediestyring</string>
-    <string name="media_nothing_playing">Intet afspilles</string>
-    <string name="media_open_app">Åbn %1$s</string>
     <string name="media_set_up">Tryk for at konfigurere</string>
     <string name="media_access_reason">Sonet skal have adgang til notifikationer for at vise og styre det, der afspilles. Indholdet af notifikationerne forlader ikke din enhed.</string>
     <string name="media_play">Afspil</string>
     <string name="media_pause">Sæt på pause</string>
     <string name="media_previous">Forrige</string>
     <string name="media_next">Næste</string>
-    <string name="media_position">Position</string>
     <string name="a11y_open">Åbn</string>
     <string name="a11y_folder_name">Mappenavn</string>
     <string name="a11y_open_folder">Åbn mappe</string>

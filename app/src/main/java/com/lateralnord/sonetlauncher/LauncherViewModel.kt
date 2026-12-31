@@ -1,5 +1,7 @@
 package com.lateralnord.sonetlauncher
 
+import com.lateralnord.sonetlauncher.system.ClockWidget
+import android.appwidget.AppWidgetManager
 import com.lateralnord.sonetlauncher.ui.withNewWidget
 import com.lateralnord.sonetlauncher.ui.widgetSlots
 import com.lateralnord.sonetlauncher.ui.WidgetDrop
@@ -32,8 +34,7 @@ import com.lateralnord.sonetlauncher.data.WelcomeStep
 import com.lateralnord.sonetlauncher.data.WelcomeStore
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.data.WidgetStore
-import com.lateralnord.sonetlauncher.data.nextOwnId
-import com.lateralnord.sonetlauncher.data.withOwnOnTop
+import com.lateralnord.sonetlauncher.data.newOwnWidget
 import com.lateralnord.sonetlauncher.system.NotificationDots
 import com.lateralnord.sonetlauncher.system.currentWallpaperId
 import com.lateralnord.sonetlauncher.system.isDefaultHome
@@ -84,7 +85,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val dividerStore = DividerStore(application)
     private val hiddenStore = HiddenAppsStore(application)
     private val preferencesStore = LauncherPreferencesStore(application, newUser = !groupStore.defaultsSeeded)
-    private val widgetStore = WidgetStore(application, newUser = !groupStore.defaultsSeeded)
+    private val widgetStore = WidgetStore(application, newUser = !groupStore.defaultsSeeded) { id ->
+        AppWidgetManager.getInstance(application)?.getAppWidgetInfo(id)?.provider == ClockWidget.component(application)
+    }
     private val slotsStore = ButtonSlotsStore(application)
     val widgetHost = WidgetHost(application, onRemoved = ::removeWidget)
 
@@ -104,6 +107,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val folderSwipe: StateFlow<Boolean> = preferencesStore.folderSwipe
     val quickActions: StateFlow<Boolean> = preferencesStore.quickActions
     val search: StateFlow<Boolean> = preferencesStore.search
+    val mediaSetUpDeclined: StateFlow<Boolean> = preferencesStore.mediaSetUpDeclined
     val searchTurnedOnBefore: StateFlow<Boolean> = preferencesStore.searchTurnedOnBefore
     val highContrastText: StateFlow<Boolean> = preferencesStore.highContrastText
     val locked: StateFlow<Boolean> = preferencesStore.locked
@@ -395,6 +399,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     override fun dismissWelcome() = welcomeStore.save(WelcomeStep.Done)
 
+    override fun declineMediaSetUp() = preferencesStore.declineMediaSetUp()
+
     override fun setNotificationDots(on: Boolean) {
         preferencesStore.setNotificationDots(on)
         NotificationDots.setOn(getApplication(), on)
@@ -450,16 +456,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * A widget that has been bound (and set up, if it asked to be): it goes first in [slot],
      * e.g. the top of the list, or at [drop].
      */
-    fun placeWidget(id: Int, slot: String, drop: WidgetDrop?, own: OwnWidget = OwnWidget.Clock) {
+    fun placeWidget(id: Int, slot: String, drop: WidgetDrop?) = placeWidget(PlacedWidget(id, slot), drop)
+
+    private fun placeWidget(widget: PlacedWidget, drop: WidgetDrop?) {
         if (drop != null) {
             val slots = sections.value.let { widgetSlots(it.main, hasFolders = it.groups.isNotEmpty()) }
-            val placed = withNewWidget(widgetStore.widgets.value, id, drop, slots)
-            return widgetStore.save(placed.map { if (it.id == id) it.copy(own = own) else it })
+            val placed = withNewWidget(widgetStore.widgets.value, widget.id, drop, slots)
+            return widgetStore.save(placed.map { if (it.id == widget.id) it.copy(own = widget.own, lines = widget.lines) else it })
         }
-        val widget = PlacedWidget(id, slot, own = own)
         // At the bottom it goes last, at the very end of the list; elsewhere first in its place.
         val all = widgetStore.widgets.value
-        widgetStore.save(if (slot == WidgetSlot.BOTTOM) all + widget else listOf(widget) + all)
+        widgetStore.save(if (widget.slot == WidgetSlot.BOTTOM) all + widget else listOf(widget) + all)
     }
 
     /** A widget whose add was canceled, or that's being removed: the system can forget it. */
@@ -467,15 +474,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Sonet's own needs nothing from the system. With a [drop], it goes there, as for [placeWidget].
-     * Otherwise it goes to the top: see [withOwnOnTop].
+     * Otherwise it goes to the very top.
      */
-    fun placeOwnWidget(own: OwnWidget, slot: String, drop: WidgetDrop?) {
-        val all = widgetStore.widgets.value
-        val id = all.nextOwnId()
-        if (drop != null) return placeWidget(id, slot, drop, own)
-        // A clock can be one that the system knows, from an older version.
-        widgetStore.save(all.withOwnOnTop(PlacedWidget(id, slot, own = own)) { widgetHost.info(it)?.let(widgetHost::ownWidget) == OwnWidget.Clock })
-    }
+    fun placeOwnWidget(own: OwnWidget, drop: WidgetDrop?) = placeWidget(newOwnWidget(own, widgetStore.widgets.value), drop)
 
     override fun saveWidgets(widgets: List<PlacedWidget>) = widgetStore.save(widgets)
 
