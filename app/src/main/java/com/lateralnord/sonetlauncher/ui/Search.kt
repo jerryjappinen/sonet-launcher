@@ -125,7 +125,7 @@ internal fun List<SearchHit>.matching(query: String): List<SearchHit> =
     matching(query, { it.name }, { it.app.label }).distinctBy { it.app.key }
 
 /**
- * Search: a quiet button above the round buttons ([buttonBottom] from the bottom of the screen). It
+ * Search: a quiet button above the round buttons, or beside them ([buttonBottom] and [buttonEnd] from the screen's edges). It
  * moves up and grows into a field at the top, as far as [opening] says: on its own when it's tapped, or along
  * with a finger that swipes up from it. The keyboard comes up once it's [open],
  * with the apps that match below it, or a message if none do. Enter opens the first of them.
@@ -151,6 +151,7 @@ internal fun SearchLayer(
     scrim: Color,
     topInset: Dp,
     buttonBottom: Dp,
+    buttonEnd: Dp,
     onLaunch: (AppEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -208,7 +209,7 @@ internal fun SearchLayer(
                 Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
-                    .padding(top = lerp(buttonTop, fieldTop, size), start = ButtonsMargin, end = ButtonsMargin)
+                    .padding(top = lerp(buttonTop, fieldTop, size), start = ButtonsMargin, end = lerp(buttonEnd, ButtonsMargin, size))
                     .then(if (open) Modifier.imePadding() else Modifier)
                     .graphicsLayer { alpha = fieldAlpha },
             ) {

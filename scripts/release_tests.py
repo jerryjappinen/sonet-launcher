@@ -948,6 +948,52 @@ def menu_key():
     home()
 
 
+@contextlib.contextmanager
+def on_its_side():
+    """Turns the phone itself, not a setting, and back."""
+    device.adb("emu", "rotate")
+    try:
+        wait_for("the screen turns", lambda: element("Camera").left > 1080, 5)
+        yield
+    finally:
+        for _ in range(3):
+            device.adb("emu", "rotate")
+        time.sleep(1)
+
+
+@test
+def four_buttons():
+    """Four round buttons, with search clear of them, also with the phone on its side"""
+    everything = re.findall(r"<string>(.*?)</string>", saved("known_apps"))
+    slots = [next(a for a in everything if part in a) for part in ("camera", "chrome", "dialer")]
+    start_with(button_slots='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="seeded" value="true" />'
+               f'<string name="slots">{"&#10;".join(slots)}</string></map>')
+    more_settings()
+    tap(text("search_button"))
+    tap(text("search_tip_turn_on"))
+    home()
+    buttons = ["Camera", "Chrome", "Phone", "Clock"]
+
+    def clear():
+        """Whether nothing is over another: the buttons, and search."""
+        places = [element(name) for name in [*buttons, text("search")]]
+        return all(a.right <= b.left or b.right <= a.left or a.bottom <= b.top or b.bottom <= a.top
+                   for i, a in enumerate(places) for b in places[:i])
+
+    x, y = middle("Phone")
+    drag(*middle("Clock"), x, y - (middle("Chrome")[1] - y))
+    home()
+    check("an app becomes the fourth button", len(re.search(r'name="slots">(.*?)<', saved("button_slots"), re.S)[1].replace("&#10;", "\n").split("\n")) == 4)
+    check("search is clear of them", clear())
+    picture("four-buttons")
+    with on_its_side():
+        check("search is clear of them on its side", clear())
+        picture("four-buttons-on-its-side")
+        tap(text("search"))
+        wait_for("search opens there", lambda: has(text("search_apps")), 3)
+        home()
+
+
 @test
 def hiding():
     """Hiding an app by dragging it to the trash, and bringing it back"""
@@ -1896,6 +1942,24 @@ def quick_settings():
         check("a swipe down doesn't open the shade when it's off", not shade_open())
     finally:
         sh("cmd statusbar collapse")
+
+
+@test
+def sheet_on_its_side():
+    """The preferences fit above the page dots, also with the phone on its side"""
+    def fit():
+        # The dots aren't read out, but About Sonet is in line with them.
+        return element(text("change_font_size")).bottom <= element(text("about")).top
+
+    preferences()
+    check("they fit", fit())
+    home()
+    with on_its_side():
+        device.open_preferences()
+        time.sleep(1)
+        check("they fit on its side", fit())
+        picture("sheet-on-its-side")
+        home()
 
 
 @test

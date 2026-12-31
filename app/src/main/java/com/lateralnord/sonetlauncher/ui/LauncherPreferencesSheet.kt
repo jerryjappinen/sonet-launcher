@@ -269,7 +269,12 @@ internal fun LauncherPreferencesSheet(
                                 // widest row, the round buttons, fits.
                                 val density = LocalDensity.current
                                 val optionsScale = ((maxWidth - SheetMargin * 2) / StyleButtonsWidth).coerceAtMost(OptionsScale)
-                                EvenlySpaced(constraints.maxHeight, Modifier.verticalScroll(rememberScrollState())) {
+                                // On a phone on its side, there's more room beside the round buttons than below them.
+                                val oneRow = maxHeight < TwoRowsMinHeight && maxWidth >= OneRowMinWidth
+                                val scroll = rememberScrollState()
+                                // Only fades out behind the dots if it doesn't all fit above them.
+                                val fade = if (scroll.maxValue in 1..<Int.MAX_VALUE) Modifier.fadingBottom(PageDotsRoom) else Modifier
+                                EvenlySpaced(constraints.maxHeight, fade.verticalScroll(scroll)) {
                                     // Wallpapers first, in a row that scrolls sideways to the sheet's edges. Each
                                     // is only shown until "Set wallpaper": the one before can't always be put
                                     // back, as an app can't read a photo of the user's own.
@@ -295,19 +300,13 @@ internal fun LauncherPreferencesSheet(
                                                 lineHeight = panelText.lineHeight / optionsScale,
                                             ),
                                         ) {
-                                            Column(
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    .graphicsLayer { alpha = 1f - setButtons }
-                                                    // Still there, so nothing moves, but out of reach.
-                                                    .then(if (previewWallpaper != null) Modifier.clearAndSetSemantics {}.pointerInput(Unit) {} else Modifier),
-                                            ) {
+                                            val styleButtons = @Composable {
                                                 // App list style: one round button per style, side by side and centered, each
                                                 // showing its layout, then a single button that goes through the icon shapes.
                                                 // The pills below are as far from them as they are apart.
                                                 Row(
-                                                    Modifier.fillMaxWidth().padding(vertical = OptionGap),
-                                                    horizontalArrangement = Arrangement.spacedBy(OptionGap, Alignment.CenterHorizontally),
+                                                    Modifier.padding(vertical = OptionGap),
+                                                    horizontalArrangement = Arrangement.spacedBy(OptionGap),
                                                 ) {
                                                     Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(OptionGap)) {
                                                         AppListStyle.entries.forEach { style ->
@@ -322,11 +321,10 @@ internal fun LauncherPreferencesSheet(
                                                     }
                                                     IconShapeButton(iconShape, onClick = { onIconShapeChange(iconShape.next) })
                                                 }
+                                            }
+                                            val symbols = @Composable {
                                                 // The rest as symbols, side by side. Locking asks first; unlocking doesn't.
-                                                Row(
-                                                    Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
-                                                ) {
+                                                Row(horizontalArrangement = Arrangement.spacedBy(PillGap)) {
                                                     // If Sonet has no access to notifications, turning it on explains why it's
                                                     // needed, then opens Android's settings; it shows as on once it has access.
                                                     SymbolPill(
@@ -362,26 +360,42 @@ internal fun LauncherPreferencesSheet(
                                                     }
                                                 }
                                             }
+                                            val shown = Modifier
+                                                .fillMaxWidth()
+                                                .graphicsLayer { alpha = 1f - setButtons }
+                                                // Still there, so nothing moves, but out of reach.
+                                                .then(if (previewWallpaper != null) Modifier.clearAndSetSemantics {}.pointerInput(Unit) {} else Modifier)
+                                            if (oneRow) Row(
+                                                shown,
+                                                horizontalArrangement = Arrangement.spacedBy(OptionGap * 3, Alignment.CenterHorizontally),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                styleButtons()
+                                                symbols()
+                                            } else Column(shown, horizontalAlignment = Alignment.CenterHorizontally) {
+                                                styleButtons()
+                                                symbols()
+                                            }
                                         }
                                         // As big as "Lock down", and as wide as each other: as the longer one needs.
                                         // Never taller than the preferences, so nothing moves.
                                         if (previewWallpaper != null || setButtons > 0f) ShrinkToFit(Modifier.matchParentSize().padding(horizontal = SheetMargin)) {
-                                            Column(
-                                                Modifier.width(IntrinsicSize.Max).graphicsLayer {
-                                                    alpha = setButtons
-                                                    scaleX = wallpaperChoices.value
-                                                    scaleY = scaleX
-                                                },
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(OptionGap * OptionsScale),
-                                            ) {
-                                                BigButton(stringResource(R.string.set_wallpaper), Modifier.fillMaxWidth()) {
+                                            val look = Modifier.width(IntrinsicSize.Max).graphicsLayer {
+                                                alpha = setButtons
+                                                scaleX = wallpaperChoices.value
+                                                scaleY = scaleX
+                                            }
+                                            val gap = Arrangement.spacedBy(OptionGap * OptionsScale)
+                                            val choices = @Composable { width: Modifier ->
+                                                BigButton(stringResource(R.string.set_wallpaper), width) {
                                                     previewWallpaper?.let(onSetWallpaper)
                                                 }
-                                                BigButton(stringResource(R.string.cancel), Modifier.fillMaxWidth(), accented = false) {
+                                                BigButton(stringResource(R.string.cancel), width, accented = false) {
                                                     onPreviewWallpaper(null)
                                                 }
                                             }
+                                            if (oneRow) Row(look, horizontalArrangement = gap) { choices(Modifier.weight(1f)) }
+                                            else Column(look, verticalArrangement = gap) { choices(Modifier.fillMaxWidth()) }
                                         }
                                     }
                                 }
@@ -522,11 +536,23 @@ private enum class PreferencesPanel { About, Lock }
 /** The sheet's pages, from left to right. */
 internal enum class SheetPage { Options, Widgets, More }
 
-/** How tall the sheet's pages are: half the screen, so there's room for both the list above it and them. */
+/**
+ * How tall the sheet's pages are: half the screen, so there's room for both the list above it and them. A little
+ * more on a low screen, for the preferences to fit in one row.
+ */
 @Composable
-private fun sheetPageHeight(): Dp = LocalWindowInfo.current.containerDpSize.height * SheetPageShare
+private fun sheetPageHeight(): Dp {
+    val screen = LocalWindowInfo.current.containerDpSize.height
+    return maxOf(screen * SheetPageShare, minOf(SheetPageMinHeight, screen * SheetPageMaxShare))
+}
 
 private const val SheetPageShare = 0.5f
+private const val SheetPageMaxShare = 0.7f
+/** What the wallpapers, one row of preferences and the page dots take. */
+private val SheetPageMinHeight = 252.dp
+/** What they take with two rows of preferences. */
+private val TwoRowsMinHeight = 292.dp
+private val OneRowMinWidth = 600.dp
 
 /** How much bigger the options are on their own page than they'd be in less room. */
 private const val OptionsScale = 1.15f
