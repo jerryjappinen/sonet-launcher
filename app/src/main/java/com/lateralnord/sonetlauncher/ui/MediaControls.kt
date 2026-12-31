@@ -186,10 +186,13 @@ private fun MediaLayout(
         // While it's being resized, more comes as soon as there's room for it.
         val size = heights.indexOfLast { it <= maxHeight + 1.dp }.coerceAtLeast(0)
         val wide = maxWidth >= WideWidth
+        // Less space around the text, for more of it.
+        val narrow = maxWidth < NarrowWidth
+        val gap = if (narrow) NarrowGap else CoverGap
         Column(Modifier.fillMaxSize()) {
             Row(
-                Modifier.fillMaxWidth().height(heights[0]).padding(start = SidePadding, end = if (size == 0) SidePadding - ButtonInset else SidePadding),
-                horizontalArrangement = Arrangement.spacedBy(CoverGap, if (centered && size > 0) Alignment.CenterHorizontally else Alignment.Start),
+                Modifier.fillMaxWidth().height(heights[0]).padding(start = SidePadding, end = if (size == 0) SidePadding - ButtonInset else if (narrow) 0.dp else SidePadding),
+                horizontalArrangement = Arrangement.spacedBy(gap, if (centered && size > 0) Alignment.CenterHorizontally else Alignment.Start),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
@@ -201,10 +204,11 @@ private fun MediaLayout(
                             else Modifier.clip(RoundedCornerShape(CoverCorner)).clickable(role = Role.Button, onClick = onOpen)
                         )
                         .semantics(mergeDescendants = true) {},
-                    horizontalArrangement = Arrangement.spacedBy(CoverGap),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(CoverSize), contentAlignment = Alignment.Center) { cover() }
+                    // No room for it beside a button.
+                    if (!narrow || size > 0) Box(Modifier.size(if (narrow) CoverIconSize else CoverSize), contentAlignment = Alignment.Center) { cover() }
                     Column(Modifier.weight(1f, fill = false)) {
                         MediaText(title, style, TitleSize, FontWeight.Medium)
                         if (subtitle != null) MediaText(subtitle, style, SubtitleSize)
@@ -427,6 +431,9 @@ private val PlayIconSize = 36.dp
 private val ButtonInset = 10.dp
 /** From here, there's room for more buttons. */
 private val WideWidth = 280.dp
+/** Below this, there's little for the text. */
+private val NarrowWidth = 200.dp
+private val NarrowGap = 8.dp
 
 private val PositionTouchHeight = 32.dp
 /** The numbers go up this far below the bar, which has room around it for a finger. */

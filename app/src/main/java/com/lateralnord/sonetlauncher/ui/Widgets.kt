@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lateralnord.sonetlauncher.data.AppListStyle
 import androidx.compose.ui.unit.coerceAtMost
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.unit.IntSize
@@ -113,6 +114,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.viewinterop.AndroidView
 import android.view.ViewGroup
 import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.runtime.Stable
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.lateralnord.sonetlauncher.R
@@ -120,6 +123,9 @@ import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.OwnWidget
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.WidgetSlot
+import com.lateralnord.sonetlauncher.data.besideWidget
+import com.lateralnord.sonetlauncher.data.widgetRows
+import com.lateralnord.sonetlauncher.data.withoutWidget
 import com.lateralnord.sonetlauncher.system.ClockLook
 import com.lateralnord.sonetlauncher.system.ClockText
 import com.lateralnord.sonetlauncher.system.ClockWidget
@@ -192,8 +198,11 @@ fun emptySpaceSlot(y: Float, slots: List<String>, bounds: Map<String, Rect>): St
 fun List<PlacedWidget>.inSlot(slot: String, slots: List<String>): List<PlacedWidget> =
     filter { effectiveSlot(it, slots) == slot }
 
-/** Where a dragged widget would land: at [index] among the other widgets in [slot]. */
-data class WidgetDrop(val slot: String, val index: Int)
+/**
+ * Where a dragged widget would land: at [index] among the other widgets in [slot], in a row of its own, or
+ * [beside] one of them.
+ */
+data class WidgetDrop(val slot: String, val index: Int, val beside: Beside? = null)
 
 /**
  * The place to drop widget [draggedId] nearest to [y] (root coordinates), and the y where
@@ -214,27 +223,50 @@ fun nearestWidgetDrop(
     }
     for (slot in slots) {
         val inSlot = widgets.inSlot(slot, slots)
-        val others = inSlot.filter { it.id != draggedId }
+        val others = inSlot.withoutWidget(draggedId)
+        // Not between two that are side by side.
+        val starts = others.widgetRows().mapTo(HashSet()) { it.first().id }
         // The end of a place: where the next part of the list starts.
         val end = bounds[WidgetBoundsKeys.slotEnd(slot)]?.top
-        others.forEachIndexed { k, other -> consider(WidgetDrop(slot, k), bounds[WidgetBoundsKeys.widget(other.id)]?.top) }
+        others.forEachIndexed { k, other -> if (other.id in starts) consider(WidgetDrop(slot, k), bounds[WidgetBoundsKeys.widget(other.id)]?.top) }
         consider(WidgetDrop(slot, others.size), end)
         // Where the dragged widget is now counts as a place too: dropping there changes nothing.
         val own = inSlot.indexOfFirst { it.id == draggedId }
-        if (own >= 0) consider(WidgetDrop(slot, own), bounds[WidgetBoundsKeys.widget(draggedId)]?.top)
+        // Beside another, that's its own place: see [sideDrop].
+        if (own >= 0 && inSlot.besideWidget(draggedId) == null) consider(WidgetDrop(slot, own), bounds[WidgetBoundsKeys.widget(draggedId)]?.top)
     }
     return best
 }
 
+/** The place right below the row of widget [id], and its y, as for [nearestWidgetDrop]. */
+fun widgetDropBelow(widgets: List<PlacedWidget>, draggedId: Int, id: Int, slots: List<String>, bounds: Map<String, Rect>): Pair<WidgetDrop, Float>? {
+    val slot = effectiveSlot(widgets.find { it.id == id } ?: return null, slots)
+    val inSlot = widgets.inSlot(slot, slots)
+    val index = inSlot.withoutWidget(draggedId).indexOfFirst { it.id == id } + 1
+    val next = inSlot.getOrNull(inSlot.indexOfFirst { it.id == id } + 1)
+    val y = bounds[next?.let { WidgetBoundsKeys.widget(it.id) } ?: WidgetBoundsKeys.slotEnd(slot)]?.top ?: return null
+    return WidgetDrop(slot, index) to y
+}
+
 /** [widgets] with widget [draggedId] moved to [drop]. */
 fun applyWidgetDrop(widgets: List<PlacedWidget>, draggedId: Int, drop: WidgetDrop, slots: List<String>): List<PlacedWidget> {
-    val dragged = widgets.firstOrNull { it.id == draggedId }?.copy(slot = drop.slot) ?: return widgets
-    val rest = widgets.filterNot { it.id == draggedId }.map {
+    val dragged = widgets.firstOrNull { it.id == draggedId }?.copy(slot = drop.slot, split = null) ?: return widgets
+    val rest = widgets.withoutWidget(draggedId).map {
         // Settle widgets shown at the end because their divider is gone, so they stay put.
         if (effectiveSlot(it, slots) != it.slot) it.copy(slot = WidgetSlot.BOTTOM) else it
     }
     val others = rest.inSlot(drop.slot, slots)
-    val at = others.getOrNull(drop.index)?.let(rest::indexOf)
+    // It may be gone, or no longer alone, if adding the new one took a while.
+    drop.beside?.takeIf { beside -> others.any { it.id == beside.widgetId } && others.besideWidget(beside.widgetId) == null }?.let { beside ->
+        return rest.flatMap {
+            when {
+                it.id != beside.widgetId -> listOf(it)
+                beside.after -> listOf(it, dragged.copy(slot = it.slot, split = beside.split))
+                else -> listOf(dragged.copy(slot = it.slot), it.copy(split = beside.split))
+            }
+        }
+    }
+    val at = others.widgetRows().map { it.first() }.find { others.indexOf(it) >= drop.index }?.let(rest::indexOf)
         ?: others.lastOrNull()?.let { rest.indexOf(it) + 1 }
         ?: rest.size
     return rest.toMutableList().apply { add(at, dragged) }
@@ -316,7 +348,10 @@ object WidgetBoundsKeys {
     const val LIST_END = "list-end"
     /** Just below the last app or folder, above any widgets at the bottom. */
     const val CONTENT_END = "content-end"
+    /** Its row, as wide as the list. */
     fun widget(id: Int) = "widget:$id"
+    /** Only the widget. */
+    fun frame(id: Int) = "frame:$id"
     fun divider(id: String) = "divider:$id"
 
     /** The item right after [slot]'s widgets. */
@@ -343,28 +378,145 @@ fun Modifier.tracked(bounds: MutableMap<String, Rect>, key: String, onPlaced: (R
     }
 }
 
+/** The room there is for widgets in a list [listWidth] wide. */
+fun widgetRoom(listWidth: Dp): Dp = listWidth - WidgetHorizontalPadding * 2
+
 /**
- * A widget in the list: full width unless the user made it narrower, in which case it sits
+ * The views of the widgets, kept while they're on the home screen: moved to another row, a widget goes on
+ * as it was, rather than start over.
+ */
+class WidgetViews {
+    private class Kept(val key: Any, val view: WidgetView)
+    private val views = HashMap<Int, Kept>()
+
+    /** That of widget [id], or a new one if [key] has changed. */
+    fun get(id: Int, key: Any, make: () -> WidgetView): WidgetView =
+        (views[id]?.takeIf { it.key == key } ?: Kept(key, make()).also { views[id] = it }).view
+
+    fun keepOnly(ids: Set<Int>) { views.keys.retainAll(ids) }
+}
+
+/**
+ * How two widgets side by side share their row: resizing one resizes the other. [start] is how wide the
+ * first one is while that goes on.
+ */
+@Stable
+class PairResize(scope: CoroutineScope) {
+    var start by mutableStateOf<Dp?>(null)
+        private set
+    /** Where the finger has taken it, which it may have snapped away from. */
+    private var pulled: Dp? = null
+    private val motion = SnapMotion(scope)
+    val active: Boolean get() = start != null || motion.offset != 0.dp
+    val offset: Dp get() = motion.offset
+
+    fun drag(by: Dp, from: Dp, points: List<Dp>, range: ClosedRange<Dp>) {
+        val before = start ?: from
+        val wasOn = pulled?.let { it != before } ?: (before in points)
+        val to = (pulled ?: from) + by
+        val now = to.coerceIn(range)
+        val snapped = snapped(now, points, range)
+        if (wasOn != (snapped != now)) motion.jump(before, snapped)
+        pulled = now
+        start = snapped
+    }
+
+    /** Let go of: goes to the nearest point, which it returns, unless it wasn't moved. */
+    fun end(points: List<Dp>, range: ClosedRange<Dp>): Dp? {
+        pulled = null
+        val before = start ?: return null
+        val to = snapped(before, points, range, within = Dp.Infinity)
+        motion.jump(before, to)
+        start = to
+        return to
+    }
+
+    /** It has been saved. */
+    fun clear() { start = null }
+}
+
+/** One of two widgets side by side: how [width] it is, and what dragging the handle between them does, [dx] towards the end of the row. */
+class PairedWidget(val width: Dp, val first: Boolean, val resizing: Boolean, val onDrag: (dx: Dp) -> Unit, val onEnd: () -> Unit)
+
+/**
+ * A row of the list with a widget, or two side by side if [split] is set: the part of the room for the
+ * first one. [onSplit] saves another. [content] shows each in the room it's given.
+ */
+@Composable
+fun WidgetRow(
+    infos: List<AppWidgetProviderInfo>,
+    split: Float?,
+    onSplit: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    // The space below it, if it's not the same as above.
+    bottomPadding: Dp = WidgetVerticalPadding,
+    content: @Composable (index: Int, available: Dp, pair: PairedWidget?) -> Unit,
+) {
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val resize = remember { PairResize(scope) }
+    LaunchedEffect(split) { resize.clear() }
+    val centered = LocalAppListStyle.current == AppListStyle.Centered
+    BoxWithConstraints(
+        modifier
+            .fillMaxWidth()
+            .padding(start = WidgetHorizontalPadding, end = WidgetHorizontalPadding, top = WidgetVerticalPadding, bottom = bottomPadding),
+    ) {
+        val available = maxWidth
+        val pair = if (infos.size == 2 && split != null) {
+            val (first, second) = infos.map { widgetWidths(it, available, density) }
+            val room = available - WidgetPairGap
+            val range = firstWidthRange(first, second, available)
+            val points = pairSnapWidths(range, available)
+            val start = resize.start ?: pairWidths(split, first, second, available).first
+            val onDrag = { dx: Dp -> resize.drag(dx, start, points, range) }
+            val onEnd = {
+                val to = resize.end(points, range)
+                // Back where it was: there's nothing to save, which would end this.
+                if (to != null) if (to / room == split) resize.clear() else onSplit(to / room)
+            }
+            val shown = start + resize.offset
+            listOf(shown, pairWidths(shown / room, first, second, available).second).mapIndexed { i, width ->
+                PairedWidget(width, first = i == 0, resize.active, onDrag, onEnd)
+            }
+        } else null
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(WidgetPairGap, if (centered) Alignment.CenterHorizontally else Alignment.Start),
+        ) {
+            infos.indices.forEach { i -> content(i, available, pair?.get(i)) }
+        }
+    }
+}
+
+/**
+ * A widget in a [WidgetRow]: full width unless the user made it narrower, in which case it sits
  * on the left or in the middle, like the app names (Launcher preferences). A long press is
  * reported to [onLongPress], with the text of Sonet's clock it's on, if any (which starts [resizing]); the widget itself handles every other
  * touch. While [resizing], a frame shows around it, with an X in the top right corner that
  * removes it ([onRemove]) and handles where the widget can change size: dragging the top or
  * bottom handle changes its height, a side handle its width, and letting go saves the size
  * ([onResize], in dp; null means the default: full width, or the widget's own height). It snaps to those
- * on the way. Its width always ends up at one of a few: see [widgetSnapWidths].
+ * on the way. Its width always ends up at one of a few: see [widgetSnapWidths]. In a [pair], the
+ * only handle at the side is the one between the two.
  */
 @Composable
-fun WidgetRow(
+fun HomeWidget(
     widget: PlacedWidget,
     info: AppWidgetProviderInfo,
     host: WidgetHost,
+    views: WidgetViews,
+    // The room there is in its row.
+    available: Dp,
+    // Set if it's beside another.
+    pair: PairedWidget?,
     // Null: it can't be moved or resized.
     onLongPress: ((x: Float, y: Float, on: ClockText?) -> Unit)?,
     onLongPressMove: (x: Float, y: Float) -> Unit,
     onLongPressEnd: (canceled: Boolean) -> Unit,
     pressed: Boolean,
     // While dragged: how far to draw the widget from its place, following the finger.
-    dragOffset: () -> Float,
+    dragOffset: () -> Offset,
     resizing: Boolean,
     onRemove: () -> Unit,
     // That of the app names. Its colors are the frame's, and those of Sonet's own widgets.
@@ -375,10 +527,6 @@ fun WidgetRow(
     // How far the round buttons reach in from the end of the row: 0 without any.
     buttonsReach: Dp,
     modifier: Modifier = Modifier,
-    // The space below it, if it's not the same as above.
-    bottomPadding: Dp = WidgetVerticalPadding,
-    // For the widget itself, not the whole row: the row is full width, the widget may not be.
-    widgetModifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -390,11 +538,17 @@ fun WidgetRow(
     // Made again for new theme colors, which a widget only reads when its view is made.
     // So is Sonet's own for a light or dark wallpaper, which its text goes by, as this color does.
     val onLight = info.provider == ClockWidget.component(context) && frameColor.luminance() < 0.5f
-    val view = remember(widget.id, context, systemPaletteKey(), onLight) {
-        host.onLightBackground = onLight
-        host.createView(context, widget, info).apply {
-            setPadding(0, 0, 0, 0)
-            if (showsMedia) addView(ComposeView(context).apply { setContent { MediaControls(currentMedia, currentStyle) } })
+    val palette = systemPaletteKey()
+    val view = remember(widget.id, context, palette, onLight) {
+        views.get(widget.id, listOf(context, palette, onLight)) {
+            host.onLightBackground = onLight
+            host.createView(context, widget, info).apply {
+                setPadding(0, 0, 0, 0)
+                if (showsMedia) addView(ComposeView(context))
+            }
+        }.also { view ->
+            // Again in another row: it goes by what's here.
+            if (showsMedia) (view.getChildAt(0) as? ComposeView)?.setContent { MediaControls(currentMedia, currentStyle) }
         }
     }
     if (widget.isOwn && !showsMedia) {
@@ -426,7 +580,7 @@ fun WidgetRow(
         if (snapHeights == null) saved.dp else snapHeights[MediaHeights.indices.minBy { abs(MediaHeights[it] - saved) }]
     }
     val height = (dragHeight ?: savedHeight ?: defaultHeight).coerceIn(heights.start, heights.endInclusive)
-    val resizingNow = dragHeight != null || dragWidth != null || heightMotion.offset != 0.dp || widthMotion.offset != 0.dp
+    val resizingNow = dragHeight != null || dragWidth != null || heightMotion.offset != 0.dp || widthMotion.offset != 0.dp || pair?.resizing == true
 
     // Tell the widget how much room it has, so it can pick a layout to suit; not on every
     // step of a resize, only once it settles.
@@ -441,20 +595,14 @@ fun WidgetRow(
     val scale by animateFloatAsState(if (pressed) PressedScale else 1f, if (pressed) Motion.Press else Motion.Release, label = "widgetPressScale")
     val corner = dimensionResource(android.R.dimen.system_app_widget_background_radius)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    BoxWithConstraints(
-        modifier
-            .fillMaxWidth()
-            .padding(start = WidgetHorizontalPadding, end = WidgetHorizontalPadding, top = WidgetVerticalPadding, bottom = bottomPadding),
-        contentAlignment = if (centered) Alignment.TopCenter else Alignment.TopStart,
-    ) {
+    run {
         // As wide as there's room for, at most.
-        val available = maxWidth
-        val widths = widgetWidthRange(info, available)
+        val widths = widgetWidths(info, available, density).let { it.min..it.max }
         // Also as wide as it can be, if that's not all the way.
         val snapWidths = widgetSnapWidths(available, buttonsReach - WidgetHorizontalPadding, centered) + widths.endInclusive
-        val width = (dragWidth ?: widget.width?.dp ?: available).coerceIn(widths.start, widths.endInclusive)
+        val width = pair?.width ?: (dragWidth ?: widget.width?.dp ?: available).coerceIn(widths.start, widths.endInclusive)
         Box(
-            widgetModifier
+            modifier
                 .width((width + widthMotion.offset).coerceIn(0.dp, available))
                 .onGloballyPositioned { onFrameBounds(it.boundsInRoot()) }
                 // The resize frame, just outside the widget's edge. Below its handles and button.
@@ -481,7 +629,13 @@ fun WidgetRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height((height + heightMotion.offset).coerceAtLeast(0.dp))
-                        .graphicsLayer { scaleX = scale; scaleY = scale; translationY = dragOffset() }
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                            val dragged = dragOffset()
+                            translationX = dragged.x
+                            translationY = dragged.y
+                        }
                         // Rounded like widgets on other home screens; the system says how round.
                         .clip(RoundedCornerShape(corner))
                         .onSizeChanged { size = it },
@@ -527,7 +681,7 @@ fun WidgetRow(
                             dragHeight = h
                         }
                         // Within a hair of the full width counts as full width, so it keeps filling the row.
-                        val newWidth = if (w >= widths.endInclusive - 1.dp) null else w.value
+                        val newWidth = if (dragWidth == null) widget.width else if (w >= widths.endInclusive - 1.dp) null else w.value
                         val newHeight = when (h) {
                             null -> widget.height
                             defaultHeight -> null
@@ -545,7 +699,14 @@ fun WidgetRow(
                     ResizeHandle(frameColor, Modifier.align(Alignment.TopCenter).offset(y = -edge), onDrag = { _, dy -> dragVertically(-dy) }, onEnd = end)
                     ResizeHandle(frameColor, Modifier.align(Alignment.BottomCenter).offset(y = edge), onDrag = { _, dy -> dragVertically(dy) }, onEnd = end)
                 }
-                if (canResizeHorizontally(info)) {
+                if (pair != null) {
+                    ResizeHandle(
+                        frameColor,
+                        Modifier.align(if (pair.first) Alignment.CenterEnd else Alignment.CenterStart).offset(x = if (pair.first) edge else -edge),
+                        onDrag = { dx, _ -> pair.onDrag(if (rtl) -dx else dx) },
+                        onEnd = pair.onEnd,
+                    )
+                } else if (canResizeHorizontally(info)) {
                     // Not centered, the widget's start stays put, so only its end has a handle.
                     if (centered) {
                         ResizeHandle(frameColor, Modifier.align(Alignment.CenterStart).offset(x = -edge), onDrag = { dx, _ -> dragHorizontally(-dx) }, onEnd = end)
@@ -651,16 +812,14 @@ fun canResizeHorizontally(info: AppWidgetProviderInfo): Boolean =
     info.resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0
 
 /** How narrow and how wide the widget may be made: as the widget declares it, within [available]. */
-@Composable
-private fun widgetWidthRange(info: AppWidgetProviderInfo, available: Dp): ClosedRange<Dp> {
-    val density = LocalDensity.current
+fun widgetWidths(info: AppWidgetProviderInfo, available: Dp, density: Density): WidgetWidths {
     val max = if (info.maxResizeWidth > 0) with(density) { info.maxResizeWidth.toDp() }.coerceAtMost(available) else available
     // Not coerceIn: a widget can declare limits that contradict each other (or the screen), and
     // that must not crash the home screen. The maximum wins.
-    val min = with(density) { (if (info.minResizeWidth > 0) info.minResizeWidth else info.minWidth).toDp() }
+    val min = with(density) { (if (info.minResizeWidth > 0 && canResizeHorizontally(info)) info.minResizeWidth else info.minWidth).toDp() }
         .coerceAtLeast(MinWidgetHeight)
         .coerceAtMost(max)
-    return min..max
+    return WidgetWidths(min, max, preferred = with(density) { info.minWidth.toDp() }.coerceIn(min, max))
 }
 
 /** Whether the widget lets itself be made taller or shorter. */

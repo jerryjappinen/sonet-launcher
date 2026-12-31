@@ -24,6 +24,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lateralnord.sonetlauncher.data.WidgetSlot
+import com.lateralnord.sonetlauncher.ui.Beside
+import com.lateralnord.sonetlauncher.ui.WidgetDrop
 import com.lateralnord.sonetlauncher.system.ClockWidget
 import com.lateralnord.sonetlauncher.system.NotificationDots
 import com.lateralnord.sonetlauncher.system.batteryLow
@@ -50,8 +52,8 @@ class MainActivity : ComponentActivity() {
     private var pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     /** Where in the list the widget being added will go. */
     private var pendingWidgetSlot = WidgetSlot.TOP
-    /** And where among the widgets there, if it was dragged to its place. */
-    private var pendingWidgetIndex: Int? = null
+    /** And where exactly, if it was dragged to its place. */
+    private var pendingWidgetDrop: WidgetDrop? = null
 
     /** The system's "Allow Sonet to create widgets?" dialog, when Sonet can't bind on its own. */
     private val bindWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -81,7 +83,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         pendingWidgetId = savedInstanceState?.getInt(PENDING_WIDGET, pendingWidgetId) ?: pendingWidgetId
         pendingWidgetSlot = savedInstanceState?.getString(PENDING_WIDGET_SLOT) ?: pendingWidgetSlot
-        pendingWidgetIndex = savedInstanceState?.getInt(PENDING_WIDGET_INDEX, -1)?.takeIf { it >= 0 }
+        pendingWidgetDrop = savedInstanceState?.getInt(PENDING_WIDGET_INDEX, -1)?.takeIf { it >= 0 }?.let { index ->
+            val beside = savedInstanceState.getBundle(PENDING_WIDGET_BESIDE)
+            WidgetDrop(pendingWidgetSlot, index, beside?.let { Beside(it.getInt("id"), it.getBoolean("after"), it.getFloat("split")) })
+        }
         // Transparent bars. Their icon colors follow the home screen's text (the wallpaper),
         // not the system light/dark setting: see rememberWallpaperContrast.
         enableEdgeToEdge(
@@ -161,16 +166,16 @@ class MainActivity : ComponentActivity() {
     /**
      * Adds a widget picked in the home screen's sheet: gets an id for it, binds it (asking the user
      * for permission the first time, if needed), runs its setup screen if it has one, then
-     * places it in [slot] (see [WidgetSlot]), at [index] among the widgets there if given. Sonet's own
-     * go to the top instead, unless there's an [index].
+     * places it in [slot] (see [WidgetSlot]), at [drop] if given. Sonet's own
+     * go to the top instead, unless there's a [drop].
      */
-    private fun addWidget(info: AppWidgetProviderInfo, slot: String, index: Int?) {
+    private fun addWidget(info: AppWidgetProviderInfo, slot: String, drop: WidgetDrop?) {
         cancelPendingWidget()
-        viewModel.widgetHost.ownWidget(info)?.let { return viewModel.placeOwnWidget(it, slot, index) }
+        viewModel.widgetHost.ownWidget(info)?.let { return viewModel.placeOwnWidget(it, slot, drop) }
         val id = viewModel.widgetHost.host.allocateAppWidgetId()
         pendingWidgetId = id
         pendingWidgetSlot = slot
-        pendingWidgetIndex = index
+        pendingWidgetDrop = drop
         // The widget's app may have been removed or disabled since the sheet listed it.
         runCatching {
             if (viewModel.widgetHost.manager.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)) {
@@ -209,7 +214,7 @@ class MainActivity : ComponentActivity() {
 
     private fun placePendingWidget() {
         if (pendingWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
-        viewModel.placeWidget(pendingWidgetId, pendingWidgetSlot, pendingWidgetIndex)
+        viewModel.placeWidget(pendingWidgetId, pendingWidgetSlot, pendingWidgetDrop)
         pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     }
 
@@ -223,7 +228,10 @@ class MainActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
         outState.putInt(PENDING_WIDGET, pendingWidgetId)
         outState.putString(PENDING_WIDGET_SLOT, pendingWidgetSlot)
-        outState.putInt(PENDING_WIDGET_INDEX, pendingWidgetIndex ?: -1)
+        outState.putInt(PENDING_WIDGET_INDEX, pendingWidgetDrop?.index ?: -1)
+        outState.putBundle(PENDING_WIDGET_BESIDE, pendingWidgetDrop?.beside?.let {
+            Bundle().apply { putInt("id", it.widgetId); putBoolean("after", it.after); putFloat("split", it.split) }
+        })
     }
 
     /**
@@ -300,5 +308,6 @@ class MainActivity : ComponentActivity() {
         const val PENDING_WIDGET = "pending-widget"
         const val PENDING_WIDGET_SLOT = "pending-widget-slot"
         const val PENDING_WIDGET_INDEX = "pending-widget-index"
+        const val PENDING_WIDGET_BESIDE = "pending-widget-beside"
     }
 }

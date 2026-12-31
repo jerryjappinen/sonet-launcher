@@ -8,7 +8,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,7 +42,7 @@ val DropLineHeight = LineWidth + WaveAmplitude * 2
 
 /** Where something dragged will land: a wavy line that keeps moving, and starts out straight. */
 @Composable
-fun DropLine(color: Color, modifier: Modifier = Modifier) {
+fun DropLine(color: Color, modifier: Modifier = Modifier, vertical: Boolean = false) {
     // Stands still, but wavy, if animations are turned off on the phone.
     val phase by rememberInfiniteTransition(label = "wave").animateFloat(
         initialValue = 0f,
@@ -51,20 +53,21 @@ fun DropLine(color: Color, modifier: Modifier = Modifier) {
     val waviness = remember { Animatable(0f) }
     LaunchedEffect(Unit) { waviness.animateTo(1f, tween(WaveInMillis)) }
     val path = remember { Path() }
-    Canvas(modifier.fillMaxWidth().height(DropLineHeight)) {
+    Canvas(if (vertical) modifier.fillMaxHeight().width(DropLineHeight) else modifier.fillMaxWidth().height(DropLineHeight)) {
         val stroke = LineWidth.toPx()
         val amplitude = WaveAmplitude.toPx() * waviness.value
         val length = WaveLength.toPx()
         val step = 1.dp.toPx()
         // The round ends stay within the line's width.
-        val end = size.width - stroke / 2
-        fun y(x: Float) = center.y + amplitude * sin(2 * PI.toFloat() * (x / length - phase))
+        val end = (if (vertical) size.height else size.width) - stroke / 2
+        // Along the line and across it.
+        fun y(x: Float) = (if (vertical) center.x else center.y) + amplitude * sin(2 * PI.toFloat() * (x / length - phase))
         path.rewind()
         var x = stroke / 2
-        path.moveTo(x, y(x))
+        if (vertical) path.moveTo(y(x), x) else path.moveTo(x, y(x))
         while (x < end) {
             x = (x + step).coerceAtMost(end)
-            path.lineTo(x, y(x))
+            if (vertical) path.lineTo(y(x), x) else path.lineTo(x, y(x))
         }
         drawPath(path, color, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }

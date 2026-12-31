@@ -40,6 +40,9 @@ class ListContents {
     internal fun set(key: Any, extent: Extent) { extents[key] = extent }
     internal fun remove(key: Any) { extents.remove(key) }
 
+    /** Where the one with [key] is. */
+    operator fun get(key: Any): Extent? = extents[key]
+
     /** See [gapMiddle]. [without]: something that's not in its place now, as it's being dragged. */
     fun middleAround(y: Float, edge: Float, without: Any? = null): Float =
         gapMiddle(extents.filterKeys { it != without }.values, y, edge)
