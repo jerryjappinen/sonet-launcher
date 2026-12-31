@@ -491,10 +491,12 @@ footer .coffee:hover {
   filter: drop-shadow(0 1rem 1.25rem rgb(0 0 0 / 0.3));
   /*
    * Those after the one in the middle are in a stack behind it, and come out as it's swiped away. The one before
-   * is beside it. Moved here, and not the slide, as that's what the reel stops at.
+   * is beside it. Only four show in the stack: the fifth fades out as it goes on into it. Moved here, and not
+   * the slide, as that's what the reel stops at.
    */
   --before: clamp(0, -1 * var(--from, 0), 1);
-  --after: clamp(0, var(--from, 0), 4);
+  --after: clamp(0, var(--from, 0), 5);
+  opacity: calc(5 - var(--after));
   transform:
     translateX(calc(var(--after) * (var(--phone) * -0.58 - var(--gap))))
     scale(calc(1 - 0.12 * var(--before) - 0.09 * var(--after)));
