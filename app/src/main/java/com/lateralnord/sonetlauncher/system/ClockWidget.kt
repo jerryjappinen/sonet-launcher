@@ -168,8 +168,8 @@ class ClockWidget : AppWidgetProvider() {
             fun time(pattern: CharSequence) = if (fit != null) toFit(fit, pattern, widthOfTime(context, pattern)) else pattern
             return RemoteViews(context.packageName, R.layout.widget_clock).apply {
                 setLightBackgroundLayoutId(R.layout.widget_clock_on_light)
-                setCharSequence(R.id.clock_time, "setFormat12Hour", time(withSmallAmPm(pattern("hm"))))
-                setCharSequence(R.id.clock_time, "setFormat24Hour", time(pattern("Hm")))
+                setCharSequence(R.id.clock_time, "setFormat12Hour", time(withSmallAmPm(timePattern(locale, is24Hour = false))))
+                setCharSequence(R.id.clock_time, "setFormat24Hour", time(timePattern(locale, is24Hour = true)))
                 if (date != null) {
                     val format = if (fit != null) toFit(fit, pattern(date), widthOfDate(context, date)) else pattern(date)
                     setCharSequence(R.id.clock_date, "setFormat12Hour", format)
@@ -285,8 +285,8 @@ class ClockWidget : AppWidgetProvider() {
         private fun widthOfTime(context: Context): Float {
             val locale = context.resources.configuration.locales[0]
             return maxOf(
-                widthOfTime(context, withSmallAmPm(DateFormat.getBestDateTimePattern(locale, "hm"))),
-                widthOfTime(context, DateFormat.getBestDateTimePattern(locale, "Hm")),
+                widthOfTime(context, withSmallAmPm(timePattern(locale, is24Hour = false))),
+                widthOfTime(context, timePattern(locale, is24Hour = true)),
             ) + 2 * SIDE_PADDING + 1
         }
 

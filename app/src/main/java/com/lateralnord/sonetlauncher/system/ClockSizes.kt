@@ -38,7 +38,7 @@ class ClockSizes(context: Context, private val line: Float, private val is24Hour
         descent = font.descent / MEASURED_AT
         lineHeight = (font.descent - font.ascent) / MEASURED_AT
         digitHeight = Rect().also { paint.getTextBounds("0", 0, 1, it) }.height() / MEASURED_AT
-        val pattern = if (is24Hour) DateFormat.getBestDateTimePattern(locale, "Hm") else ClockWidget.withSmallAmPm(DateFormat.getBestDateTimePattern(locale, "hm"))
+        val pattern = timePattern(locale, is24Hour).let { if (is24Hour) it else ClockWidget.withSmallAmPm(it) }
         // In the morning and the evening, with two digits.
         timeWidth = listOf(10, 22).maxOf { hour ->
             val time = Calendar.getInstance().apply { set(2026, 0, 1, hour, 48) }
