@@ -31,7 +31,11 @@ function arrange() {
   const step = slides[1].offsetLeft - slides[0].offsetLeft
   const from = slides.map(slide => (place(slide) - reel.scrollLeft) / step)
   const away = from.map(Math.abs)
-  slides.forEach((slide, i) => slide.style.setProperty('--from', from[i].toFixed(3)))
+  slides.forEach((slide, i) => {
+    slide.style.setProperty('--from', from[i].toFixed(3))
+    // Those that have faded out can't be tapped or focused either.
+    slide.style.visibility = from[i] > 4.99 ? 'hidden' : ''
+  })
   return away.indexOf(Math.min(...away))
 }
 
