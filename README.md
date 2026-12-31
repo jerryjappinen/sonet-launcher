@@ -29,9 +29,9 @@ You can download the APK from GitHub: [github.com/jerryjappinen/sonet-launcher/r
 
 Sonet shows apps in simple vertical, alphabetized lists. Apps can be grouped into sections or folders by drag and dropping.
 
-To add widgets, long press your wallpaper to open the widget panel.
+To customize Sonet, long press your wallpaper to open the customization panel. The app comes with some custom wallpapers, and Material You is fully supported.
 
-The app comes with some custom wallpapers, and Material You is fully supported. To access customization options, swipe left in the widget panel.
+To add widgets, swipe left in the customization panel.
 
 ## Lockdown mode
 
@@ -39,7 +39,7 @@ Lockdown mode prevents accidental manipulation of the home screen, which causes 
 
 Once turned on, reorganizing apps and renaming folders is disabled.
 
-To turn on lockdown mode, open the widget panel, swipe left and then press the lock button. Note that you can also disable swipe gestures from the last page of the customization panel.
+To turn on lockdown mode, open the customization panel and press the lock button. Note that you can also disable swipe gestures from the last page of the customization panel.
 
 To turn lockdown mode off, press and hold your wallpaper for five seconds. The customization panel opens, and you can press the lock button again.
 

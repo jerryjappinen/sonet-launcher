@@ -121,6 +121,7 @@ import com.lateralnord.sonetlauncher.data.OwnWidget
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.system.ClockLook
+import com.lateralnord.sonetlauncher.system.ClockText
 import com.lateralnord.sonetlauncher.system.ClockWidget
 import com.lateralnord.sonetlauncher.system.MediaWidget
 import com.lateralnord.sonetlauncher.system.NotificationDots
@@ -345,7 +346,7 @@ fun Modifier.tracked(bounds: MutableMap<String, Rect>, key: String, onPlaced: (R
 /**
  * A widget in the list: full width unless the user made it narrower, in which case it sits
  * on the left or in the middle, like the app names (Launcher preferences). A long press is
- * reported to [onLongPress] (which starts [resizing]); the widget itself handles every other
+ * reported to [onLongPress], with the text of Sonet's clock it's on, if any (which starts [resizing]); the widget itself handles every other
  * touch. While [resizing], a frame shows around it, with an X in the top right corner that
  * removes it ([onRemove]) and handles where the widget can change size: dragging the top or
  * bottom handle changes its height, a side handle its width, and letting go saves the size
@@ -358,7 +359,7 @@ fun WidgetRow(
     info: AppWidgetProviderInfo,
     host: WidgetHost,
     // Null: it can't be moved or resized.
-    onLongPress: ((x: Float, y: Float) -> Unit)?,
+    onLongPress: ((x: Float, y: Float, on: ClockText?) -> Unit)?,
     onLongPressMove: (x: Float, y: Float) -> Unit,
     onLongPressEnd: (canceled: Boolean) -> Unit,
     pressed: Boolean,
@@ -400,7 +401,8 @@ fun WidgetRow(
         val notifications by NotificationDots.count.collectAsState()
         LaunchedEffect(view, notifications) { view.updateAppWidget(ClockWidget.views(context)) }
     }
-    view.onLongPress = onLongPress
+    val isClock = info.provider == ClockWidget.component(context)
+    view.onLongPress = onLongPress?.let { report -> { x, y -> report(x, y, if (isClock) ClockWidget.textAt(view, x, y) else null) } }
     view.onLongPressMove = onLongPressMove
     view.onLongPressEnd = onLongPressEnd
 

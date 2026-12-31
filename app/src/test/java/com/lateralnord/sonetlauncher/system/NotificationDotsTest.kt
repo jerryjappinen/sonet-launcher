@@ -37,14 +37,14 @@ class NotificationDotsTest {
 
     @Test fun `the clock counts what's in the shade, but not what's always there`() {
         fun one(group: String, ongoing: Boolean = false, summary: Boolean = false) = InShade(group, ongoing, summary)
-        assertEquals(0, countedNotifications(emptyList()))
-        assertEquals(2, countedNotifications(listOf(one("a"), one("b"))))
-        assertEquals(1, countedNotifications(listOf(one("a"), one("b", ongoing = true))))
+        assertEquals(0, countedNotifications(emptyList()).size)
+        assertEquals(2, countedNotifications(listOf(one("a"), one("b"))).size)
+        assertEquals(1, countedNotifications(listOf(one("a"), one("b", ongoing = true))).size)
         // Three messages under one summary.
-        assertEquals(3, countedNotifications(listOf(one("a", summary = true), one("a"), one("a"), one("a"))))
-        assertEquals(1, countedNotifications(listOf(one("a", summary = true))))
+        assertEquals(3, countedNotifications(listOf(one("a", summary = true), one("a"), one("a"), one("a"))).size)
+        assertEquals(1, countedNotifications(listOf(one("a", summary = true))).size)
         // Only the ongoing one is in the group: the summary just repeats it.
-        assertEquals(0, countedNotifications(listOf(one("a", summary = true), one("a", ongoing = true))))
+        assertEquals(0, countedNotifications(listOf(one("a", summary = true), one("a", ongoing = true))).size)
     }
 
     @Test fun `an ongoing notification shows a dot only in a category of its own`() {

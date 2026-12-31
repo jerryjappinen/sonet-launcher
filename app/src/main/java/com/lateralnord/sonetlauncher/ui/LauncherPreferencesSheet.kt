@@ -86,14 +86,14 @@ import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 /**
- * The home screen's sheet, from a long press on empty space, in two pages side by side: widgets to
- * add, then the launcher preferences. A bottom sheet half the screen tall, the same for both pages.
- * On a phone without any widgets to add, only the preferences, without page dots.
+ * The home screen's sheet, from a long press on empty space, in pages side by side: the wallpapers and
+ * other preferences that are used the most, then widgets to add, then the rest of the preferences. A
+ * bottom sheet half the screen tall, the same for every page. On a phone without any widgets to add,
+ * only the preferences.
  * No dimming behind it, so each
  * choice shows on the home screen right away. Choices apply (and are saved) as soon as they're
  * picked. Picking a widget, or Hidden apps (under the widgets), slides the sheet away first. Swiping the sheet
- * down, tapping the home screen above it, or Back closes it. The less common preferences are on
- * a page of their own. About, or the question whether to lock the preferences,
+ * down, tapping the home screen above it, or Back closes it. About, or the question whether to lock the preferences,
  * takes the place of all this until it's closed, with the sheet as tall as it was. Only with one of
  * those is the home screen dimmed, and a tap on it goes back.
  */
@@ -158,7 +158,7 @@ internal fun LauncherPreferencesSheet(
     onShowLicenses: () -> Unit,
     onDismiss: () -> Unit,
     // The page it opens on: the first one, if this isn't there.
-    startPage: SheetPage = SheetPage.Widgets,
+    startPage: SheetPage = SheetPage.Options,
     // It has closed, on this page.
     onClosed: (SheetPage) -> Unit = {},
     // See [PeekingSheet].
@@ -211,7 +211,7 @@ internal fun LauncherPreferencesSheet(
                     .graphicsLayer { alpha = (1f - 2f * panel).coerceAtLeast(0f) }
                     .then(if (openPanel != null) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
-                // Pages side by side: the widgets, the preferences, and those that are less often needed. As
+                // Pages side by side: the preferences, the widgets, and the preferences that are less often needed. As
                 // tall as each other, so the sheet doesn't change height between them.
                 // Without the widgets on a phone without any to add.
                 val shownPages = remember(withWidgets) { SheetPage.entries.filter { withWidgets || it != SheetPage.Widgets } }
@@ -239,7 +239,14 @@ internal fun LauncherPreferencesSheet(
                             }
                         },
                 ) {
-                    HorizontalPager(pages, Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) { page ->
+                    HorizontalPager(
+                        pages,
+                        Modifier.fillMaxSize(),
+                        // The widgets take long enough to build to make a swipe to them stutter, so they are
+                        // before that, once the sheet is still.
+                        beyondViewportPageCount = if (settled) 1 else 0,
+                        verticalAlignment = Alignment.Top,
+                    ) { page ->
                         when (shownPages[page]) {
                             // Sonet's own widget looks as it would on the home screen, which goes by this.
                             SheetPage.Widgets -> CompositionLocalProvider(LocalAppListStyle provides appListStyle) {
@@ -398,63 +405,67 @@ internal fun LauncherPreferencesSheet(
                                 }
                             }
                             SheetPage.More -> SettingsList(
-                                contentPadding = PaddingValues(top = SettingsTop, bottom = PageDotsRoom + navigationBar),
+                                contentPadding = PaddingValues(top = WidgetShelfGap, bottom = PageDotsRoom + navigationBar),
                                 modifier = Modifier.fillMaxSize().fadingBottom(PageDotsRoom + navigationBar),
                             ) {
-                                SettingToggle(
-                                    label = stringResource(R.string.high_contrast_text),
-                                    checked = highContrastText,
-                                    onCheckedChange = onHighContrastTextChange,
-                                )
-                                SettingToggle(
-                                    label = stringResource(R.string.strong_overlay),
-                                    checked = strongOverlay,
-                                    onCheckedChange = onStrongOverlayChange,
-                                )
-                                // On (the default) shows the status bar; saved the other way round, as "hide".
-                                SettingToggle(
-                                    label = stringResource(R.string.status_bar),
-                                    checked = !hideStatusBar,
-                                    onCheckedChange = { onHideStatusBarChange(!it) },
-                                )
-                                // Turns on notifications too, if they're off.
-                                SettingToggle(
-                                    label = stringResource(R.string.notifications_per_app),
-                                    checked = notificationsPerApp,
-                                    onCheckedChange = onNotificationsPerAppChange,
-                                )
-                                // The swipes, apart from how things look.
-                                Spacer(Modifier.height(SettingGroupGap))
-                                SettingToggle(
-                                    label = stringResource(R.string.folder_swipe),
-                                    checked = folderSwipe,
-                                    onCheckedChange = onFolderSwipeChange,
-                                )
-                                // Only works with the one above, so it's only there with it.
-                                AnimatedVisibility(
-                                    visible = folderSwipe,
-                                    enter = expandVertically() + fadeIn(),
-                                    exit = shrinkVertically() + fadeOut(),
-                                ) {
+                                SettingGroup {
                                     SettingToggle(
-                                        label = stringResource(R.string.last_folder_swipe),
-                                        checked = lastFolderSwipe,
-                                        onCheckedChange = onLastFolderSwipeChange,
+                                        label = stringResource(R.string.high_contrast_text),
+                                        checked = highContrastText,
+                                        onCheckedChange = onHighContrastTextChange,
+                                    )
+                                    SettingToggle(
+                                        label = stringResource(R.string.strong_overlay),
+                                        checked = strongOverlay,
+                                        onCheckedChange = onStrongOverlayChange,
+                                    )
+                                    // On (the default) shows the status bar; saved the other way round, as "hide".
+                                    SettingToggle(
+                                        label = stringResource(R.string.status_bar),
+                                        checked = !hideStatusBar,
+                                        onCheckedChange = { onHideStatusBarChange(!it) },
+                                    )
+                                    // Turns on notifications too, if they're off.
+                                    SettingToggle(
+                                        label = stringResource(R.string.notifications_per_app),
+                                        checked = notificationsPerApp,
+                                        onCheckedChange = onNotificationsPerAppChange,
                                     )
                                 }
-                                SettingToggle(
-                                    label = stringResource(R.string.swipe_down),
-                                    checked = swipeDown,
-                                    onCheckedChange = onSwipeDownChange,
-                                )
+                                // The swipes, apart from how things look.
+                                SettingGroup {
+                                    SettingToggle(
+                                        label = stringResource(R.string.folder_swipe),
+                                        checked = folderSwipe,
+                                        onCheckedChange = onFolderSwipeChange,
+                                    )
+                                    // Only works with the one above, so it's only there with it.
+                                    AnimatedVisibility(
+                                        visible = folderSwipe,
+                                        enter = expandVertically() + fadeIn(),
+                                        exit = shrinkVertically() + fadeOut(),
+                                    ) {
+                                        SettingToggle(
+                                            label = stringResource(R.string.last_folder_swipe),
+                                            checked = lastFolderSwipe,
+                                            onCheckedChange = onLastFolderSwipeChange,
+                                        )
+                                    }
+                                    SettingToggle(
+                                        label = stringResource(R.string.swipe_down),
+                                        checked = swipeDown,
+                                        onCheckedChange = onSwipeDownChange,
+                                    )
+                                }
                                 // Ways to get to apps, and to what they offer.
-                                Spacer(Modifier.height(SettingGroupGap))
-                                SettingToggle(label = stringResource(R.string.search_button), checked = search, onCheckedChange = onSearchChange)
-                                SettingToggle(
-                                    label = stringResource(R.string.long_press_actions),
-                                    checked = quickActions,
-                                    onCheckedChange = onQuickActionsChange,
-                                )
+                                SettingGroup {
+                                    SettingToggle(label = stringResource(R.string.search_button), checked = search, onCheckedChange = onSearchChange)
+                                    SettingToggle(
+                                        label = stringResource(R.string.long_press_actions),
+                                        checked = quickActions,
+                                        onCheckedChange = onQuickActionsChange,
+                                    )
+                                }
                                 // Under the widgets, if there are any.
                                 if (!withWidgets) onShowHiddenApps?.let { show ->
                                     Spacer(Modifier.height(SettingGroupGap))
@@ -528,7 +539,7 @@ internal fun LauncherPreferencesSheet(
 private enum class PreferencesPanel { About, Lock }
 
 /** The sheet's pages, from left to right. */
-internal enum class SheetPage { Widgets, Options, More }
+internal enum class SheetPage { Options, Widgets, More }
 
 /** How tall the sheet's pages are: half the screen, so there's room for both the list above it and them. */
 @Composable
@@ -652,8 +663,7 @@ private val EvenGapMin = 12.dp
 private const val ChoicesPulse = 1.12f
 private const val ChoicesPulseMillis = 110
 
-/** Above the first of the less common preferences, and between groups of them. */
-private val SettingsTop = 20.dp
+/** Above Hidden apps, where it comes after the less common preferences. */
 private val SettingGroupGap = 14.dp
 
 /** How long the stroke across the bell takes to be drawn, or to go. */
