@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.ProfileKind
@@ -86,6 +87,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lateralnord.sonetlauncher.data.AppEntry
+import com.lateralnord.sonetlauncher.data.AppGroup
+import com.lateralnord.sonetlauncher.data.Draggable
+import com.lateralnord.sonetlauncher.data.GroupSection
 import com.lateralnord.sonetlauncher.data.AppListStyle
 import com.lateralnord.sonetlauncher.data.AppRepository
 import com.lateralnord.sonetlauncher.system.DottedApp
@@ -422,9 +426,9 @@ val DropLineEdge = DividerHeight / 2 + RowVerticalPadding
  * ([active]), a line shows where its new section would start.
  */
 @Composable
-fun GapRow(height: Dp, active: Boolean, modifier: Modifier = Modifier) {
+fun GapRow(height: Dp, active: Boolean, modifier: Modifier = Modifier, linePadding: Dp? = null) {
     Box(modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
-        SectionLine(active)
+        SectionLine(active, linePadding)
     }
 }
 
@@ -624,13 +628,57 @@ internal fun Modifier.fromTopLeft(): Modifier = layout { measurable, constraints
     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
 }
 
+/** A folder's row, in the main list or in another folder. */
+@Composable
+fun FolderRow(
+    section: GroupSection,
+    style: RowStyle,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    gestures: Modifier = Modifier,
+    contentModifier: Modifier = Modifier,
+    visibleModifier: Modifier = Modifier,
+    highlighted: Boolean = false,
+    pressed: Boolean = false,
+    dimmed: Boolean = false,
+    horizontalPadding: Dp = homeListPadding(LocalAppListStyle.current),
+    accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
+) {
+    val apps = section.allApps
+    val dot = apps.any { hasDot(it) }
+    ListRow(
+        title = section.group.name,
+        dot = dot,
+        style = style.forFolder(LocalAppListStyle.current),
+        onClick = onOpen,
+        gestures = gestures,
+        // Only apps have icons.
+        leading = null,
+        landingPlace = LandingPlace.Folder(section.group.id),
+        horizontalPadding = horizontalPadding,
+        verticalPadding = FolderRowVerticalPadding,
+        onClickLabel = stringResource(R.string.a11y_open_folder),
+        accessibilityActions = accessibilityActions,
+        stateDescription = listOfNotNull(
+            pluralStringResource(R.plurals.a11y_folder_state, apps.size, apps.size),
+            if (dot) stringResource(R.string.a11y_has_notifications) else null,
+        ).joinToString(),
+        highlighted = highlighted,
+        pressed = pressed,
+        dimmed = dimmed,
+        modifier = modifier,
+        contentModifier = contentModifier,
+        visibleModifier = visibleModifier,
+    )
+}
+
 /**
- * What follows the finger while an app is dragged: its icon, or its name in the list styles
- * without icons. Centered on the finger, just above it so the finger doesn't cover it.
+ * What follows the finger while an app or a folder is dragged: its icon, or its name if it has none, as in
+ * the list styles without icons. Centered on the finger, just above it so the finger doesn't cover it.
  * [pointer] is read at layout time, so moving the finger doesn't recompose.
  */
 @Composable
-fun DragGhost(app: AppEntry, pointer: () -> Offset, style: RowStyle, iconSize: Dp) {
+fun DragGhost(app: Draggable, pointer: () -> Offset, style: RowStyle, iconSize: Dp) {
     val lift = with(LocalDensity.current) { (iconSize / 4).roundToPx() }
     Box(
         Modifier.fromTopLeft().layout { measurable, constraints ->
@@ -676,9 +724,22 @@ fun LandingGhost(landing: Landing, style: RowStyle, iconSize: Dp) {
     ) { Dragged(app, style, iconSize) }
 }
 
-/** An app while it's dragged: its icon, or its name in the list styles without icons. */
+/** An app while it's dragged: its icon, or its name in the list styles without icons. Or a folder: its name. */
 @Composable
-private fun Dragged(app: AppEntry, style: RowStyle, iconSize: Dp) {
+private fun Dragged(app: Draggable, style: RowStyle, iconSize: Dp) = when (app) {
+    is AppEntry -> DraggedApp(app, style, iconSize)
+    is AppGroup -> style.forFolder(LocalAppListStyle.current).let { folderStyle ->
+        Text(
+            text = app.name,
+            style = rowTitleStyle(folderStyle).copy(shadow = folderStyle.textShadow),
+            color = folderStyle.text,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun DraggedApp(app: AppEntry, style: RowStyle, iconSize: Dp) {
     if (LocalAppListStyle.current.showsIcons) {
         CompositionLocalProvider(LocalIconTint provides style.text) { AppIcon(app, iconSize) }
     } else {

@@ -208,6 +208,7 @@ internal suspend fun PointerInputScope.detectSwipeUpFromFolder(
     val folder = folderAt(down.position) ?: return@awaitEachGesture
     val velocity = VelocityTracker().apply { addPointerInputChange(down) }
     var swiping = false
+    var still = true
     var ended = false
     try {
         while (true) {
@@ -216,6 +217,9 @@ internal suspend fun PointerInputScope.detectSwipeUpFromFolder(
             val moved = change.position - down.position
             if (!swiping) {
                 if (change.changedToUpIgnoreConsumed()) break
+                // Held still first, the folder is dragged instead.
+                if (still && change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis) break
+                if (moved.getDistance() >= viewConfiguration.touchSlop) still = false
                 // It may go sideways first, for as long as it likes. Once it's gone up or down as
                 // far as it takes to scroll the list, it's a swipe if it's going up.
                 if (abs(moved.y) < viewConfiguration.touchSlop) continue

@@ -12,14 +12,19 @@ import java.util.UUID
 /**
  * A user-made group of apps. [members] are [AppEntry.key]s: all of them, whatever section they're
  * in. Below each of [dividers] is a section with its members; the others are in the
- * first section.
+ * first section. A group can be inside another, its [parent] (an id), but only one level deep. Null: on
+ * the main level.
  */
 data class AppGroup(
     val id: String,
     val name: String,
     val members: List<String>,
     val dividers: List<Divider> = emptyList(),
-)
+    val parent: String? = null,
+) : Draggable
+
+/** What can be dragged on the home screen: an app or a group. */
+sealed interface Draggable
 
 /**
  * The group without [gone]. A section left empty disappears with its divider; if that's the first
@@ -60,6 +65,44 @@ internal fun AppGroup.withSections(sections: List<Pair<String?, List<String>>>):
     )
 }
 
+/**
+ * These groups, none too deep or too small. A group has to hold at least [GroupStore.MIN_MEMBERS] things
+ * (apps, or groups inside it): of one with less, what's left moves up a level, to its parent or the main list.
+ */
+internal fun List<AppGroup>.tidied(): List<AppGroup> {
+    val topIds = filter { it.parent == null }.mapTo(HashSet()) { it.id }
+    val (nested, small) = filter { it.parent in topIds }.partition { it.members.size >= GroupStore.MIN_MEMBERS }
+    val nestedIds = nested.mapTo(HashSet()) { it.id }
+    // Of any others, the parent is gone, or in another group itself.
+    val top = filter { it.parent !in topIds }.map { group ->
+        val left = small.filter { it.parent == group.id }.flatMap { it.members }
+        if (left.isEmpty()) group.copy(parent = null)
+        else group.copy(parent = null).with(left, nextTo = group.dividers.lastOrNull()?.members?.firstOrNull())
+    }
+    val kept = top.filter { group -> group.members.size + nested.count { it.parent == group.id } >= GroupStore.MIN_MEMBERS }
+        .associateBy { it.id }
+    val nestedById = nested.associateBy { it.id }
+    // In the order they were.
+    return mapNotNull { group ->
+        if (group.id in nestedIds) nestedById.getValue(group.id).let { if (it.parent in kept) it else it.copy(parent = null) }
+        else kept[group.id]
+    }
+}
+
+/** These groups with only the members that are [visible], each group and app where it shows then. */
+internal fun List<AppGroup>.showing(visible: Set<String>): List<AppGroup> =
+    map { group -> group.copy(members = group.members.filter { it in visible }) }.tidied()
+
+/**
+ * These groups with [id] inside [parent], or on the main level if that's null. Groups that were inside it
+ * end up next to it there, as there's only one level. Nothing changes if [parent] can't hold groups.
+ */
+internal fun List<AppGroup>.withGroupIn(id: String, parent: String?): List<AppGroup> {
+    if (parent == null) return map { if (it.id == id) it.copy(parent = null) else it }
+    if (parent == id || none { it.id == parent && it.parent == null }) return this
+    return map { if (it.id == id || it.parent == id) it.copy(parent = parent) else it }
+}
+
 /** A folder's name as it's saved: no spaces around it, and only one at a time within it. */
 fun cleanFolderName(name: String): String = name.replace(Whitespace, " ").trim()
 
@@ -87,8 +130,7 @@ private val EmojiMarks = setOf(0xFE0F, 0x20E3)
 
 /**
  * Persists the user's app groups. An app belongs to at most one group, and a group always
- * holds at least [MIN_MEMBERS] apps: one left with fewer is ungrouped, its app going back
- * to the main list.
+ * holds at least [MIN_MEMBERS] apps or other groups: see [tidied].
  */
 class GroupStore(context: Context) {
     private val prefs = context.getSharedPreferences("app_groups", Context.MODE_PRIVATE)
@@ -98,11 +140,11 @@ class GroupStore(context: Context) {
 
     /**
      * Creates a group holding [members] (taken out of any other group), split by [dividers], and
-     * returns its id.
+     * returns its id. It's inside [parent], if there is one: if nothing else is left in that, it takes its place.
      */
-    fun create(name: String, members: List<String>, dividers: List<Divider> = emptyList()): String {
+    fun create(name: String, members: List<String>, dividers: List<Divider> = emptyList(), parent: String? = null): String {
         val id = UUID.randomUUID().toString()
-        update { groups -> groups.withoutMembers(members) + AppGroup(id, name, members.distinct(), dividers) }
+        update { groups -> groups.withoutMembers(members) + AppGroup(id, name, members.distinct(), dividers, parent) }
         return id
     }
 
@@ -130,6 +172,9 @@ class GroupStore(context: Context) {
         prefs.edit { putBoolean(KEY_SEEDED, true) }
         return grouped
     }
+
+    /** Moves a group into another, or to the main level: see [withGroupIn]. */
+    fun move(id: String, parent: String?) = update { it.withGroupIn(id, parent) }
 
     fun rename(id: String, name: String) =
         update { groups -> groups.map { if (it.id == id) it.copy(name = name) else it } }
@@ -168,7 +213,7 @@ class GroupStore(context: Context) {
 
     /** Every change goes through here, so no change can leave a group too small. */
     private fun update(transform: (List<AppGroup>) -> List<AppGroup>) {
-        val next = transform(_groups.value).withoutSmallGroups()
+        val next = transform(_groups.value).tidied()
         prefs.edit { putString(KEY, write(next)) }
         _groups.value = next
     }
@@ -184,13 +229,13 @@ class GroupStore(context: Context) {
                 members = List(members.length()) { members.getString(it) },
                 // Groups saved before they could have sections have none.
                 dividers = obj.optJSONArray("dividers")?.let(::dividersFromJson).orEmpty(),
+                // Nor could they be inside another.
+                parent = obj.optString("parent").ifEmpty { null },
             )
         }
     }.getOrDefault(emptyList())
         // Launchers from before the minimum may have saved one-app groups.
-        .withoutSmallGroups()
-
-    private fun List<AppGroup>.withoutSmallGroups() = filter { it.members.size >= MIN_MEMBERS }
+        .tidied()
 
     private fun write(groups: List<AppGroup>): String = JSONArray().apply {
         groups.forEach { group ->
@@ -199,12 +244,13 @@ class GroupStore(context: Context) {
                 put("name", group.name)
                 put("members", JSONArray(group.members))
                 if (group.dividers.isNotEmpty()) put("dividers", dividersToJson(group.dividers))
+                group.parent?.let { put("parent", it) }
             })
         }
     }.toString()
 
     companion object {
-        /** A group of one app is just that app: it's ungrouped instead. */
+        /** A group of one thing is just that: it's ungrouped instead. */
         const val MIN_MEMBERS = 2
         private const val KEY = "groups"
         private const val KEY_SEEDED = "defaults_seeded"

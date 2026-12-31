@@ -32,7 +32,7 @@ data class AppEntry(
      * It's listed, moved and hidden like an app, and its icon is always in color.
      */
     val shortcutId: String? = null,
-) {
+) : Draggable {
     val isShortcut: Boolean get() = shortcutId != null
 
     val packageName: String get() = component.packageName
@@ -75,8 +75,14 @@ fun appOrder(): Comparator<AppEntry> {
 /** A group with its installed apps, alphabetical. */
 data class GroupSection(
     val group: AppGroup,
+    /** Those right in the group. */
     val apps: List<AppEntry>,
+    /** The groups inside it, in order. */
+    val nested: List<GroupSection> = emptyList(),
 ) {
+    /** Also those in the groups inside it. */
+    val allApps: List<AppEntry> get() = apps + nested.flatMap { it.apps }
+
     /** [apps] in the group's sections, without empty ones. */
     val sections: List<MainSection> by lazy {
         val dividerOf = buildMap { group.dividers.forEach { d -> d.members.forEach { put(it, d.id) } } }
@@ -107,7 +113,13 @@ data class AppSections(
 ) {
     val mainApps: List<AppEntry> get() = main.flatMap { it.apps }
 
-    fun group(id: String): GroupSection? = groups.firstOrNull { it.group.id == id }
+    /** The one with [id], on the main level or inside another. */
+    fun group(id: String): GroupSection? = groups.firstOrNull { it.group.id == id } ?: groups.firstNotNullOfOrNull { it.nested(id) }
+
+    /** The one that [id] is inside of, if any. */
+    fun parentOf(id: String): GroupSection? = groups.firstOrNull { it.nested(id) != null }
+
+    private fun GroupSection.nested(id: String) = nested.firstOrNull { it.group.id == id }
 }
 
 /**
@@ -118,7 +130,8 @@ data class AppSections(
  * - Hidden apps ([hiddenKeys]) are in neither, only in [AppSections.hidden]. They keep their
  *   section, so unhiding puts them back there.
  * - Only installed, visible apps count towards a group: one with fewer than
- *   [GroupStore.MIN_MEMBERS] of them isn't shown as a group, and its app is in the main list.
+ *   [GroupStore.MIN_MEMBERS] of them isn't shown as a group, and its app is a level up: in the
+ *   main list, or the group that one is inside of. The same goes for a group with only a group in it.
  *   (Hidden and uninstalled apps also leave their group for good, see LauncherViewModel; this
  *   covers what's left, such as apps that are disabled.)
  * - The main list is split into sections as [layout] says; apps no section claims join its
@@ -143,13 +156,17 @@ fun partitionApps(
         .filter { it.key !in onButtons }
         .partition { it.key in hiddenKeys }
     val visibleKeys = apps.mapTo(HashSet()) { it.key }
-    val shownGroups = groups.filter { g -> g.members.count { it in visibleKeys } >= GroupStore.MIN_MEMBERS }
+    // Where each app and group shows, if it's in a group: without members that don't show.
+    val shownGroups = groups.showing(visibleKeys)
     val groupOf = buildMap { shownGroups.forEach { g -> g.members.forEach { put(it, g.id) } } }
-    val (grouped, ungrouped) = apps.partition { it.key in groupOf }
-    val appsByGroup = grouped.groupBy { groupOf.getValue(it.key) }
-    val sections = shownGroups
-        .mapNotNull { g -> appsByGroup[g.id]?.let { GroupSection(g, it) } }
-        .sortedWith(compareBy(folderOrder(nameOrder)) { it.group.name })
+    val ungrouped = apps.filter { it.key !in groupOf }
+    val appsByGroup = apps.filter { it.key in groupOf }.groupBy { groupOf.getValue(it.key) }
+    val saved = groups.associateBy { it.id }
+    val inOrder = compareBy<GroupSection, String>(folderOrder(nameOrder)) { it.group.name }
+    fun sectionsIn(parent: String?): List<GroupSection> = shownGroups.filter { it.parent == parent }
+        .map { GroupSection(saved.getValue(it.id), appsByGroup[it.id].orEmpty(), if (parent == null) sectionsIn(it.id) else emptyList()) }
+        .sortedWith(inOrder)
+    val sections = sectionsIn(null)
     val dividers = layout.dividers
     val dividerOf = buildMap { dividers.forEachIndexed { i, d -> d.members.forEach { put(it, i) } } }
     val inTop = layout.top.toHashSet()
