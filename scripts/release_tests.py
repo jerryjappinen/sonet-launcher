@@ -557,6 +557,13 @@ def long_lists():
     check("the list is too long for the screen", not has("Contacts"))
     swipe(EMPTY_X, 900, EMPTY_X, 1500)
     check("the list scrolls", has("Contacts"))
+    # Part way: the list shrinks towards the top of the screen, where its edge would show otherwise.
+    swipe(EMPTY_X, 1200, EMPTY_X, 1100, 1)
+    time.sleep(1)
+    picture("long-list")
+    press_empty()
+    picture("long-list-behind-sheet")
+    home()
 
     start_with(app_groups=with_folder(everything), hidden_apps=NONE_HIDDEN)
     tap_at(*folder_at("Google"))
@@ -1982,6 +1989,23 @@ def sheet_buttons():
     time.sleep(1)
     check("Font size opens Android's settings", "settings" in front().lower())
     home()
+
+
+@test(animated=True)
+def sheet_scrolling():
+    """Scrolling a page of the preferences to its top doesn't close them, and a swipe down from there does"""
+    preferences()
+    dots = middle(text("about"))[1]
+    for page, at_top in (("widgets", WIDGET), ("settings", text("high_contrast_text"))):
+        tap_at(540, dots)
+        settle(1)
+        for seconds in (0.15, 0.6):
+            swipe(EMPTY_X, 2000, EMPTY_X, 1700)
+            swipe(EMPTY_X, 1400, EMPTY_X, 2250, seconds)
+            time.sleep(0.5)
+            check(f"scrolling the {page} to their top leaves them open ({seconds} s)", has(at_top))
+    swipe(EMPTY_X, 1400, EMPTY_X, 2250)
+    wait_for("a swipe down from the top closes them", lambda: at_home() and not has(text("high_contrast_text")), 3)
 
 
 @test

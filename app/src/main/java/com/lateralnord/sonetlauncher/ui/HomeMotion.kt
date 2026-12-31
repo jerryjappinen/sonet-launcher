@@ -104,16 +104,15 @@ internal const val SheetFollowStiffness = 500f
 internal const val SheetFollowOpenStiffness = 650f
 
 /**
- * How far up to move the list, scaled by [scale] around its center, for it to end at [top]: only
+ * How far up to move the list, scaled by [scale] towards its top, for it to end at [top]: only
  * as far as its first item can go without leaving its usual place at the top of the screen. A list
  * that fills the screen doesn't move.
  */
 internal fun LazyListLayoutInfo.liftAbove(top: Float, scale: Float): Float {
     val first = visibleItemsInfo.firstOrNull()?.takeIf { it.index == 0 } ?: return 0f
     val last = visibleItemsInfo.last()
-    val center = viewportSize.height / 2f
     /** Where an item's [offset] is on the screen. */
-    fun onScreen(offset: Int) = center + (offset + beforeContentPadding - center) * scale
+    fun onScreen(offset: Int) = (offset + beforeContentPadding) * scale
     val room = onScreen(first.offset) - beforeContentPadding
     return (onScreen(last.offset + last.size) - top).coerceAtMost(room).coerceAtLeast(0f)
 }

@@ -5,6 +5,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.Crossfade
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.animation.core.Animatable
@@ -1236,6 +1237,9 @@ fun LauncherScreen(
                     .behindSearch(searchOpen, searchFade)
                     .graphicsLayer {
                         val scale = 1f - SheetListShrink * sheetShrink.value
+                        // Towards the top: a scrolled list would look cut off if it came away from the
+                        // screen's edge there. At the bottom, the sheet covers that.
+                        transformOrigin = TransformOrigin(0.5f, 0f)
                         scaleX = scale
                         scaleY = scale
                         translationY = -sheetLift(sheetCover.value, sheetOpenCover.value, sheetShrink.value) { cover ->

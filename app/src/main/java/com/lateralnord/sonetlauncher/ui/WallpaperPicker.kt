@@ -1,6 +1,5 @@
 package com.lateralnord.sonetlauncher.ui
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Column
@@ -51,9 +50,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -66,7 +62,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.Wallpaper
@@ -91,7 +86,7 @@ internal fun WallpaperRow(current: Wallpaper?, onPick: (Wallpaper) -> Unit, onMo
         Row(
             Modifier
                 .fillMaxWidth()
-                .nestedScroll(remember(scroll) { StopAtEnd(scroll) })
+                .stopAtEnd(scroll)
                 .horizontalScroll(scroll)
                 // At least as wide as the sheet, so that on a wide one, with nothing to scroll, the
                 // pictures are in the middle.
@@ -106,39 +101,6 @@ internal fun WallpaperRow(current: Wallpaper?, onPick: (Wallpaper) -> Unit, onMo
             MoreWallpapersButton(onMore)
         }
     }
-}
-
-/**
- * Nested-scroll hook for a row that scrolls sideways, in a pager: a swipe that has scrolled the row ends
- * at the row's end, rather than going on to the page after. One that starts there does change the page.
- */
-private class StopAtEnd(private val scroll: ScrollState) : NestedScrollConnection {
-    private var gestureActive = false
-    private var scrolled = false
-
-    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-        if (source == NestedScrollSource.UserInput && !gestureActive) {
-            gestureActive = true
-            scrolled = false
-        }
-        return Offset.Zero
-    }
-
-    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-        if (consumed.x != 0f) scrolled = true
-        return if (stops) Offset(available.x, 0f) else Offset.Zero
-    }
-
-    override suspend fun onPreFling(available: Velocity): Velocity {
-        gestureActive = false
-        return Velocity.Zero
-    }
-
-    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
-        if (stops) Velocity(available.x, 0f) else Velocity.Zero
-
-    /** Not at the start, where the row stretches: there's no page before. */
-    private val stops get() = scrolled && !scroll.canScrollForward
 }
 
 /**
