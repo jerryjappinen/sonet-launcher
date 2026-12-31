@@ -102,6 +102,16 @@
         <item quantity="many">%d di notifiche</item>
         <item quantity="other">%d notifiche</item>
     </plurals>
+    <string name="media_widget">Controlli multimediali</string>
+    <string name="media_nothing_playing">Nessuna riproduzione</string>
+    <string name="media_open_app">Apri %1$s</string>
+    <string name="media_set_up">Tocca per configurare</string>
+    <string name="media_access_reason">Sonet ha bisogno dell\'accesso alle notifiche per mostrare e controllare ciò che è in riproduzione. Il contenuto delle notifiche non lascerà il tuo dispositivo.</string>
+    <string name="media_play">Riproduci</string>
+    <string name="media_pause">Metti in pausa</string>
+    <string name="media_previous">Precedente</string>
+    <string name="media_next">Successivo</string>
+    <string name="media_position">Posizione</string>
     <string name="a11y_open">Apri</string>
     <string name="a11y_folder_name">Nome della cartella</string>
     <string name="a11y_open_folder">Apri cartella</string>

@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -65,6 +66,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.lateralnord.sonetlauncher.data.AppListStyle
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.foundation.layout.width
@@ -115,10 +117,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.MainSection
+import com.lateralnord.sonetlauncher.data.OwnWidget
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.system.ClockLook
 import com.lateralnord.sonetlauncher.system.ClockWidget
+import com.lateralnord.sonetlauncher.system.MediaWidget
 import com.lateralnord.sonetlauncher.system.NotificationDots
 import com.lateralnord.sonetlauncher.system.WidgetHost
 import com.lateralnord.sonetlauncher.system.WidgetView
@@ -362,9 +366,9 @@ fun WidgetRow(
     dragOffset: () -> Float,
     resizing: Boolean,
     onRemove: () -> Unit,
-    frameColor: Color,
-    // For Sonet's own widget.
-    accentColor: Color,
+    // That of the app names. Its colors are the frame's, and those of Sonet's own widgets.
+    style: RowStyle,
+    media: MediaSource,
     onResize: (width: Float?, height: Float?) -> Unit,
     onFrameBounds: (Rect) -> Unit,
     // How far the round buttons reach in from the end of the row: 0 without any.
@@ -377,14 +381,22 @@ fun WidgetRow(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
+    val frameColor = style.text
+    val showsMedia = widget.isOwn && widget.own == OwnWidget.Media
+    // The view stays while these change.
+    val currentStyle by rememberUpdatedState(style)
+    val currentMedia by rememberUpdatedState(media)
     // Made again for new theme colors, which a widget only reads when its view is made.
     // So is Sonet's own for a light or dark wallpaper, which its text goes by, as this color does.
     val onLight = info.provider == ClockWidget.component(context) && frameColor.luminance() < 0.5f
     val view = remember(widget.id, context, systemPaletteKey(), onLight) {
         host.onLightBackground = onLight
-        host.createView(context, widget, info).apply { setPadding(0, 0, 0, 0) }
+        host.createView(context, widget, info).apply {
+            setPadding(0, 0, 0, 0)
+            if (showsMedia) addView(ComposeView(context).apply { setContent { MediaControls(currentMedia, currentStyle) } })
+        }
     }
-    if (widget.isOwn) {
+    if (widget.isOwn && !showsMedia) {
         val notifications by NotificationDots.count.collectAsState()
         LaunchedEffect(view, notifications) { view.updateAppWidget(ClockWidget.views(context)) }
     }
@@ -393,8 +405,10 @@ fun WidgetRow(
     view.onLongPressEnd = onLongPressEnd
 
     val centered = LocalAppListStyle.current == AppListStyle.Centered
-    view.clockLook = ClockLook(centered, accentColor.toArgb()).takeIf { info.provider == ClockWidget.component(context) }
-    val heights = widgetHeightRange(info)
+    view.clockLook = ClockLook(centered, style.accent.toArgb()).takeIf { info.provider == ClockWidget.component(context) }
+    // The media controls have a few heights to pick from, and are saved as one of [MediaHeights].
+    val snapHeights = if (showsMedia) mediaHeights(density) else null
+    val heights = snapHeights?.let { it.first()..it.last() } ?: widgetHeightRange(info)
     // The size while a handle is being dragged; saved, and cleared, once the new size is stored.
     var dragHeight by remember(widget.id) { mutableStateOf<Dp?>(null) }
     var dragWidth by remember(widget.id) { mutableStateOf<Dp?>(null) }
@@ -405,15 +419,18 @@ fun WidgetRow(
     val snapScope = rememberCoroutineScope()
     val heightMotion = remember(widget.id) { SnapMotion(snapScope) }
     val widthMotion = remember(widget.id) { SnapMotion(snapScope) }
-    val defaultHeight = defaultWidgetHeight(info)
-    val height = (dragHeight ?: widget.height?.dp ?: defaultHeight).coerceIn(heights.start, heights.endInclusive)
+    val defaultHeight = snapHeights?.get(DefaultMediaHeight) ?: defaultWidgetHeight(info)
+    val savedHeight = widget.height?.let { saved ->
+        if (snapHeights == null) saved.dp else snapHeights[MediaHeights.indices.minBy { abs(MediaHeights[it] - saved) }]
+    }
+    val height = (dragHeight ?: savedHeight ?: defaultHeight).coerceIn(heights.start, heights.endInclusive)
     val resizingNow = dragHeight != null || dragWidth != null || heightMotion.offset != 0.dp || widthMotion.offset != 0.dp
 
     // Tell the widget how much room it has, so it can pick a layout to suit; not on every
     // step of a resize, only once it settles.
     var size by remember { mutableStateOf(IntSize.Zero) }
     LaunchedEffect(view, size, resizingNow) {
-        if (size == IntSize.Zero || resizingNow) return@LaunchedEffect
+        if (size == IntSize.Zero || resizingNow || showsMedia) return@LaunchedEffect
         val w = with(density) { size.width.toDp().value }
         val h = with(density) { size.height.toDp().value }
         view.updateAppWidgetSize(Bundle(), listOf(SizeF(w, h)))
@@ -471,11 +488,12 @@ fun WidgetRow(
             if (resizing) {
                 // Lambdas, not local functions: references to a local function count as equal even
                 // when it has captured new values, so the handles would keep calling the first one.
+                val heightPoints = snapHeights ?: listOf(defaultHeight)
                 val dragVertically = { dy: Dp ->
                     val pulled = ((pulledHeight ?: height) + dy).coerceIn(heights.start, heights.endInclusive)
                     val before = dragHeight ?: height
-                    val wasOn = pulledHeight?.let { it != before } ?: (before == defaultHeight)
-                    val to = snapped(pulled, listOf(defaultHeight), heights)
+                    val wasOn = pulledHeight?.let { it != before } ?: (before in heightPoints)
+                    val to = snapped(pulled, heightPoints, heights)
                     if (wasOn != (to != pulled)) heightMotion.jump(before, to)
                     pulledHeight = pulled
                     dragHeight = to
@@ -495,15 +513,24 @@ fun WidgetRow(
                 }
                 val end = {
                     if (dragHeight != null || dragWidth != null) {
-                        // Let go of anywhere, its width goes to the nearest point. Not its height, which can be any.
+                        // Let go of anywhere, its width goes to the nearest point. Its height can be any, but for the media controls'.
                         val w = dragWidth?.let { snapped(it, snapWidths, widths, within = Dp.Infinity) } ?: width
                         if (dragWidth != null) {
                             widthMotion.jump(width, w)
                             dragWidth = w
                         }
+                        val h = dragHeight?.let { if (snapHeights == null) it else snapped(it, snapHeights, heights, within = Dp.Infinity) }
+                        if (h != null && h != dragHeight) {
+                            heightMotion.jump(height, h)
+                            dragHeight = h
+                        }
                         // Within a hair of the full width counts as full width, so it keeps filling the row.
                         val newWidth = if (w >= widths.endInclusive - 1.dp) null else w.value
-                        val newHeight = if (dragHeight == defaultHeight) null else dragHeight?.value ?: widget.height
+                        val newHeight = when (h) {
+                            null -> widget.height
+                            defaultHeight -> null
+                            else -> if (snapHeights == null) h.value else MediaHeights[snapHeights.indexOf(h)]
+                        }
                         // Back where it was: there's nothing to store, which would end this.
                         if (newWidth == widget.width && newHeight == widget.height) { dragWidth = null; dragHeight = null }
                         else onResize(newWidth, newHeight)
@@ -679,7 +706,7 @@ private fun loadWidgetChoices(context: Context, host: WidgetHost): List<WidgetCh
     return host.availableWidgets().map { (info, app) ->
         val appName = app?.let { pm.getApplicationLabel(it).toString() } ?: info.provider.packageName
         WidgetChoice(info = info, label = info.loadLabel(pm), appName = appName)
-    }.sortedWith(compareBy<WidgetChoice> { it.info.provider.packageName != context.packageName }.thenBy(String.CASE_INSENSITIVE_ORDER, WidgetChoice::appName).thenBy(String.CASE_INSENSITIVE_ORDER, WidgetChoice::label))
+    }.sortedWith(compareBy<WidgetChoice> { host.ownWidget(it.info)?.ordinal ?: OwnWidget.entries.size }.thenBy(String.CASE_INSENSITIVE_ORDER, WidgetChoice::appName).thenBy(String.CASE_INSENSITIVE_ORDER, WidgetChoice::label))
 }
 
 /** What the picker shows for a widget, best first. */
@@ -692,11 +719,14 @@ private sealed interface WidgetPreview {
     class Picture(val image: ImageBitmap) : WidgetPreview
     /** No preview at all: the app's icon stands in. */
     class Icon(val image: ImageBitmap?) : WidgetPreview
+    /** Sonet's media controls, which Sonet draws itself. */
+    data object Media : WidgetPreview
 }
 
 /** Can take long, when the system is busy: not for the main thread. */
 private fun loadWidgetPreview(context: Context, host: WidgetHost, info: AppWidgetProviderInfo): WidgetPreview {
     if (info.provider == ClockWidget.component(context)) return WidgetPreview.Layout(ClockWidget.preview(context))
+    if (host.ownWidget(info) == OwnWidget.Media) return WidgetPreview.Media
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
         info.generatedPreviewCategories and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0
     ) {
@@ -860,7 +890,7 @@ private fun WidgetPreviewItem(choice: WidgetChoice, drag: ShelfDrag?, cellAlpha:
         shown.animateTo(1f)
     }
     val corner = dimensionResource(android.R.dimen.system_app_widget_background_radius)
-    val height = defaultWidgetHeight(info)
+    val height = if (info.provider == MediaWidget.component(context)) mediaHeights(density)[DefaultMediaHeight] else defaultWidgetHeight(info)
     val onLight = MaterialTheme.colorScheme.surfaceContainerHighest.luminance() > 0.5f
     // Widgets on the home screen get the screen's width, less its side margins, at most.
     val screenWidth = LocalWindowInfo.current.containerDpSize.width - WidgetHorizontalPadding * 2
@@ -931,6 +961,12 @@ private fun WidgetPreviewItem(choice: WidgetChoice, drag: ShelfDrag?, cellAlpha:
         // Shrunk to fit the cell, never enlarged.
         val scale = minOf(1f, maxWidth / width, maxHeight / layoutHeight)
         when (preview) {
+            is WidgetPreview.Media -> Box(Modifier.size(width * scale, layoutHeight * scale), contentAlignment = Alignment.Center) {
+                val color = MaterialTheme.colorScheme.onSurface
+                Box(Modifier.requiredSize(width, layoutHeight).graphicsLayer { scaleX = scale; scaleY = scale }) {
+                    MediaControlsPreview(RowStyle(text = color, accent = color, dot = color, titleSize = 16.sp))
+                }
+            }
             is WidgetPreview.Layout, is WidgetPreview.InitialLayout -> Box(Modifier.size(width * scale, layoutHeight * scale), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier

@@ -31,7 +31,7 @@ class SavedFiles(files: Map<String, Map<String, Any>> = emptyMap()) : ContextWra
 
         /** Every file that a store has. The wallpaper's isn't one: it's not kept in backups. */
         private val FILES = listOf(
-            "app_groups", "button_slots", "dividers", "hidden_apps", "known_apps", "launcher_preferences", "profile_apps", "welcome", "widgets",
+            "app_groups", "button_slots", "dividers", "hidden_apps", "known_apps", "last_player", "launcher_preferences", "profile_apps", "welcome", "widgets",
         )
 
         private fun resource(path: String) = checkNotNull(resourceOrNull(path)) { "no saved/$path" }

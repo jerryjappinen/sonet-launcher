@@ -74,7 +74,7 @@ Names, such as *Sonet Launcher*, have `translatable="false"` and are only in `va
 2. **Go through every `CHECK`**: a translation that stayed the same while the English changed, or a
    text that may need British spelling. Fix it, or leave it if it's still right.
 3. **Have someone who speaks the language read the new and changed texts**, next to the English.
-4. **Look at the changed screens** in every language, also with a large font. Switch languages as in A6. Include the launcher preferences, the "…" menu,
+4. **Look at the changed screens** in every language, also with a large font. Switch languages as in A6. Include all pages of the launcher preferences,
    the wallpaper menu, Lock and About.
 5. Merge any fixes into `main`, then carry on with [RELEASING.md](RELEASING.md).
 

@@ -101,6 +101,16 @@
         <item quantity="one">%d avisering</item>
         <item quantity="other">%d aviseringar</item>
     </plurals>
+    <string name="media_widget">Mediekontroller</string>
+    <string name="media_nothing_playing">Inget spelas</string>
+    <string name="media_open_app">Öppna %1$s</string>
+    <string name="media_set_up">Tryck för att konfigurera</string>
+    <string name="media_access_reason">Sonet behöver åtkomst till aviseringar för att visa och styra det som spelas. Innehållet i aviseringarna lämnar inte din enhet.</string>
+    <string name="media_play">Spela</string>
+    <string name="media_pause">Pausa</string>
+    <string name="media_previous">Föregående</string>
+    <string name="media_next">Nästa</string>
+    <string name="media_position">Position</string>
     <string name="a11y_open">Öppna</string>
     <string name="a11y_folder_name">Mappnamn</string>
     <string name="a11y_open_folder">Öppna mappen</string>

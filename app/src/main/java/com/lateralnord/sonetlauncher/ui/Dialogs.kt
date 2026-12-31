@@ -41,10 +41,10 @@ import com.lateralnord.sonetlauncher.data.AppEntry
  * only say what any app with access could do. Google Play expects this too.
  */
 @Composable
-fun NotificationAccessDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
+fun NotificationAccessDialog(forMedia: Boolean, onContinue: () -> Unit, onDismiss: () -> Unit) {
     InfoDialog(
-        title = stringResource(R.string.notification_dots),
-        text = stringResource(R.string.notification_access_reason),
+        title = stringResource(if (forMedia) R.string.media_widget else R.string.notification_dots),
+        text = stringResource(if (forMedia) R.string.media_access_reason else R.string.notification_access_reason),
         onDismiss = onDismiss,
     ) {
         BigButton(stringResource(R.string.notification_access_continue), Modifier.fillMaxWidth(), onClick = onContinue)

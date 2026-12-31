@@ -47,7 +47,7 @@ To turn lockdown mode off, press and hold your wallpaper for five seconds. The c
 
 Sonet Launcher does not have internet permissions on your device. It does not send data anywhere.
 
-Notification permissions are optional and off by default. If you turn on notifications in the customization panel, the clock on the home screen shows how many you have. You can also turn on dots for each app.
+Notification permissions are optional and off by default. If you turn on notifications in the customization panel, the clock on the home screen shows how many you have. You can also turn on dots for each app. The media controls widget needs the same permission to show and control what's playing.
 
 ## Contributing
 

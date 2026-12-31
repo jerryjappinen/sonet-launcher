@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only in debug builds, not in releases. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- For scripts/release_tests.py. Only adb can reach it: apps can't have the permission. -->
+        <receiver
+            android:name=".TestPlayer"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

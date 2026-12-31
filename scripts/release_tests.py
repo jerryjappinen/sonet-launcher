@@ -986,6 +986,78 @@ def clock_notifications():
     wait_for("the date is back with Notifications off", lambda: count() == 0 and any(day in line for line in lines()), 5)
 
 
+def play(state, **extras):
+    """Has the pretend player in debug builds play, pause or go: see TestPlayer.kt."""
+    options = "".join(f" --e{'z' if isinstance(v, bool) else 'i' if isinstance(v, int) else 's'} {k} '{str(v).lower() if isinstance(v, bool) else v}'" for k, v in extras.items())
+    sh(f"am broadcast -n {APP}/.TestPlayer --es state {state}{options}")
+
+
+@test
+def media_controls():
+    """The media controls show and control what's playing, in three heights, and open the last player"""
+    if device.AVD != "Big_phone":
+        raise Skipped("Sonet only gets notification access on Big_phone")
+
+    def add():
+        open_widgets()
+        tap(text("media_widget"))
+        time.sleep(1)
+        check("it needs no permission to be there", in_front() == APP)
+        home()
+
+    def height():
+        found = re.search(r"&quot;height&quot;:([\d.]+)", saved("widgets"))
+        return float(found[1]) if found else None
+
+    play("gone")
+    add()
+    tap(text("media_set_up"))
+    settle(0.6)
+    check("without access, a tap says why it's needed", has(text("media_access_reason")))
+    picture("media-access")
+    tap(text("notification_access_not_now"))
+    notification_access()
+    wait_for("nothing is playing", lambda: any(text("media_nothing_playing") in n for n in names()), 5)
+    picture("media-nothing")
+
+    try:
+        play("playing", title="A song", artist="Someone")
+        wait_for("it says what's playing", lambda: has("A song") and has("Someone"), 5)
+        picture("media-playing")
+        tap(text("media_pause"))
+        wait_for("it pauses", lambda: has(text("media_play")), 5)
+        tap(text("media_play"))
+        wait_for("it plays on", lambda: has(text("media_pause")), 5)
+        for button, told in ((text("media_next"), "next"), (text("media_previous"), "previous"), ("Like", "one")):
+            tap(button)
+            wait_for(f"it does what {button} says", lambda: any(f"Told {told}" in n for n in names()), 5)
+        check("no position at this height", not has(text("media_position")))
+
+        resize_widget(inside=150, by=100)
+        check("it snaps to the tallest", height() == 160)
+        bar = element(text("media_position"))
+        picture("media-tall")
+        tap_at(bar.left + (bar.right - bar.left) * 3 // 4, (bar.top + bar.bottom) // 2)
+        wait_for("a tap on the bar goes there", lambda: any(re.search("Told 7[456] percent", n) for n in names()), 5)
+        resize_widget(inside=250, by=-330)
+        check("it snaps to the shortest", height() == 56)
+        check("with only what fits", has(text("media_play")) and has(text("media_next")) and not has(text("media_previous")))
+        picture("media-short")
+
+        play("playing", title="An episode", artist="A podcast", podcast=True, cover=False)
+        wait_for("an app's own button is there without a next", lambda: has("Skip ahead"), 5)
+    finally:
+        play("gone")
+    wait_for("it's over once the player is gone", lambda: any(text("media_nothing_playing") in n for n in names()), 5)
+    widgets = saved("widgets")
+    start_with(widgets=widgets, last_player='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="package">com.android.chrome</string></map>')
+    opens = wait_for("it offers the last player", lambda: next((n for n in names() if text("media_open_app").replace("%1$s", "Chrome") in n), None), 5)
+    picture("media-last")
+    tap(opens)
+    wait_for("a tap opens it", lambda: in_front() == "com.android.chrome", 8)
+    home()
+
+
 @test
 def notifications_per_app():
     """Notifications per app turns on notifications too, after asking for access"""

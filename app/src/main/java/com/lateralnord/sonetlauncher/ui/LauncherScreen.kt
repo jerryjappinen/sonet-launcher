@@ -99,6 +99,7 @@ import com.lateralnord.sonetlauncher.data.AppListStyle
 import com.lateralnord.sonetlauncher.data.AppSections
 import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.PlacedWidget
+import com.lateralnord.sonetlauncher.data.ProfileKind
 import com.lateralnord.sonetlauncher.data.WelcomeStep
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.system.DottedApp
@@ -307,6 +308,7 @@ fun LauncherScreen(
     }
     // Explaining why showing notifications needs access to them, and if it was for those of each app.
     var askingNotificationAccess by rememberSaveable { mutableStateOf(false) }
+    var askingForMedia by rememberSaveable { mutableStateOf(false) }
     var askingForEachApp by rememberSaveable { mutableStateOf(false) }
     var licensesOpen by rememberSaveable { mutableStateOf(false) }
     // Search was turned on, but with only a few apps: [SearchTipDialog] asks if it should be.
@@ -446,6 +448,15 @@ fun LauncherScreen(
         widgetsAfterDrop(widgets, sections.main.keys(), mainSections.keys(), draggedApp.key, previewed, sections.groups.isNotEmpty())
     }
     val shownWidgets = if (!sections.loaded) emptyList() else placedWidgets.mapNotNull { w -> widgetHost.info(w)?.let { w to it } }
+    val media = remember(widgetHost, notificationAccess, sections) {
+        MediaSource(
+            playback = widgetHost.media,
+            access = notificationAccess,
+            onAskForAccess = { askingForMedia = true; askingNotificationAccess = true },
+            // Android only tells of personal apps' players. Not hidden apps, which shouldn't show up here either.
+            findApp = { name -> searchable(sections).map { it.app }.find { it.packageName == name && !it.isShortcut && it.profile.kind == ProfileKind.Personal } },
+        )
+    }
     // A widget just added goes at the very top: scroll there so it's in view. (Otherwise the
     // list keeps the rows that were showing in place, and the new widget lands above them.)
     var knownWidgets by remember { mutableStateOf<Set<Int>>(widgets.mapTo(HashSet()) { it.id }) }
@@ -1196,8 +1207,8 @@ fun LauncherScreen(
                                     resizingWidget = null
                                     actions.removeWidget(widget.id)
                                 },
-                                frameColor = wallpaperStyle.text,
-                                accentColor = contrast.accent,
+                                style = wallpaperStyle,
+                                media = media,
                                 onResize = { w, h ->
                                     actions.saveWidgets(widgets.map { if (it.id == widget.id) it.copy(width = w, height = h) else it })
                                 },
@@ -1780,6 +1791,7 @@ fun LauncherScreen(
             notificationAccess = notificationAccess,
             onNotificationDotsChange = { on ->
                 if (on && !NotificationDots.hasAccess(context)) {
+                    askingForMedia = false
                     askingForEachApp = false
                     askingNotificationAccess = true
                 } else actions.setNotificationDots(on)
@@ -1787,6 +1799,7 @@ fun LauncherScreen(
             notificationsPerApp = notificationsPerApp,
             onNotificationsPerAppChange = { on ->
                 if (on && !NotificationDots.hasAccess(context)) {
+                    askingForMedia = false
                     askingForEachApp = true
                     askingNotificationAccess = true
                 } else {
@@ -1829,10 +1842,14 @@ fun LauncherScreen(
 
     if (askingNotificationAccess) {
         NotificationAccessDialog(
+            forMedia = askingForMedia,
             onContinue = {
                 askingNotificationAccess = false
-                actions.setNotificationDots(true)
-                if (askingForEachApp) actions.setNotificationsPerApp(true)
+                // The media controls only need the access.
+                if (!askingForMedia) {
+                    actions.setNotificationDots(true)
+                    if (askingForEachApp) actions.setNotificationsPerApp(true)
+                }
                 openNotificationAccessSettings(context)
             },
             onDismiss = { askingNotificationAccess = false },
