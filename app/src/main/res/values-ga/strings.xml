@@ -32,14 +32,14 @@
     <string name="status_bar">Barra stádais</string>
     <string name="colored_icons">Deilbhíní daite</string>
     <string name="notification_dots">Fógraí</string>
+    <string name="notifications_per_app">Fógraí de réir aipe</string>
     <string name="swipe_down">Socruithe tapa le svaidhpeáil</string>
     <string name="last_folder_swipe">An fillteán deireanach le svaidhpeáil</string>
     <string name="folder_swipe">Fillteáin le svaidhpeáil</string>
     <string name="long_press_actions">Gníomhartha le brú fada</string>
     <string name="search_button">Cnaipe cuardaigh</string>
     <string name="search">Cuardach</string>
-    <string name="notification_access_title">Poncanna fógra</string>
-    <string name="notification_access_reason">Teastaíonn rochtain ar fhógraí ó Sonet chun poncanna a thaispeáint. Ní fhágfaidh ábhar na bhfógraí do ghléas.</string>
+    <string name="notification_access_reason">Teastaíonn rochtain ar fhógraí ó Sonet chun a thaispeáint nuair atá fógraí agat. Ní fhágfaidh ábhar na bhfógraí do ghléas.</string>
     <string name="notification_access_continue">Lean ar aghaidh</string>
     <string name="notification_access_not_now">Ní anois</string>
     <string name="more_wallpapers">Tuilleadh cúlbhrat</string>
@@ -87,7 +87,6 @@
     <string name="privacy_policy">Beartas príobháideachais</string>
     <string name="licenses">Ceadúnais foinse oscailte</string>
     <string name="licenses_intro">Úsáideann Sonet Launcher na leabharlanna seo, faoin Apache License 2.0 thíos:</string>
-    <string name="more_settings">Tuilleadh socruithe</string>
     <string name="set_as_default">Socraigh mar aip bhaile</string>
     <string name="lock">Glasáil</string>
     <string name="unlock">Díghlasáil</string>

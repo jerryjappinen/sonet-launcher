@@ -32,14 +32,14 @@
     <string name="status_bar">स्टेटस बार</string>
     <string name="colored_icons">रंगीन आइकॉन</string>
     <string name="notification_dots">सूचनाएं</string>
+    <string name="notifications_per_app">हर ऐप्लिकेशन की सूचनाएं</string>
     <string name="swipe_down">स्वाइप करके क्विक सेटिंग</string>
     <string name="last_folder_swipe">स्वाइप करके आखिरी फ़ोल्डर</string>
     <string name="folder_swipe">स्वाइप करके फ़ोल्डर</string>
     <string name="long_press_actions">दबाकर रखने पर ऐक्शन</string>
     <string name="search_button">खोज का बटन</string>
     <string name="search">खोज</string>
-    <string name="notification_access_title">सूचनाएं</string>
-    <string name="notification_access_reason">डॉट दिखाने के लिए Sonet को सूचनाएं ऐक्सेस करने की अनुमति चाहिए. सूचनाओं का कॉन्टेंट आपके डिवाइस से बाहर नहीं जाएगा.</string>
+    <string name="notification_access_reason">आपके पास सूचनाएं होने पर यह दिखाने के लिए Sonet को सूचनाएं ऐक्सेस करने की अनुमति चाहिए. सूचनाओं का कॉन्टेंट आपके डिवाइस से बाहर नहीं जाएगा.</string>
     <string name="notification_access_continue">जारी रखें</string>
     <string name="notification_access_not_now">अभी नहीं</string>
     <string name="more_wallpapers">ज़्यादा वॉलपेपर</string>
@@ -87,7 +87,6 @@
     <string name="privacy_policy">निजता नीति</string>
     <string name="licenses">ओपन सोर्स लाइसेंस</string>
     <string name="licenses_intro">Sonet Launcher इन लाइब्रेरी का इस्तेमाल, नीचे दिए गए Apache License 2.0 के तहत करता है:</string>
-    <string name="more_settings">अन्य सेटिंग</string>
     <string name="set_as_default">होम ऐप्लिकेशन बनाएं</string>
     <string name="lock">लॉक करें</string>
     <string name="unlock">अनलॉक करें</string>

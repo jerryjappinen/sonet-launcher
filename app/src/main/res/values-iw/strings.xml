@@ -32,14 +32,14 @@
     <string name="status_bar">שורת הסטטוס</string>
     <string name="colored_icons">סמלים צבעוניים</string>
     <string name="notification_dots">התראות</string>
+    <string name="notifications_per_app">התראות לפי אפליקציה</string>
     <string name="swipe_down">החלקה להגדרות המהירות</string>
     <string name="last_folder_swipe">החלקה לתיקייה האחרונה</string>
     <string name="folder_swipe">החלקה לתיקיות</string>
     <string name="long_press_actions">לחיצה ארוכה לפעולות</string>
     <string name="search_button">לחצן חיפוש</string>
     <string name="search">חיפוש</string>
-    <string name="notification_access_title">סימני ההתראות</string>
-    <string name="notification_access_reason">כדי להציג את סימני ההתראות, נדרשת ל-Sonet גישה להתראות. תוכן ההתראות לא יוצא מהמכשיר.</string>
+    <string name="notification_access_reason">כדי להראות מתי יש לך התראות, נדרשת ל-Sonet גישה להתראות. תוכן ההתראות לא יוצא מהמכשיר.</string>
     <string name="notification_access_continue">המשך</string>
     <string name="notification_access_not_now">לא עכשיו</string>
     <string name="more_wallpapers">טפטים נוספים</string>
@@ -87,7 +87,6 @@
     <string name="privacy_policy">מדיניות הפרטיות</string>
     <string name="licenses">רישיונות קוד פתוח</string>
     <string name="licenses_intro">הספריות הבאות נמצאות בשימוש של Sonet Launcher, לפי רישיון Apache License 2.0 שמופיע בהמשך:</string>
-    <string name="more_settings">הגדרות נוספות</string>
     <string name="set_as_default">הגדרה כאפליקציה לדף הבית</string>
     <string name="lock">נעילה</string>
     <string name="unlock">ביטול הנעילה</string>

@@ -32,14 +32,14 @@
     <string name="status_bar">Statusbalk</string>
     <string name="colored_icons">Gekleurde iconen</string>
     <string name="notification_dots">Meldingen</string>
+    <string name="notifications_per_app">Meldingen per app</string>
     <string name="swipe_down">Snelle instellingen via swipe</string>
     <string name="last_folder_swipe">Laatste map via swipe</string>
     <string name="folder_swipe">Mappen via swipe</string>
     <string name="long_press_actions">Acties via vasthouden</string>
     <string name="search_button">Zoekknop</string>
     <string name="search">Zoeken</string>
-    <string name="notification_access_title">Meldingsstipjes</string>
-    <string name="notification_access_reason">Sonet heeft toegang tot meldingen nodig om stipjes te tonen. De inhoud van meldingen verlaat je apparaat niet.</string>
+    <string name="notification_access_reason">Sonet heeft toegang tot meldingen nodig om te laten zien wanneer je meldingen hebt. De inhoud van meldingen verlaat je apparaat niet.</string>
     <string name="notification_access_continue">Doorgaan</string>
     <string name="notification_access_not_now">Niet nu</string>
     <string name="more_wallpapers">Meer achtergronden</string>
@@ -87,7 +87,6 @@
     <string name="privacy_policy">Privacybeleid</string>
     <string name="licenses">Opensourcelicenties</string>
     <string name="licenses_intro">Sonet Launcher gebruikt deze bibliotheken, onder de Apache License 2.0 hieronder:</string>
-    <string name="more_settings">Meer instellingen</string>
     <string name="set_as_default">Instellen als startscherm-app</string>
     <string name="lock">Vergrendelen</string>
     <string name="unlock">Ontgrendelen</string>

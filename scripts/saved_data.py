@@ -35,8 +35,12 @@ def arrange():
 
     for setting in ("colored_icons", "status_bar", "high_contrast_text", "last_folder_swipe"):
         on.preferences()
-        if not on.has(text(setting)) and on.has(text("more_settings")):
-            on.tap(text("more_settings"))
+        if not on.has(text(setting)):
+            # A page of the sheet, or up to 0.18.0, a menu.
+            if on.has("More settings"):
+                on.tap("More settings")
+            else:
+                on.next_page()
         if on.has(text(setting)):
             on.tap(text(setting))
         else:

@@ -112,10 +112,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Whether Sonet has access to notifications, as of the last [checkNotificationAccess]. */
     val hasNotificationAccess: StateFlow<Boolean> = notificationAccess.asStateFlow()
 
-    /** Whether dots show: turned on, and Sonet still has notification access. */
+    /** Whether notifications show: turned on, and Sonet still has notification access. */
     val notificationDots: StateFlow<Boolean> =
         combine(preferencesStore.notificationDots, notificationAccess) { on, access -> on && access }
             .stateIn(viewModelScope, SharingStarted.Eagerly, preferencesStore.notificationDots.value && notificationAccess.value)
+
+    /** Whether apps with notifications get a dot: turned on, as well as [notificationDots]. */
+    val notificationsPerApp: StateFlow<Boolean> =
+        combine(notificationDots, preferencesStore.notificationsPerApp) { shown, perApp -> shown && perApp }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, notificationDots.value && preferencesStore.notificationsPerApp.value)
 
     /** Android doesn't say when access changes, so it's checked each time the home screen shows. */
     fun checkNotificationAccess() {
@@ -390,6 +395,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         NotificationDots.setOn(getApplication(), on)
     }
 
+    override fun setNotificationsPerApp(on: Boolean) = preferencesStore.setNotificationsPerApp(on)
 
     override fun setIconShape(shape: IconShape) = preferencesStore.setIconShape(shape)
 

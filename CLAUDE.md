@@ -54,7 +54,7 @@ Say in a line what wasn't checked.
   to see the welcome. It may have been reset between tests too, so don't count on a certain layout.
 - Never uninstall Sonet there or change Android's own settings, except to turn off animations: use
   `without_animations()` in a test, which puts them back. A test on Big_phone may also give Sonet notification
-  access, as `clock_notifications` does: clearing Sonet's data takes it away again. Never clear Sonet's data on a real phone.
+  access, as `clock_notifications` does: the next test starts without it. Never clear Sonet's data on a real phone.
 - Put everything into one run rather than several.
 
 ## After a pull request is merged

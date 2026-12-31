@@ -39,7 +39,7 @@ Lockdown mode prevents accidental manipulation of the home screen, which causes 
 
 Once turned on, reorganizing apps and renaming folders is disabled.
 
-To turn on lockdown mode, open the widget panel, swipe left and then press the lock button. Note that you can also disable swipe gestures from the three-dot menu in the customization panel.
+To turn on lockdown mode, open the widget panel, swipe left and then press the lock button. Note that you can also disable swipe gestures from the last page of the customization panel.
 
 To turn lockdown mode off, press and hold your wallpaper for five seconds. The customization panel opens, and you can press the lock button again.
 
@@ -47,7 +47,7 @@ To turn lockdown mode off, press and hold your wallpaper for five seconds. The c
 
 Sonet Launcher does not have internet permissions on your device. It does not send data anywhere.
 
-Notification permissions are optional and off by default. You can enable notification dots in the customization, if you want to see them in the home screen.
+Notification permissions are optional and off by default. If you turn on notifications in the customization panel, the clock on the home screen shows how many you have. You can also turn on dots for each app.
 
 ## Contributing
 

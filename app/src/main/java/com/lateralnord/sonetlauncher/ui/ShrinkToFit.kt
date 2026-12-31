@@ -5,23 +5,21 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 
 /**
  * [content] (one element) at its usual size if there's room for it, and else smaller, text and all:
  * for when Android's font or display size is set so large that it wouldn't fit. Never smaller than
- * [MinFit], so what's taller than that has to scroll. Unless it [wraps], its text has to fit on one line too.
+ * [MinFit], so what's taller than that has to scroll.
  */
 @Composable
-internal fun ShrinkToFit(modifier: Modifier = Modifier, wraps: Boolean = true, content: @Composable () -> Unit) {
+internal fun ShrinkToFit(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     SubcomposeLayout(modifier) { constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val usual = subcompose(FitSlot.Usual, content).single()
         val fit = largestFit { scale ->
             val width = (constraints.maxWidth / scale).toInt()
-            (wraps || usual.maxIntrinsicWidth(Constraints.Infinity) <= width) &&
-                usual.maxIntrinsicHeight(width) * scale <= constraints.maxHeight
+            usual.maxIntrinsicHeight(width) * scale <= constraints.maxHeight
         }
         val shown = if (fit == 1f) usual else subcompose(FitSlot.Smaller) {
             val density = LocalDensity.current

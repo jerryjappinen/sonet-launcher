@@ -22,7 +22,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -48,10 +47,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -61,7 +57,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -70,9 +65,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -97,10 +90,10 @@ import kotlinx.coroutines.launch
  * No dimming behind it, so each
  * choice shows on the home screen right away. Choices apply (and are saved) as soon as they're
  * picked. Picking a widget, or Hidden apps (under the widgets), slides the sheet away first. Swiping the sheet
- * down, tapping the home screen above it, or Back closes it. The less common preferences are in a
- * popover, from a pill with an ellipsis. About, or the question whether to lock the preferences,
+ * down, tapping the home screen above it, or Back closes it. The less common preferences are on
+ * a page of their own. About, or the question whether to lock the preferences,
  * takes the place of all this until it's closed, with the sheet as tall as it was. Only with one of
- * those, or a popover, is the home screen dimmed, and a tap on it goes back.
+ * those is the home screen dimmed, and a tap on it goes back.
  */
 @Composable
 fun LauncherPreferencesSheet(
@@ -118,8 +111,6 @@ fun LauncherPreferencesSheet(
     onQuickActionsChange: (Boolean) -> Unit,
     search: Boolean,
     onSearchChange: (Boolean) -> Unit,
-    /** The menu with more settings, also when the whole sheet closes with it. */
-    onMenuClosed: () -> Unit,
     highContrastText: Boolean,
     onHighContrastTextChange: (Boolean) -> Unit,
     // Whether it takes a longer press to open this sheet, and apps and widgets can't be moved.
@@ -136,6 +127,9 @@ fun LauncherPreferencesSheet(
     // Without access, the bell isn't struck through: the dots aren't turned off, only not set up.
     notificationAccess: Boolean,
     onNotificationDotsChange: (Boolean) -> Unit,
+    // Dots on the apps too, not only how many there are. Never without the one above.
+    notificationsPerApp: Boolean,
+    onNotificationsPerAppChange: (Boolean) -> Unit,
     // Which of Sonet's own wallpapers is in use, if any.
     currentWallpaper: Wallpaper?,
     // One picked to try it out, shown in place of the real one: see [onSetWallpaper].
@@ -152,7 +146,7 @@ fun LauncherPreferencesSheet(
     widgetDrag: ShelfDrag?,
     // A widget is being dragged out of the sheet, which is out of the way meanwhile.
     away: Boolean,
-    // Null when no apps are hidden: then they're not in the popover.
+    // Null when no apps are hidden: then there's no button for them.
     onShowHiddenApps: (() -> Unit)?,
     version: String,
     onOpenAppInfo: () -> Unit,
@@ -172,11 +166,6 @@ fun LauncherPreferencesSheet(
     var openPanel by rememberSaveable { mutableStateOf<PreferencesPanel?>(null) }
     // The preferences fade out, then the panel in.
     val panel by animateFloatAsState(if (openPanel != null) 1f else 0f, tween(PanelFadeMillis), label = "panel")
-    var openPopover by rememberSaveable { mutableStateOf<PreferencesPopover?>(null) }
-    val currentOnMenuClosed by rememberUpdatedState(onMenuClosed)
-    if (openPopover != null) DisposableEffect(Unit) { onDispose { currentOnMenuClosed() } }
-    val popover by animateFloatAsState(if (openPopover != null) 1f else 0f, tween(PopoverFadeMillis), label = "popover")
-    val popoverGrowth = animateFloatAsState(if (openPopover != null) 1f else 0f, if (openPopover != null) Motion.Grow else Motion.Small, label = "popoverGrowth")
     // While a wallpaper is tried out, the sheet stays open: trying to close it shows the two
     // choices for it instead, a little bigger for a moment.
     val wallpaperChoices = remember { Animatable(1f) }
@@ -193,12 +182,8 @@ fun LauncherPreferencesSheet(
         // Never part way: the pages are as tall as each other.
         startExpanded = true,
         away = away,
-        overlay = { maxOf(panel, popover) },
-        onTapAbove = when {
-            openPanel != null -> ({ openPanel = null })
-            openPopover != null -> ({ openPopover = null })
-            else -> null
-        },
+        overlay = { panel },
+        onTapAbove = if (openPanel != null) ({ openPanel = null }) else null,
         onOpenness = onOpenness,
         onHeight = onHeight,
         onOpenHeight = onOpenHeight,
@@ -214,31 +199,20 @@ fun LauncherPreferencesSheet(
         // Still the one that was open while it fades out.
         var shownPanel by remember { mutableStateOf(openPanel) }
         fun open(panel: PreferencesPanel) { shownPanel = panel; openPanel = panel }
-        val popoverBack = rememberBackGesture(enabled = openPopover != null) { openPopover = null }
-        // Still the one that was open while it fades out.
-        var shownPopover by remember { mutableStateOf(openPopover) }
-        fun open(popover: PreferencesPopover) { shownPopover = popover; openPopover = popover }
-        // Where each popover's pill is, within all of the content.
-        var contentCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
-        val popoverPills = remember { mutableStateMapOf<PreferencesPopover, Rect>() }
-        fun Modifier.opens(popover: PreferencesPopover) = onGloballyPositioned { pill ->
-            contentCoords?.takeIf { it.isAttached }?.let { popoverPills[popover] = it.localBoundingBoxOf(pill) }
-        }
-        Box(Modifier.onGloballyPositioned { contentCoords = it }) {
-            CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(openPanel == null && openPopover == null)) {
+        Box {
+            CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(openPanel == null)) {
             // Still laid out while a panel is there, so the sheet stays as tall.
             Column(
                 Modifier
-                    // Dimmed behind the popover, which has the pills' color.
-                    .graphicsLayer { alpha = (1f - 2f * panel).coerceAtLeast(0f) * (1f - PopoverDimming * popover) }
-                    .then(if (openPanel != null || openPopover != null) Modifier.clearAndSetSemantics {} else Modifier),
+                    .graphicsLayer { alpha = (1f - 2f * panel).coerceAtLeast(0f) }
+                    .then(if (openPanel != null) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
-                // Two pages, side by side: the widgets, then the preferences. As tall as each other, so
-                // the sheet doesn't change height between them.
-                // Only the preferences on a phone without any widgets to add.
-                val pages = rememberPagerState(initialPage = if (startWithOptions && withWidgets) OptionsPage else WidgetsPage) {
-                    if (withWidgets) PageCount else 1
-                }
+                // Pages side by side: the widgets, the preferences, and those that are less often needed. As
+                // tall as each other, so the sheet doesn't change height between them.
+                // Without the widgets on a phone without any to add.
+                val shownPages = remember(withWidgets) { SheetPage.entries.filter { withWidgets || it != SheetPage.Widgets } }
+                val optionsPage = shownPages.indexOf(SheetPage.Options)
+                val pages = rememberPagerState(initialPage = if (startWithOptions) optionsPage else 0) { shownPages.size }
                 Box(
                     Modifier
                         .height(sheetPageHeight() + navigationBar)
@@ -259,9 +233,9 @@ fun LauncherPreferencesSheet(
                         },
                 ) {
                     HorizontalPager(pages, Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) { page ->
-                        when (if (withWidgets) page else OptionsPage) {
+                        when (shownPages[page]) {
                             // Sonet's own widget looks as it would on the home screen, which goes by this.
-                            WidgetsPage -> CompositionLocalProvider(LocalAppListStyle provides appListStyle) {
+                            SheetPage.Widgets -> CompositionLocalProvider(LocalAppListStyle provides appListStyle) {
                                 WidgetShelf(
                                     host = widgetHost,
                                     onPick = { info -> closeThen { onPickWidget(info) } },
@@ -289,7 +263,7 @@ fun LauncherPreferencesSheet(
                                     },
                                 )
                             }
-                            else -> BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = navigationBar)) {
+                            SheetPage.Options -> BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = navigationBar)) {
                                 // Everything a little bigger than it would be in less room, as far as the
                                 // widest row, the round buttons, fits.
                                 val density = LocalDensity.current
@@ -390,11 +364,6 @@ fun LauncherPreferencesSheet(
                                                     SymbolPill(stringResource(R.string.change_font_size), onClick = onChangeFontSize) { color ->
                                                         PillIcon(R.drawable.ic_font_size, color)
                                                     }
-                                                    MorePill(
-                                                        label = stringResource(R.string.more_settings),
-                                                        onClick = { open(PreferencesPopover.More) },
-                                                        modifier = Modifier.opens(PreferencesPopover.More),
-                                                    )
                                                 }
                                             }
                                         }
@@ -421,15 +390,80 @@ fun LauncherPreferencesSheet(
                                     }
                                 }
                             }
+                            SheetPage.More -> SettingsList(
+                                contentPadding = PaddingValues(top = SettingsTop, bottom = PageDotsRoom + navigationBar),
+                                modifier = Modifier.fillMaxSize().fadingBottom(PageDotsRoom + navigationBar),
+                            ) {
+                                SettingToggle(
+                                    label = stringResource(R.string.high_contrast_text),
+                                    checked = highContrastText,
+                                    onCheckedChange = onHighContrastTextChange,
+                                )
+                                SettingToggle(
+                                    label = stringResource(R.string.strong_overlay),
+                                    checked = strongOverlay,
+                                    onCheckedChange = onStrongOverlayChange,
+                                )
+                                // On (the default) shows the status bar; saved the other way round, as "hide".
+                                SettingToggle(
+                                    label = stringResource(R.string.status_bar),
+                                    checked = !hideStatusBar,
+                                    onCheckedChange = { onHideStatusBarChange(!it) },
+                                )
+                                // Turns on notifications too, if they're off.
+                                SettingToggle(
+                                    label = stringResource(R.string.notifications_per_app),
+                                    checked = notificationsPerApp,
+                                    onCheckedChange = onNotificationsPerAppChange,
+                                )
+                                // The swipes, apart from how things look.
+                                Spacer(Modifier.height(SettingGroupGap))
+                                SettingToggle(
+                                    label = stringResource(R.string.folder_swipe),
+                                    checked = folderSwipe,
+                                    onCheckedChange = onFolderSwipeChange,
+                                )
+                                // Only works with the one above, so it's only there with it.
+                                AnimatedVisibility(
+                                    visible = folderSwipe,
+                                    enter = expandVertically() + fadeIn(),
+                                    exit = shrinkVertically() + fadeOut(),
+                                ) {
+                                    SettingToggle(
+                                        label = stringResource(R.string.last_folder_swipe),
+                                        checked = lastFolderSwipe,
+                                        onCheckedChange = onLastFolderSwipeChange,
+                                    )
+                                }
+                                SettingToggle(
+                                    label = stringResource(R.string.swipe_down),
+                                    checked = swipeDown,
+                                    onCheckedChange = onSwipeDownChange,
+                                )
+                                // Ways to get to apps, and to what they offer.
+                                Spacer(Modifier.height(SettingGroupGap))
+                                SettingToggle(label = stringResource(R.string.search_button), checked = search, onCheckedChange = onSearchChange)
+                                SettingToggle(
+                                    label = stringResource(R.string.long_press_actions),
+                                    checked = quickActions,
+                                    onCheckedChange = onQuickActionsChange,
+                                )
+                                // Under the widgets, if there are any.
+                                if (!withWidgets) onShowHiddenApps?.let { show ->
+                                    Spacer(Modifier.height(SettingGroupGap))
+                                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                        BigButton(stringResource(R.string.hidden_apps), accented = false, background = false) { closeThen(show) }
+                                    }
+                                }
+                            }
                         }
                     }
                     // The dots, and About Sonet in the corner, apart from the settings. About is only on
-                    // the settings' page, fading as it's swiped away, as the widgets would be under it.
+                    // the preferences' page, fading as it's swiped away, as the others scroll under it.
                     // It goes while a wallpaper is being tried, as the settings do.
                     val aboutShown by animateFloatAsState(if (previewWallpaper == null) 1f else 0f, label = "about")
                     val onSettingsPage = {
-                        if (!withWidgets) 1f
-                        else (1f - abs(pages.currentPage + pages.currentPageOffsetFraction - OptionsPage)).coerceIn(0f, 1f)
+                        (1f - abs(pages.currentPage + pages.currentPageOffsetFraction - optionsPage)).coerceIn(0f, 1f)
                     }
                     Box(
                         Modifier
@@ -439,7 +473,7 @@ fun LauncherPreferencesSheet(
                             // As tall without About, so that the dots stay where they are.
                             .heightIn(min = PillHeight),
                     ) {
-                        if (withWidgets) PageDots(pages, Modifier.align(Alignment.Center))
+                        PageDots(pages, Modifier.align(Alignment.Center))
                         if (aboutShown > 0f && onSettingsPage() > 0f) SymbolPill(
                             stringResource(R.string.about),
                             onClick = { if (previewWallpaper == null) open(PreferencesPanel.About) },
@@ -452,83 +486,6 @@ fun LauncherPreferencesSheet(
                     }
                 }
             }
-            }
-            if (openPopover != null || popover > 0f) CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(openPopover != null)) {
-                // A tap beside the popover only closes the popover.
-                Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { openPopover = null } })
-                shownPopover?.let { shown ->
-                    PillPopover(
-                        name = stringResource(
-                            when (shown) {
-                                PreferencesPopover.More -> R.string.more_settings
-                            }
-                        ),
-                        anchor = { popoverPills[shown] ?: Rect.Zero },
-                        shown = { popover },
-                        growth = { popoverGrowth.value },
-                        back = { popoverBack.progress },
-                        onClose = { openPopover = null },
-                        modifier = Modifier.matchParentSize().padding(bottom = navigationBar),
-                    ) {
-                        when (shown) {
-                            PreferencesPopover.More -> {
-                                MenuToggle(
-                                    label = stringResource(R.string.high_contrast_text),
-                                    checked = highContrastText,
-                                    onCheckedChange = onHighContrastTextChange,
-                                )
-                                MenuToggle(
-                                    label = stringResource(R.string.strong_overlay),
-                                    checked = strongOverlay,
-                                    onCheckedChange = onStrongOverlayChange,
-                                )
-                                // On (the default) shows the status bar; saved the other way round, as "hide".
-                                MenuToggle(
-                                    label = stringResource(R.string.status_bar),
-                                    checked = !hideStatusBar,
-                                    onCheckedChange = { onHideStatusBarChange(!it) },
-                                )
-                                // The swipes, apart from how things look.
-                                Spacer(Modifier.height(MenuGroupGap))
-                                MenuToggle(
-                                    label = stringResource(R.string.folder_swipe),
-                                    checked = folderSwipe,
-                                    onCheckedChange = onFolderSwipeChange,
-                                )
-                                // Only works with the one above, so it's only there with it.
-                                AnimatedVisibility(
-                                    visible = folderSwipe,
-                                    enter = expandVertically() + fadeIn(),
-                                    exit = shrinkVertically() + fadeOut(),
-                                ) {
-                                    MenuToggle(
-                                        label = stringResource(R.string.last_folder_swipe),
-                                        checked = lastFolderSwipe,
-                                        onCheckedChange = onLastFolderSwipeChange,
-                                    )
-                                }
-                                MenuToggle(
-                                    label = stringResource(R.string.swipe_down),
-                                    checked = swipeDown,
-                                    onCheckedChange = onSwipeDownChange,
-                                )
-                                // Ways to get to apps, and to what they offer.
-                                Spacer(Modifier.height(MenuGroupGap))
-                                MenuToggle(label = stringResource(R.string.search_button), checked = search, onCheckedChange = onSearchChange)
-                                MenuToggle(
-                                    label = stringResource(R.string.long_press_actions),
-                                    checked = quickActions,
-                                    onCheckedChange = onQuickActionsChange,
-                                )
-                                // Below the settings, what opens elsewhere. With widgets, it's under them instead.
-                                if (!withWidgets) onShowHiddenApps?.let { show ->
-                                    Spacer(Modifier.height(MenuGroupGap))
-                                    MenuButton(stringResource(R.string.hidden_apps)) { closeThen(show) }
-                                }
-                            }
-                        }
-                    }
-                }
             }
             if (openPanel != null || panel > 0f) CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(openPanel != null)) {
                 val panelModifier = Modifier.matchParentSize().padding(bottom = navigationBar).graphicsLayer {
@@ -560,16 +517,11 @@ fun LauncherPreferencesSheet(
     }
 }
 
-/** What can open over the launcher preferences, from a pill. */
-private enum class PreferencesPopover { More }
-
 /** What can take the place of the launcher preferences in their sheet. */
 private enum class PreferencesPanel { About, Lock }
 
 /** The sheet's pages, from left to right. */
-private const val WidgetsPage = 0
-private const val OptionsPage = 1
-private const val PageCount = 2
+private enum class SheetPage { Widgets, Options, More }
 
 /** How tall the sheet's pages are: half the screen, so there's room for both the list above it and them. */
 @Composable
@@ -650,12 +602,9 @@ private fun Modifier.fadingBottom(height: Dp): Modifier = this
     }
 
 private const val PanelFadeMillis = 300
-private const val PopoverFadeMillis = 150
 /** How much smaller and fainter what's open in the sheet gets as the user swipes back. */
 internal const val BackShrink = 0.1f
 private const val BackFade = 0.4f
-/** How much of the preferences fades away behind a popover. */
-private const val PopoverDimming = 0.6f
 internal val SheetMargin = 20.dp
 internal val SheetCornerRadius = 44.dp
 /** Space between the sheet's option buttons and pills, side by side and from row to row. */
@@ -696,7 +645,9 @@ private val EvenGapMin = 12.dp
 private const val ChoicesPulse = 1.12f
 private const val ChoicesPulseMillis = 110
 
-private val MenuGroupGap = 14.dp
+/** Above the first of the less common preferences, and between groups of them. */
+private val SettingsTop = 20.dp
+private val SettingGroupGap = 14.dp
 
 /** How long the stroke across the bell takes to be drawn, or to go. */
 private const val BellStrokeMillis = 200

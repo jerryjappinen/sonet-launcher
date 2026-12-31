@@ -196,21 +196,28 @@ def home():
 
 def at_home():
     now = names()
-    return "Contacts" in now and text("more_settings") not in now and text("folder_swipe") not in now
+    return "Contacts" in now and text("about") not in now and text("swipe_down") not in now
 
 
 def preferences():
     for _ in range(3):
         sh(f"am start -n {APP}/.PreferencesActivity")
         settle(1.2)
-        if has(text("more_settings")):
+        if has(text("about")):
             return
     raise Failed("the launcher preferences open")
 
 
+def next_page():
+    """The sheet's next page, by its dots, in the middle beside About Sonet."""
+    tap_at(540, middle(text("about"))[1])
+    settle(0.6)
+
+
 def more_settings():
+    """The last page of the preferences."""
     preferences()
-    tap(text("more_settings"))
+    next_page()
 
 
 def dismiss_welcome():
@@ -304,6 +311,13 @@ def start_with(**files):
     for name in device.settings():
         if name not in start and name.removeprefix("shared_prefs/").removesuffix(".xml") not in files:
             sh(f"run-as {APP} rm {name}")
+    restart()
+
+
+def notification_access():
+    """Gives Sonet notification access, until the next test. It checks when it's opened, so it's restarted."""
+    sh(f"cmd notification allow_listener {APP}/{APP}.system.NotificationDotsService")
+    wait_for("Sonet gets notification access", lambda: f"{APP}/" in sh("settings get secure enabled_notification_listeners"), 3)
     restart()
 
 
@@ -862,8 +876,8 @@ def widget_snapping():
 
     more_settings()
     tap(text("search_button"))
-    home()
     tap(text("search_tip_turn_on"))
+    home()
     home()
     press_empty()
     tap(WIDGET)
@@ -907,11 +921,7 @@ def clock_notifications():
     """The clock widget says how many notifications there are, and a tap on that opens them"""
     if device.AVD != "Big_phone":
         raise Skipped("Sonet only gets notification access on Big_phone")
-    # Only until Sonet's data is cleared for the next test: Android takes it away then.
-    sh(f"cmd notification allow_listener {APP}/{APP}.system.NotificationDotsService")
-    wait_for("Sonet gets notification access", lambda: f"{APP}/" in sh("settings get secure enabled_notification_listeners"), 3)
-    # It checks when it's opened.
-    restart()
+    notification_access()
 
     def lines():
         """What the widget says below the time."""
@@ -951,6 +961,7 @@ def clock_notifications():
             wait_for(f"it says there's {n} more", lambda: count() == before + n, 5)
         check("not the date too", len(lines()) == 1)
         picture("clock-notifications")
+        check("only there, not on each app", saved("launcher_preferences", "notifications_per_app") == "false")
         tap(lines()[0])
         wait_for("a tap opens the notifications", shade_open, 3)
         sh("cmd statusbar collapse")
@@ -964,6 +975,43 @@ def clock_notifications():
     tap(text("notification_dots"))
     home()
     wait_for("the date is back with Notifications off", lambda: count() == 0 and any(day in line for line in lines()), 5)
+
+
+@test
+def notifications_per_app():
+    """Notifications per app turns on notifications too, after asking for access"""
+    if device.AVD != "Big_phone":
+        raise Skipped("Sonet only gets notification access on Big_phone")
+
+    def on(name):
+        return element(text(name)).checked
+
+    def in_file(key):
+        return saved("launcher_preferences", key)
+
+    more_settings()
+    check("it's off at first", on("notifications_per_app") is False)
+    tap(text("notifications_per_app"))
+    wait_for("it explains why it needs access", lambda: has(text("notification_access_reason")), 3)
+    picture("notification-access")
+    tap(text("notification_access_not_now"))
+    check("it stays off without", on("notifications_per_app") is False and in_file("notifications_per_app") != "true")
+    home()
+
+    notification_access()
+    more_settings()
+    tap(text("notifications_per_app"))
+    wait_for("it turns on both", lambda: in_file("notifications_per_app") == in_file("notification_dots") == "true", 3)
+    check("it shows as on", on("notifications_per_app") is True)
+    picture("settings-page")
+    preferences()
+    check("Notifications is on too", on("notification_dots") is True)
+    tap(text("notification_dots"))
+    next_page()
+    check("without Notifications, it's off", on("notifications_per_app") is False)
+    tap(text("notifications_per_app"))
+    tap(text("notifications_per_app"))
+    wait_for("it can be turned off by itself", lambda: in_file("notifications_per_app") == "false" and in_file("notification_dots") == "true", 3)
 
 
 @test
@@ -1120,15 +1168,15 @@ def wallpaper_row():
     picture("wallpaper-row")
     let_go(1000)
     check("the page stays put as they get back to their start", held == x_start)
-    check("the page is the same after that", has(text("more_settings")))
+    check("the page is the same after that", has(text("about")))
     hold(800, 650, 500, 700, 900, 1050)
     held = element("Blue").left
     let_go(1050)
-    check("the page stays put for a swipe there and back", held == x_start and has(text("more_settings")))
+    check("the page stays put for a swipe there and back", held == x_start and has(text("about")))
     for seconds in (0.12, 0.3):
         swipe(900, y, 500, y, 0.4)
         swipe(150, y, 1000, y, seconds)
-        check(f"a flick of {seconds} s back to their start leaves the page", has(text("more_settings")))
+        check(f"a flick of {seconds} s back to their start leaves the page", has(text("about")))
     swipe(300, y, 900, y)
     check("a swipe from their start goes to the widgets", has(WIDGET))
 
@@ -1156,10 +1204,13 @@ def preferences_kept():
     labels = [text(t) for t in ("high_contrast_text", "strong_overlay", "status_bar", "last_folder_swipe", "swipe_down", "search_button", "long_press_actions", "folder_swipe")]
     more_settings()
     before = toggles()
-    check("every toggle is in the menu", all(label in before for label in labels))
+    check("every toggle is on the page", all(label in before for label in labels))
     # Folder swipe last, as it hides another.
     for label in labels:
         tap(label)
+        if label == text("search_button"):
+            # With so few apps, it's asked about first.
+            tap(text("search_tip_turn_on"))
     settle(0.5)
     expected = {label: not before[label] for label in labels if label != text("last_folder_swipe")}
 
@@ -1169,8 +1220,6 @@ def preferences_kept():
 
     check("every toggle changes", as_expected())
     home()
-    # With so few apps, search is asked about first.
-    tap(text("search_tip_turn_on"))
     picture("toggles-changed")
     all_saved = saved("launcher_preferences")
     restart()
@@ -1225,17 +1274,14 @@ def search():
     check("typing doesn't open it in the preferences", field() is None)
     more_settings()
     tap(text("search_button"))
-    check("nothing is asked while the menu is open", not has(text("search_tip_title")))
-    press("ESCAPE")
-    wait_for("closing the menu asks about search, with only a few apps", lambda: has(text("search_tip_title")), 3)
+    wait_for("search is asked about, with only a few apps", lambda: has(text("search_tip_title")), 3)
     picture("search-tip")
     tap(text("search_tip_keep_off"))
-    check("it stays off", saved("launcher_preferences", "search") != "true")
-    more_settings()
+    check("it stays off", saved("launcher_preferences", "search") != "true" and element(text("search_button")).checked is False)
     tap(text("search_button"))
-    home()
     wait_for("it's asked again, as it was kept off", lambda: has(text("search_tip_title")), 3)
     tap(text("search_tip_turn_on"))
+    home()
     wait_for("its button shows", lambda: has(text("search")), 3)
     more_settings()
     tap(text("search_button"))
@@ -1266,8 +1312,8 @@ def search_swipe():
 
     more_settings()
     tap(text("search_button"))
-    home()
     tap(text("search_tip_turn_on"))
+    home()
     x, y = middle(text("search"))
 
     sh(f"input motionevent DOWN {x} {y}")
@@ -1372,8 +1418,8 @@ def labels():
     named("the widgets")
     preferences()
     named("the preferences")
-    tap(text("more_settings"))
-    named("More settings")
+    next_page()
+    named("the rest of the preferences")
     hidden_apps()
     settle(0.5)
     named("the hidden apps")
@@ -1385,7 +1431,7 @@ def labels():
 
 @test
 def languages():
-    """More settings in every language, with all of its text"""
+    """The last page of the preferences in every language, with all of its text"""
     folders = sorted(p.parent.name for p in (ROOT / "app/src/main/res").glob("values-*/strings.xml"))
     check("there are languages", folders)
 
@@ -1397,7 +1443,7 @@ def languages():
             return text(name)
 
     preferences()
-    at = middle(text("more_settings"))
+    at = 540, middle(text("about"))[1]
     back()
     for folder in folders:
         tag = folder.removeprefix("values-").replace("-r", "-")
@@ -1405,18 +1451,19 @@ def languages():
         sh(f"am start -n {APP}/.PreferencesActivity")
         settle(1)
         tap_at(*at)
+        settle(0.6)
         now = names()
-        missing = [t for t in ("high_contrast_text", "status_bar", "folder_swipe", "last_folder_swipe", "swipe_down", "search_button", "long_press_actions") if translated(t, folder) not in now]
+        missing = [t for t in ("high_contrast_text", "status_bar", "notifications_per_app", "folder_swipe", "last_folder_swipe", "swipe_down", "search_button", "long_press_actions") if translated(t, folder) not in now]
         if missing:
             # The first try after a change of language may come too early.
             sh(f"am start -n {APP}/.PreferencesActivity")
             time.sleep(1.5)
-            tap_at(*middle(translated("more_settings", folder)))
+            tap_at(*at)
+            time.sleep(0.6)
             now = names()
             missing = [t for t in missing if translated(t, folder) not in now]
         check(f"{folder} has its own text for {missing}", not missing)
         picture(f"language-{tag}")
-        back()
         back()
 
 
@@ -1554,6 +1601,8 @@ def attempt(function, animations):
     sh("cmd statusbar collapse")
     if function is not welcome:
         device.language(LANGUAGE)
+        # Another test may have given it. Sonet checks when it's opened, which is next.
+        sh(f"cmd notification disallow_listener {APP}/{APP}.system.NotificationDotsService")
         start_with()
     try:
         with contextlib.nullcontext() if animations or function.__name__ in animated_tests else device.without_animations():

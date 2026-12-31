@@ -181,6 +181,28 @@ class SavedDataTest {
     }
 
     @Test
+    fun `those who had notification dots keep them, and nobody else gets them`() {
+        fun saved(vararg values: Pair<String, Any>) = SavedFiles(mapOf("launcher_preferences" to mapOf(*values)))
+        fun SavedFiles.perApp() = LauncherPreferencesStore(this).notificationsPerApp.value
+
+        // From up to 0.18.0, with them on.
+        val on = saved("notification_dots" to true)
+        assertTrue(on.perApp())
+        LauncherPreferencesStore(on).setNotificationDots(false)
+        LauncherPreferencesStore(on).setNotificationDots(true)
+        assertTrue(on.perApp())
+        LauncherPreferencesStore(on).setNotificationsPerApp(false)
+        assertFalse(on.perApp())
+
+        // Turned on only later, notifications come without them.
+        for (off in listOf(saved(), saved("notification_dots" to false))) {
+            assertFalse(off.perApp())
+            LauncherPreferencesStore(off).setNotificationDots(true)
+            assertFalse(off.perApp())
+        }
+    }
+
+    @Test
     fun `nobody sees the welcome again`() = inEveryVersion { _, files ->
         assertEquals(WelcomeStep.Done, WelcomeStore(files, newUser = false).step.value)
     }

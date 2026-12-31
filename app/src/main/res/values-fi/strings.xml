@@ -32,14 +32,14 @@
     <string name="status_bar">Tilapalkki</string>
     <string name="colored_icons">Värikuvakkeet</string>
     <string name="notification_dots">Ilmoitukset</string>
+    <string name="notifications_per_app">Ilmoitukset sovelluksittain</string>
     <string name="swipe_down">Pika-asetukset pyyhkäisyllä</string>
     <string name="last_folder_swipe">Viimeinen kansio pyyhkäisyllä</string>
     <string name="folder_swipe">Kansiot pyyhkäisyllä</string>
     <string name="long_press_actions">Toiminnot pitkällä painalluksella</string>
     <string name="search_button">Hakupainike</string>
     <string name="search">Haku</string>
-    <string name="notification_access_title">Ilmoitusten pistemerkit</string>
-    <string name="notification_access_reason">Sonet tarvitsee ilmoitusten käyttöoikeuden näyttääkseen pistemerkit. Ilmoitusten sisältö ei poistu laitteeltasi.</string>
+    <string name="notification_access_reason">Sonet tarvitsee ilmoitusten käyttöoikeuden näyttääkseen, milloin sinulla on ilmoituksia. Ilmoitusten sisältö ei poistu laitteeltasi.</string>
     <string name="notification_access_continue">Jatka</string>
     <string name="notification_access_not_now">Ei nyt</string>
     <string name="more_wallpapers">Lisää taustakuvia</string>
@@ -87,7 +87,6 @@
     <string name="privacy_policy">Tietosuojakäytäntö</string>
     <string name="licenses">Avoimen lähdekoodin lisenssit</string>
     <string name="licenses_intro">Sonet Launcher käyttää näitä kirjastoja alla olevan Apache License 2.0 -lisenssin mukaisesti:</string>
-    <string name="more_settings">Lisää asetuksia</string>
     <string name="set_as_default">Aseta aloitusnäytöksi</string>
     <string name="lock">Lukitse</string>
     <string name="unlock">Poista lukitus</string>

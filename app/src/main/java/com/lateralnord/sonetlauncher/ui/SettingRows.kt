@@ -1,0 +1,93 @@
+package com.lateralnord.sonetlauncher.ui
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+
+/** A page of [SettingToggle]s, one below another. They scroll if there isn't room for all of them. */
+@Composable
+internal fun SettingsList(contentPadding: PaddingValues, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.verticalScroll(rememberScrollState()).padding(contentPadding), content = content)
+
+/** An on/off setting, with a round checkbox before it: a tap anywhere on the row flips it. */
+@Composable
+internal fun SettingToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) = Row(
+    Modifier
+        .fillMaxWidth()
+        .focusItem(RoundedCornerShape(16.dp), outset = (-6).dp)
+        .toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Checkbox)
+        .heightIn(min = 40.dp)
+        .padding(horizontal = SettingsMargin),
+    horizontalArrangement = Arrangement.spacedBy(14.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    SettingCheckbox(checked)
+    Text(
+        label,
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.weight(1f),
+    )
+}
+
+/** On each side of the rows: a little more than the sheet's margin, as its corners are very round. */
+private val SettingsMargin = 32.dp
+
+/** A ring, which fills up from the middle when it's on, and then gets its check mark. */
+@Composable
+private fun SettingCheckbox(on: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val filled = animateFloatAsState(if (on) 1f else 0f, Motion.Small, label = "checkboxFilled")
+    Canvas(Modifier.size(CheckboxSize)) {
+        val fill = filled.value.coerceIn(0f, 1f)
+        val line = CheckboxLine.toPx()
+        val radius = size.minDimension / 2
+        if (fill < 1f) drawCircle(colors.outline, radius - line / 2, style = Stroke(line))
+        if (fill > 0f) drawCircle(colors.primary, radius * fill)
+        // Drawn from its short end, in the second half.
+        val drawn = (fill * 2 - 1).coerceAtLeast(0f)
+        if (drawn > 0f) {
+            val (from, corner, to) = CheckMark.map { Offset(it.x * size.width, it.y * size.height) }
+            val path = Path().apply {
+                moveTo(from.x, from.y)
+                val first = lerp(from, corner, (drawn / CheckMarkCorner).coerceAtMost(1f))
+                lineTo(first.x, first.y)
+                val second = lerp(corner, to, ((drawn - CheckMarkCorner) / (1 - CheckMarkCorner)).coerceAtLeast(0f))
+                if (drawn > CheckMarkCorner) lineTo(second.x, second.y)
+            }
+            drawPath(path, colors.onPrimary, style = Stroke(line * 1.15f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+private val CheckboxSize = 20.dp
+private val CheckboxLine = 1.5.dp
+/** Its ends and its corner, as shares of the checkbox. The same from right to left, as elsewhere in Android. */
+private val CheckMark = listOf(Offset(0.29f, 0.52f), Offset(0.44f, 0.67f), Offset(0.72f, 0.36f))
+/** How far along the mark its corner is. */
+private const val CheckMarkCorner = 0.34f
