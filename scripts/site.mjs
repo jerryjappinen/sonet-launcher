@@ -23,27 +23,32 @@ const PORT = Number(process.argv[2] ?? 4000)
 const WATCHED = [
   'README.md',
   'PRIVACY.md',
+  'docs/index.html',
   'docs/_config.yml',
   'docs/site/layouts/page.html',
+  'docs/site/reel.js',
   'docs/site/style.css',
 ]
 
 const TYPES = {
   '.css': 'text/css', '.gif': 'image/gif', '.html': 'text/html', '.ico': 'image/x-icon',
   '.jpg': 'image/jpeg', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml',
-  '.webp': 'image/webp',
+  '.webp': 'image/webp', '.woff2': 'font/woff2',
 }
 
 const read = (...path) => readFile(join(...path), 'utf8')
 
 // The same changes as in .github/workflows/pages.yml.
 const PAGES = {
-  '/': async () => (await read(ROOT, 'README.md'))
-    .replace(/^# .*\n/, '')
-    .replaceAll('src="docs/', 'src="')
+  '/guide/': async () => (await read(ROOT, 'README.md'))
+    .replace(/^# .*/, '# Guide')
+    .replaceAll('src="docs/', 'src="../')
     .replaceAll('](LICENSE)', '](https://github.com/jerryjappinen/sonet-launcher/blob/main/LICENSE)'),
   '/privacy/': () => read(ROOT, 'PRIVACY.md'),
 }
+
+/** The home page is HTML already. Jekyll takes the lines at its start off. */
+const HOME = async () => (await read(DOCS, 'index.html')).replace(/^---\n---\n/, '')
 
 /** The title and the excluded files in _config.yml. */
 async function readConfig() {
@@ -176,13 +181,13 @@ function template(source, data) {
 }
 
 async function page(url) {
-  const source = await PAGES[url]()
+  const source = url === '/' ? await HOME() : await PAGES[url]()
   const { title } = await readConfig()
   return template(await read(DOCS, 'site/layouts/page.html'), {
     site: { title },
     // GitHub Pages takes the title from a heading at the start.
     page: { url, title: source.match(/^\s*#{1,3} +(.+)/)?.[1] },
-    content: markdown(source),
+    content: url === '/' ? source : markdown(source),
   })
 }
 
@@ -212,9 +217,9 @@ function watch() {
 // Server
 
 async function respond(path) {
-  if (path === BASE) return [302, { Location: `${BASE}/` }]
+  if (path === '/' || path === BASE) return [302, { Location: `${BASE}/` }]
   const url = path.startsWith(`${BASE}/`) ? normalize(path.slice(BASE.length)) : null
-  if (url && Object.hasOwn(PAGES, url)) return [200, { 'Content-Type': 'text/html; charset=utf-8' }, await page(url) + RELOAD_SCRIPT]
+  if (url === '/' || (url && Object.hasOwn(PAGES, url))) return [200, { 'Content-Type': 'text/html; charset=utf-8' }, await page(url) + RELOAD_SCRIPT]
   const type = url && TYPES[extname(url)]
   const isPrivate = url?.split('/').some(part => /^[._]/.test(part)) || url?.startsWith('/site/layouts/')
   const { exclude } = await readConfig()

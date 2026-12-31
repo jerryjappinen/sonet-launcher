@@ -91,15 +91,31 @@ GitHub Pages, with Jekyll. It's published when a change to it is merged into `ma
 
 | What | Where |
 |---|---|
-| About page | `README.md` |
+| Home page | `docs/index.html`, `docs/site/reel.js` |
+| Its phones | `docs/site/reel` |
+| Guide | `README.md` |
 | Privacy policy | `PRIVACY.md` |
 | Pictures | `docs/device-mockups`, `docs/sonet-launcher.webp` |
 | Layout, style and favicon | `docs/site` |
+| Font | `docs/site/fonts` |
 | Settings | `docs/_config.yml` |
 | Publishing | `.github/workflows/pages.yml` |
 
 Everything in `docs/` ends up on the site, unless it's under `exclude` in `docs/_config.yml`. **Add new
 guides there too.**
+
+### Home screens on the home page
+
+Picking one also changes the colors of the whole site, and is remembered on the visitor's device. Each is named after
+its wallpaper. To add one, put its picture in `docs/site/reel`, and add its name to `docs/index.html`, `docs/site/style.css` (its
+colors) and `docs/site/layouts/page.html`.
+
+### The font
+
+Google Sans Flex, made smaller with [fonttools](https://github.com/fonttools/fonttools): weights 400 to 700, upright, and
+only the characters of languages in the Latin alphabet. It's fully round unless the style says otherwise (`ROND` from
+0 to 100, with 100 as its default). The site has its own copy, so that visitors don't get it from Google. Its license
+has to stay with it.
 
 ### Preview it on your computer
 
@@ -109,7 +125,7 @@ With [Node](https://nodejs.org) 18 or later, and nothing else to install:
 node scripts/site.mjs
 ```
 
-Then open http://localhost:4000/sonet-launcher/. The page reloads when you save the README,
+Then open http://localhost:4000, which goes on to `/sonet-launcher/`, as the site is in a folder on GitHub Pages too. The page reloads when you save the home page, the README,
 the privacy policy, the layout, the style or the settings (the list is `WATCHED` in the script). For
 anything else, such as pictures, reload it yourself. Press Ctrl+C to stop.
 To use another port, add it to the end: `node scripts/site.mjs 4001`.

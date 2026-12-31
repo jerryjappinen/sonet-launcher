@@ -1,5 +1,5 @@
-# The site on GitHub Pages: the README as its index, and the privacy policy. Both are copied in
-# from the top of the repository as it's built (see .github/workflows/pages.yml).
+# The site on GitHub Pages: a home page, the README as its guide, and the privacy policy. Those two are
+# copied in from the top of the repository as it's built (see .github/workflows/pages.yml).
 title: Sonet Launcher
 layouts_dir: site/layouts
 defaults:
@@ -7,6 +7,10 @@ defaults:
       path: ""
     values:
       layout: page
+  - scope:
+      path: GUIDE.md
+    values:
+      permalink: /guide/
   - scope:
       path: PRIVACY.md
     values:

@@ -1,41 +1,148 @@
-:root {
-  color-scheme: light dark;
-  --text: #1d1b1e;
-  --muted: #5f5b62;
-  --link: #8232bb;
-  --background: #f5f4ef;
-  --background-offset-1: #f0efe8;
+/* The site's colors go with the phone picked on the home page (see reel.js), named after its wallpaper. */
+/* Google Sans Flex, as round as it goes unless "ROND" says otherwise: see docs/DEVELOPING.md. */
+@font-face {
+  font-family: "Google Sans Flex Rounded";
+  src: url("fonts/google-sans-flex-rounded.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #e7e5e1;
-    --muted: #b5b5ae;
-    --link: #9e86ff;
-    --background: #1d1b1e;
-    --background-offset-1: #302d31;
+:root {
+  color-scheme: dark;
+}
+
+[data-color="blue"] {
+  --gradient: linear-gradient(165deg, #06122f, #142363);
+  --base: #06122f;
+}
+
+:root[data-color="blue"] {
+  color-scheme: dark;
+  --text: #eef2ff;
+  --muted: #b3c0e6;
+  --link: #a9c0ff;
+  --tint: rgb(255 255 255 / 0.12);
+}
+
+[data-color="peach"] {
+  --gradient: linear-gradient(165deg, #fdf3ea, #f7d9c6);
+  --base: #fae4d5;
+}
+
+:root[data-color="peach"] {
+  color-scheme: light;
+  --text: #2f1406;
+  --muted: #74503f;
+  --link: #96431a;
+  --tint: rgb(0 0 0 / 0.07);
+}
+
+[data-color="green"] {
+  --gradient: linear-gradient(165deg, #02231f, #084a3e);
+  --base: #02231f;
+}
+
+:root[data-color="green"] {
+  color-scheme: dark;
+  --text: #e3fff3;
+  --muted: #a3cbbb;
+  --link: #8fe3c0;
+  --tint: rgb(255 255 255 / 0.12);
+}
+
+[data-color="violet"] {
+  --gradient: linear-gradient(165deg, #141119, #321e52);
+  --base: #141119;
+}
+
+:root[data-color="violet"] {
+  color-scheme: dark;
+  --text: #f3edff;
+  --muted: #bdb2d1;
+  --link: #c9adff;
+  --tint: rgb(255 255 255 / 0.12);
+}
+
+[data-color="ice"] {
+  --gradient: linear-gradient(165deg, #f1f7fd, #cfe0f3);
+  --base: #dde9f5;
+}
+
+:root[data-color="ice"] {
+  color-scheme: light;
+  --text: #06202f;
+  --muted: #46606f;
+  --link: #175f94;
+  --tint: rgb(0 0 0 / 0.07);
+}
+
+[data-color="amber"] {
+  --gradient: linear-gradient(165deg, #2c0810, #561c15);
+  --base: #2c0810;
+}
+
+:root[data-color="amber"] {
+  color-scheme: dark;
+  --text: #fff0ea;
+  --muted: #dcb5a8;
+  --link: #ffb394;
+  --tint: rgb(255 255 255 / 0.12);
+}
+
+html {
+  background: var(--base);
+  /* The header stays put from a page that scrolls to one that doesn't. */
+  scrollbar-gutter: stable;
+}
+
+/* One on top of the other. The new one fades in over the last, which goes once it's covered. */
+.backdrops div {
+  position: fixed;
+  /* As tall as the screen without a phone browser's bars, so it stays put as they come and go. */
+  inset: 0 0 auto;
+  height: 100lvh;
+  z-index: -2;
+  opacity: 0;
+  background: var(--gradient);
+  transition: opacity 0s 0.7s;
+}
+
+[data-color="blue"] .backdrops [data-color="blue"],
+[data-color="peach"] .backdrops [data-color="peach"],
+[data-color="green"] .backdrops [data-color="green"],
+[data-color="violet"] .backdrops [data-color="violet"],
+[data-color="ice"] .backdrops [data-color="ice"],
+[data-color="amber"] .backdrops [data-color="amber"] {
+  z-index: -1;
+  opacity: 1;
+  transition: opacity 0.7s ease;
+}
+
+/* What's behind the page stays as it is from page to page. */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
+  .backdrops div {
+    transition: none !important;
   }
 }
 
 body {
-  max-width: 36em;
-  margin: 0 auto;
-  padding: 1.5rem 1.25rem 4rem;
-  background: var(--background);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100svh;
+  margin: 0;
+  padding: 1.5rem 0;
   color: var(--text);
-  font: 1.0625rem/1.6 "Google Sans Flex", "Google Sans", system-ui, sans-serif;
-}
-
-@media screen and (min-width: 760px) {
-  body {
-    font-size: 2vw;
-  }
-}
-
-@media screen and (min-width: 1200px) {
-  body {
-    font-size: 24px;
-  }
+  transition: color 0.4s;
+  font: 1.0625rem/1.6 "Google Sans Flex Rounded", system-ui, sans-serif;
 }
 
 header {
@@ -44,7 +151,8 @@ header {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1.5rem;
-  margin-bottom: 2.5rem;
+  width: min(100% - 2.5rem, 72rem);
+  margin: 0 auto;
 }
 
 header a {
@@ -69,7 +177,7 @@ header a {
 }
 
 .title:hover {
-  background-color: var(--background-offset-1);
+  background-color: var(--tint);
 }
 
 nav {
@@ -78,13 +186,38 @@ nav {
 }
 
 nav a {
-  padding: 0.2em 1em 0.25em 1em;
+  padding: 0.2em 1em;
   border-radius: 1000px;
   color: var(--muted);
   background-color: transparent;
-  border-style: solid;
-  border-width: 1px;
-  border-color: transparent;
+}
+
+/* Beside the title on a phone too. */
+@media (max-width: 480px) {
+  header {
+    gap: 0.25rem;
+    width: calc(100% - 1.5rem);
+  }
+
+  .title {
+    gap: 0.35em;
+    padding-right: 0;
+    font-size: 0.95em;
+  }
+
+  .title img {
+    width: 1.5em;
+    height: 1.5em;
+  }
+
+  nav {
+    gap: 0;
+  }
+
+  nav a {
+    padding-inline: 0.35em;
+    font-size: 0.875em;
+  }
 }
 
 nav a:hover,
@@ -92,12 +225,11 @@ nav a:focus-visible,
 nav a[aria-current="page"] {
   color: var(--text);
   text-decoration-color: currentColor;
-  border-color: var(--background-offset-1);
 }
 
 nav a:focus-visible,
 nav a[aria-current="page"] {
-  background-color: var(--background-offset-1);
+  background-color: var(--tint);
 }
 
 a {
@@ -120,7 +252,7 @@ a {
   padding: 0.1rem 0.4rem;
   border-radius: 0.2rem;
   color: var(--muted);
-  background-color: var(--background-offset-1);
+  background-color: var(--tint);
 }
 
 /* The looping image on the left, as tall as the two pictures on the right. */
@@ -149,6 +281,12 @@ a {
   border-radius: 0;
 }
 
+/* Something to read. */
+body:not(.home) main {
+  width: min(100% - 2.5rem, 38rem);
+  margin: 2rem auto 0;
+}
+
 h1 {
   font-size: 1.9em;
   line-height: 1.2;
@@ -160,9 +298,8 @@ h2 {
 }
 
 footer {
-  margin-top: 4rem;
-  padding-top: 2rem;
-  border-top: 1px solid var(--background-offset-1);
+  margin-top: auto;
+  padding: 2rem 1.25rem 0.5rem;
   color: var(--muted);
   text-align: center;
 }
@@ -170,4 +307,222 @@ footer {
 footer a {
   color: inherit;
   text-decoration: none;
+}
+
+/* Home: the title, and beside it (below it on a phone) a reel of phones. */
+
+.home {
+  overflow-x: hidden;
+}
+
+.home main {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  gap: 2rem;
+  padding: 2rem 0;
+}
+
+.intro {
+  padding: 0 1.25rem;
+  text-align: center;
+}
+
+.intro h1 {
+  margin: 0;
+  font-size: clamp(2.25rem, 9.5vw, 3rem);
+  /* A little less round than the rest, which would be too much in this size. */
+  font-variation-settings: "ROND" 75;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badges li {
+  padding: 0.2em 0.85em 0.25em;
+  border-radius: 1000px;
+  background: var(--tint);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.get {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem;
+  margin-top: 1.75rem;
+}
+
+.get a {
+  display: grid;
+  place-items: center;
+  border-radius: 0.75rem;
+  transition: transform 0.2s, background-color 0.2s;
+}
+
+.get a:hover {
+  transform: scale(1.04);
+}
+
+.get a:active {
+  transform: scale(0.97);
+}
+
+.play img {
+  display: block;
+  width: auto;
+  height: 3.5rem;
+}
+
+.get .github {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  color: var(--text);
+  background: var(--tint);
+}
+
+.github svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.showcase {
+  --phone: min(15.5rem, 62vw, 30svh);
+  min-width: 0;
+}
+
+.reel {
+  position: relative;
+  display: flex;
+  gap: 1.5rem;
+  /* The first and the last can be in the middle too. */
+  padding: 2.5rem calc(50% - var(--phone) / 2) 4rem;
+  /* Room for the shadows, which scrolling would cut off. */
+  margin: -1.5rem 0 -2.5rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  cursor: grab;
+}
+
+.reel::-webkit-scrollbar {
+  display: none;
+}
+
+.reel.dragged {
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+
+.slide {
+  flex: none;
+  width: var(--phone);
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--phone) * 0.13);
+  background: none;
+  cursor: inherit;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  transform: scale(calc(1 - 0.12 * var(--away, 0)));
+  -webkit-tap-highlight-color: transparent;
+}
+
+.slide img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 1rem 1.25rem rgb(0 0 0 / 0.3));
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.dots {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.dots button {
+  padding: 0.5rem 0.3rem;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.dots button::before {
+  content: "";
+  display: block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 1rem;
+  background: var(--text);
+  opacity: 0.35;
+  transition: opacity 0.3s, width 0.3s;
+}
+
+.dots button[aria-current="true"]::before {
+  width: 1.5rem;
+  opacity: 1;
+}
+
+:is(.slide, .dots button, .get a):focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 3px;
+}
+
+@media (min-width: 860px) {
+  .home main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: 0;
+    padding: 1rem 0;
+  }
+
+  .intro {
+    padding: 0 1rem 0 max(1.25rem, calc((100vw - 72rem) / 2));
+    text-align: left;
+  }
+
+  .intro h1 {
+    font-size: clamp(2.5rem, 4.7vw, 4.375rem);
+  }
+
+  .badges {
+    justify-content: flex-start;
+    margin-top: 1.5rem;
+  }
+
+  .get {
+    justify-content: flex-start;
+    margin-top: 2.25rem;
+  }
+
+  .play img {
+    height: 3.75rem;
+  }
+
+  .showcase {
+    --phone: min(21rem, 25vw, 33svh);
+  }
+
+  /* The phones beside the title fade out before they get to it. */
+  .reel {
+    gap: 2.5rem;
+    mask-image: linear-gradient(to right, transparent, #000 22%);
+  }
 }
