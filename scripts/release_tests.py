@@ -239,22 +239,11 @@ def dismiss_welcome():
     tap(text("welcome_dismiss"))
 
 
-def widgets_end():
-    """Opens the widgets, scrolled to the end, where Hidden apps is when some are."""
-    home()
-    open_widgets()
-    for _ in range(12):
-        if has(text("hidden_apps")):
-            break
-        swipe(540, 2050, 540, 1450, seconds=0.15)
-    swipe(540, 2050, 540, 1450, seconds=0.15)
-    swipe(540, 2050, 540, 1450, seconds=0.15)
-
-
 def hidden_apps():
-    """Opens the hidden apps, from under the widgets, clear of the dots."""
-    widgets_end()
-    picture("widgets-end")
+    """Opens the hidden apps, from the end of the last page of the preferences, clear of the dots."""
+    more_settings()
+    swipe(EMPTY_X, 2000, EMPTY_X, 1400)
+    picture("settings-end")
     tap(text("hidden_apps"))
 
 
@@ -983,7 +972,8 @@ def hiding():
     tap(text("unhide_app"))
     home()
     check("an unhidden app is back", has("Clock"))
-    widgets_end()
+    more_settings()
+    swipe(EMPTY_X, 2000, EMPTY_X, 1400)
     check("without hidden apps, there's no button for them", not has(text("hidden_apps")))
 
 
@@ -1138,7 +1128,7 @@ def clock_notifications():
         for n, tag in enumerate(tags, 1):
             post(tag)
             wait_for(f"it says there's {n} more", lambda: count() == before + n, 5)
-        check("not the date too", len(lines()) == 1)
+        check(f"not the date too, but {lines()}", len(lines()) == 1)
         picture("clock-notifications")
         check("only there, not on each app", saved("launcher_preferences", "notifications_per_app") == "false")
         tap(lines()[0])
@@ -1500,14 +1490,28 @@ def clock_widget():
     device.language(LANGUAGE)
     restart()
 
+    def digits():
+        """How tall the time is, in pixels."""
+        clock = texts()[0]
+        return clock.bottom - clock.top
+
+    usual = digits()
     resize_widget(inside=150, by=-110)
     home()
     left = texts()
     check("without room for it, there's no date", len(left) == 1 and ":" in left[0].name)
     picture("clock-widget-short")
-    resize_widget(inside=120)
+    resize_widget(inside=120, by=80)
     home()
-    check("it's back when there's room again", len(texts()) == 2)
+    check("it's back when there's room again", len(texts()) == 2 and digits() == usual)
+    resize_widget(inside=150, by=45)
+    home()
+    large = digits()
+    check("a taller one has a larger time", large > usual * 1.3 and len(texts()) == 2)
+    resize_widget(inside=150, by=70)
+    home()
+    check("and the tallest a massive one", digits() > large * 1.3 and len(texts()) == 2)
+    picture("clock-widget-massive")
 
     def is_centered():
         return all(abs((e.left + e.right) / 2 - 540) < 20 for e in texts())
@@ -1521,7 +1525,7 @@ def clock_widget():
     picture("clock-widget-centered")
     restart()
     check("it still is after a restart", is_centered())
-    resize_widget(inside=150, by=-220)
+    resize_widget(inside=150, by=-350)
     home()
     check("also without the date", len(texts()) == 1 and is_centered())
 
@@ -1676,14 +1680,28 @@ def preferences_kept():
     wait_for("Icon shape changes", lambda: value("icon_shape") != shape)
 
     def toggles():
-        return {e.name: e.checked for e in screen() if e.checked is not None and e.clickable}
+        """All of them, from the start of the page and from its end: there isn't room for all at once."""
+        def shown():
+            return {e.name: e.checked for e in screen() if e.checked is not None and e.clickable}
 
-    labels = [text(t) for t in ("high_contrast_text", "strong_overlay", "status_bar", "last_folder_swipe", "swipe_down", "search_button", "long_press_actions", "folder_swipe")]
-    more_settings()
+        preferences()
+        next_page(2)
+        first = shown()
+        swipe(EMPTY_X, 2000, EMPTY_X, 1700)
+        return {**first, **shown()}
+
+    at_start = [text(t) for t in ("high_contrast_text", "strong_overlay", "status_bar")]
+    # Folder swipe last, as it hides another.
+    at_end = [text(t) for t in ("last_folder_swipe", "swipe_down", "search_button", "long_press_actions", "folder_swipe")]
+    labels = at_start + at_end
     before = toggles()
     check("every toggle is on the page", all(label in before for label in labels))
-    # Folder swipe last, as it hides another.
-    for label in labels:
+    preferences()
+    next_page(2)
+    for label in at_start:
+        tap(label)
+    swipe(EMPTY_X, 2000, EMPTY_X, 1700)
+    for label in at_end:
         tap(label)
         if label == text("search_button"):
             # With so few apps, it's asked about first.
@@ -1701,7 +1719,6 @@ def preferences_kept():
     all_saved = saved("launcher_preferences")
     restart()
     check("they're still saved after a restart", saved("launcher_preferences") == all_saved)
-    more_settings()
     check("the toggles show what was saved after a restart", as_expected())
 
 

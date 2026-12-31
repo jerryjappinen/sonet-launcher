@@ -12,6 +12,7 @@ import android.os.UserManager
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.widget.RemoteViews
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -114,7 +115,7 @@ class WidgetHost(
         widget.own == OwnWidget.Media -> WidgetView(context)
         else -> newView(context, info).apply {
             setAppWidget(widget.id, info)
-            updateAppWidget(ClockWidget.views(context))
+            updateAppWidget(ClockWidget.homeViews(context))
         }
     }
 
@@ -158,6 +159,12 @@ class WidgetView(context: Context) : AppWidgetHostView(context) {
     // Its content is made again when a size needs another layout.
     override fun onViewAdded(child: View) {
         super.onViewAdded(child)
+        clockLook?.let { ClockWidget.applyLook(this, it) }
+    }
+
+    // Which sets everything in it as it is in its layout.
+    override fun updateAppWidget(remoteViews: RemoteViews?) {
+        super.updateAppWidget(remoteViews)
         clockLook?.let { ClockWidget.applyLook(this, it) }
     }
 

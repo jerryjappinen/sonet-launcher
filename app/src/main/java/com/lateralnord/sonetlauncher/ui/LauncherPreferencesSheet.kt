@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -258,23 +257,11 @@ internal fun LauncherPreferencesSheet(
                                         start = WidgetShelfGap,
                                         end = WidgetShelfGap,
                                         top = WidgetShelfGap,
-                                        bottom = PageDotsRoom + navigationBar,
+                                        bottom = PageDotsClearance + navigationBar,
                                     ),
                                     // Building previews takes long enough to make the sheet stutter as it slides up.
                                     showWidgets = settled,
                                     modifier = Modifier.fillMaxSize().fadingBottom(PageDotsRoom + navigationBar),
-                                    // Below the widgets, as far from them as they are from each other, and with
-                                    // room under it to be clear of the dots. Not there without any hidden apps.
-                                    footer = onShowHiddenApps?.let { show ->
-                                        {
-                                            Box(
-                                                Modifier.fillMaxWidth().padding(bottom = HiddenAppsGap),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                BigButton(stringResource(R.string.hidden_apps), accented = false, background = false) { closeThen(show) }
-                                            }
-                                        }
-                                    },
                                 )
                             }
                             SheetPage.Options -> BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = navigationBar)) {
@@ -400,7 +387,7 @@ internal fun LauncherPreferencesSheet(
                                 }
                             }
                             SheetPage.More -> SettingsList(
-                                contentPadding = PaddingValues(top = WidgetShelfGap, bottom = PageDotsRoom + navigationBar),
+                                contentPadding = PaddingValues(top = WidgetShelfGap, bottom = PageDotsClearance + navigationBar),
                                 modifier = Modifier.fillMaxSize().fadingBottom(PageDotsRoom + navigationBar),
                             ) {
                                 SettingGroup {
@@ -461,9 +448,8 @@ internal fun LauncherPreferencesSheet(
                                         onCheckedChange = onQuickActionsChange,
                                     )
                                 }
-                                // Under the widgets, if there are any.
-                                if (!withWidgets) onShowHiddenApps?.let { show ->
-                                    Spacer(Modifier.height(SettingGroupGap))
+                                // Not there without any.
+                                onShowHiddenApps?.let { show ->
                                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                         BigButton(stringResource(R.string.hidden_apps), accented = false, background = false) { closeThen(show) }
                                     }
@@ -545,12 +531,12 @@ private const val SheetPageShare = 0.5f
 /** How much bigger the options are on their own page than they'd be in less room. */
 private const val OptionsScale = 1.15f
 
-/** Room at the bottom of each page for [PageDots]. */
+/** Where the pages fade out at the bottom, behind [PageDots]. */
 private val PageDotsRoom = 40.dp
 private val PageDotsGap = 12.dp
 
-/** Under Hidden apps, at the bottom of the widgets, besides [PageDotsRoom]. */
-private val HiddenAppsGap = 12.dp
+/** Below the last thing on a page that scrolls, so that it ends above [PageDots], as far from them as widgets are apart. */
+private val PageDotsClearance get() = PageDotsGap + (PillHeight + PageDotSize + PageDotsPadding * 2) / 2 + WidgetShelfGap
 
 /**
  * A dot for each of the [pages], the one shown in the accent color, on a pill of their own. A tap
@@ -657,9 +643,6 @@ private val EvenGapMin = 12.dp
 /** How much bigger Set wallpaper and Cancel get when the sheet can't close, and how quickly. */
 private const val ChoicesPulse = 1.12f
 private const val ChoicesPulseMillis = 110
-
-/** Above Hidden apps, where it comes after the less common preferences. */
-private val SettingGroupGap = 14.dp
 
 /** How long the stroke across the bell takes to be drawn, or to go. */
 private const val BellStrokeMillis = 200

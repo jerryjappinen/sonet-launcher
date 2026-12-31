@@ -1,6 +1,9 @@
 package com.lateralnord.sonetlauncher.ui.theme
 
 import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.DeviceFontFamilyName
@@ -8,6 +11,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 
 /**
@@ -26,6 +30,21 @@ fun systemFontFamily(context: Context): FontFamily {
             )
         }
     )
+}
+
+/** The font of [systemFontFamily] for regular text, for Android's own views. */
+fun systemTypeface(context: Context): Typeface {
+    // As Android's "Bold text" setting does to the others.
+    val bolder = context.resources.configuration.fontWeightAdjustment.takeIf { it != Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED } ?: 0
+    val weight = FontWeight((FontWeight.Normal.weight + bolder).coerceIn(1, 1000))
+    val rounded = Typeface.create(ROUNDED_FONT, Typeface.NORMAL)
+    // Without that font, it's the standard one.
+    if (rounded == Typeface.DEFAULT) return Typeface.create(Typeface.create(interfaceFontName(context), Typeface.NORMAL), weight.weight, false)
+    val density = Density(context)
+    return Paint().apply {
+        typeface = rounded
+        fontVariationSettings = roundedSettings(weight).settings.joinToString { "'${it.axisName}' ${it.toVariationValue(density)}" }
+    }.typeface
 }
 
 /** What the phone's maker calls its interface's font, in the theme that system apps use. */
