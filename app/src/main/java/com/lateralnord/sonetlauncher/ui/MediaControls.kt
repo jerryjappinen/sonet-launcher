@@ -8,6 +8,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -24,7 +26,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -195,15 +196,17 @@ private fun MediaLayout(
                 horizontalArrangement = Arrangement.spacedBy(gap, if (centered && size > 0) Alignment.CenterHorizontally else Alignment.Start),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val press = rememberPress(PressStage.Touched.scale)
                 Row(
                     Modifier
                         .weight(1f, fill = size == 0)
                         .focusItem(RoundedCornerShape(CoverCorner), color = style.text, first = false)
                         .then(
                             if (onOpen == null) Modifier
-                            else Modifier.clip(RoundedCornerShape(CoverCorner)).clickable(role = Role.Button, onClick = onOpen)
+                            else Modifier.pressable(press, onOpen)
                         )
-                        .semantics(mergeDescendants = true) {},
+                        .semantics(mergeDescendants = true) {}
+                        .shrunkBy(press),
                     horizontalArrangement = Arrangement.spacedBy(gap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -318,15 +321,42 @@ private fun MediaButton.Own.loadIcon(context: Context, size: Int): Painter? = ru
 /** Faint without an [onClick]. */
 @Composable
 private fun MediaIcon(icon: Painter, label: String, style: RowStyle, size: Dp = IconSizeInButton, onClick: (() -> Unit)?) {
+    val press = rememberPress(ButtonPressedScale)
     val button = if (onClick == null) Modifier.alpha(OffAlpha).clearAndSetSemantics {} else Modifier
         .focusItem(color = style.text, outset = (-4).dp, first = false)
-        .clip(CircleShape)
-        .clickable(role = Role.Button, onClick = onClick)
+        .pressable(press, onClick)
         .semantics { contentDescription = label }
     Box(Modifier.size(ButtonSize).then(button), contentAlignment = Alignment.Center) {
-        Image(icon, contentDescription = null, colorFilter = ColorFilter.tint(style.text), modifier = Modifier.size(size))
+        Image(icon, contentDescription = null, colorFilter = ColorFilter.tint(style.text), modifier = Modifier.size(size).shrunkBy(press))
     }
 }
+
+/** How something is pressed: [scale] is its size, which goes down to [pressedScale] and pops back. */
+private class Press(val pressedScale: Float) {
+    var pressed by mutableStateOf(false)
+    val scale = Animatable(1f)
+}
+
+@Composable
+private fun rememberPress(pressedScale: Float): Press {
+    val press = remember(pressedScale) { Press(pressedScale) }
+    LaunchedEffect(press, press.pressed) {
+        press.scale.animateTo(if (press.pressed) press.pressedScale else 1f, if (press.pressed) Motion.Press else Motion.Release)
+    }
+    return press
+}
+
+/** A tap does [onClick]. It shows by its size alone, as a ripple can't be seen on the wallpaper. */
+@Composable
+private fun Modifier.pressable(press: Press, onClick: () -> Unit): Modifier =
+    clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
+        // Holding it is still a tap, unless the widget is then moved.
+        .pressStage { press.pressed = it != PressStage.None }
+
+private fun Modifier.shrunkBy(press: Press): Modifier = graphicsLayer { scaleX = press.scale.value; scaleY = scaleX }
+
+/** Icons are small, so they shrink more than other things do, for it to be seen. */
+private const val ButtonPressedScale = 0.75f
 
 /** How far it is, on a bar that can be dragged or tapped if the app lets it, and in numbers below it. */
 @Composable
