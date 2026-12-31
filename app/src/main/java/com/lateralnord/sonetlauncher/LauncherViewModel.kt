@@ -25,6 +25,7 @@ import com.lateralnord.sonetlauncher.data.HiddenAppsStore
 import com.lateralnord.sonetlauncher.data.LauncherPreferencesStore
 import com.lateralnord.sonetlauncher.data.OwnWidget
 import com.lateralnord.sonetlauncher.data.PlacedWidget
+import com.lateralnord.sonetlauncher.data.withoutWidget
 import com.lateralnord.sonetlauncher.data.Wallpaper
 import com.lateralnord.sonetlauncher.data.WallpaperStore
 import com.lateralnord.sonetlauncher.data.WelcomeStep
@@ -447,12 +448,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * A widget that has been bound (and set up, if it asked to be): it goes first in [slot],
-     * e.g. the top of the list, or at [index] among the widgets there.
+     * e.g. the top of the list, or at [drop].
      */
-    fun placeWidget(id: Int, slot: String, index: Int?, own: OwnWidget = OwnWidget.Clock) {
-        if (index != null) {
+    fun placeWidget(id: Int, slot: String, drop: WidgetDrop?, own: OwnWidget = OwnWidget.Clock) {
+        if (drop != null) {
             val slots = sections.value.let { widgetSlots(it.main, hasFolders = it.groups.isNotEmpty()) }
-            val placed = withNewWidget(widgetStore.widgets.value, id, WidgetDrop(slot, index), slots)
+            val placed = withNewWidget(widgetStore.widgets.value, id, drop, slots)
             return widgetStore.save(placed.map { if (it.id == id) it.copy(own = own) else it })
         }
         val widget = PlacedWidget(id, slot, own = own)
@@ -465,13 +466,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun discardWidget(id: Int) = widgetHost.host.deleteAppWidgetId(id)
 
     /**
-     * Sonet's own needs nothing from the system. With an [index], it goes there in [slot], as for [placeWidget].
+     * Sonet's own needs nothing from the system. With a [drop], it goes there, as for [placeWidget].
      * Otherwise it goes to the top: see [withOwnOnTop].
      */
-    fun placeOwnWidget(own: OwnWidget, slot: String, index: Int?) {
+    fun placeOwnWidget(own: OwnWidget, slot: String, drop: WidgetDrop?) {
         val all = widgetStore.widgets.value
         val id = all.nextOwnId()
-        if (index != null) return placeWidget(id, slot, index, own)
+        if (drop != null) return placeWidget(id, slot, drop, own)
         // A clock can be one that the system knows, from an older version.
         widgetStore.save(all.withOwnOnTop(PlacedWidget(id, slot, own = own)) { widgetHost.info(it)?.let(widgetHost::ownWidget) == OwnWidget.Clock })
     }
@@ -479,9 +480,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     override fun saveWidgets(widgets: List<PlacedWidget>) = widgetStore.save(widgets)
 
     override fun removeWidget(id: Int) {
-        val (removed, kept) = widgetStore.widgets.value.partition { it.id == id }
-        widgetStore.save(kept)
-        if (removed.none { it.isOwn }) discardWidget(id)
+        val all = widgetStore.widgets.value
+        widgetStore.save(all.withoutWidget(id))
+        if (all.none { it.id == id && it.isOwn }) discardWidget(id)
     }
 
     override fun renameGroup(groupId: String, name: String) = groupStore.rename(groupId, cleanFolderName(name))

@@ -31,7 +31,7 @@ Sonet shows apps in simple vertical, alphabetized lists. Apps can be grouped int
 
 To customize Sonet, long press your wallpaper to open the customization panel. The app comes with some custom wallpapers, and Material You is fully supported.
 
-To add widgets, swipe left in the customization panel.
+To add widgets, swipe left in the customization panel. Drag one to the side of another to have two side by side.
 
 ## Lockdown mode
 

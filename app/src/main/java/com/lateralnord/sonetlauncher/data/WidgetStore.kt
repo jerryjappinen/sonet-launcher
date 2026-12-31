@@ -15,6 +15,10 @@ import org.json.JSONObject
  * in the same [slot] are shown in the order they're stored. [height] is in dp, if the user
  * resized it; otherwise the widget's own default applies. Likewise [width], in dp; if not set,
  * the widget is full width.
+ *
+ * With a [split], it's beside the widget before it, which gets that part of the room there is for both (0 to
+ * 1), and this one the rest. Their own [width]s are for when they're no longer side by side. A part,
+ * and not a width, as it may be shown on another screen. Never more than two: see [widgetRows].
  */
 data class PlacedWidget(
     val id: Int,
@@ -23,6 +27,7 @@ data class PlacedWidget(
     val width: Float? = null,
     /** Which of Sonet's own it is. Only means anything if it [isOwn]. */
     val own: OwnWidget = OwnWidget.Clock,
+    val split: Float? = null,
 ) {
     /** Whether Sonet shows it by itself. */
     val isOwn: Boolean get() = id < 0
@@ -40,7 +45,32 @@ fun List<PlacedWidget>.nextOwnId(): Int = minOf(minOfOrNull { it.id } ?: 0, FIRS
  */
 fun List<PlacedWidget>.withOwnOnTop(widget: PlacedWidget, isClock: (PlacedWidget) -> Boolean): List<PlacedWidget> {
     val clock = if (widget.own == OwnWidget.Media) indexOfFirst { it.slot == WidgetSlot.TOP && isClock(it) } else -1
-    return toMutableList().apply { add(clock + 1, widget.copy(slot = WidgetSlot.TOP)) }
+    // Below the whole row, if there's one beside the clock.
+    val below = if (clock >= 0 && getOrNull(clock + 1)?.split != null) clock + 2 else clock + 1
+    return toMutableList().apply { add(below, widget.copy(slot = WidgetSlot.TOP)) }
+}
+
+/** Widgets of one place, by row: alone, or two side by side, from start to end. */
+fun List<PlacedWidget>.widgetRows(): List<List<PlacedWidget>> {
+    val rows = ArrayList<List<PlacedWidget>>()
+    forEach { widget ->
+        val before = rows.lastOrNull()?.singleOrNull()
+        if (widget.split != null && before != null && before.slot == widget.slot) rows[rows.lastIndex] = listOf(before, widget)
+        else rows += listOf(widget)
+    }
+    return rows
+}
+
+/** The one that's in the same row as widget [id], if any. */
+fun List<PlacedWidget>.besideWidget(id: Int): PlacedWidget? {
+    val slot = find { it.id == id }?.slot ?: return null
+    return filter { it.slot == slot }.widgetRows().find { row -> row.any { it.id == id } }?.find { it.id != id }
+}
+
+/** These without widget [id]. One that was beside it is then alone, as wide as it was before. */
+fun List<PlacedWidget>.withoutWidget(id: Int): List<PlacedWidget> {
+    val beside = besideWidget(id)?.id
+    return filter { it.id != id }.map { if (it.id == beside) it.copy(split = null) else it }
 }
 
 /** Not -1, which Android has for no id. */
@@ -88,6 +118,7 @@ class WidgetStore(context: Context, newUser: Boolean = false) {
                 width = if (obj.has("width")) obj.getDouble("width").toFloat() else null,
                 // Not there for the clock, which was the only one at first.
                 own = OwnWidget.entries.find { it.key == obj.optString("own") } ?: OwnWidget.Clock,
+                split = if (obj.has("split")) obj.getDouble("split").toFloat() else null,
             )
         }
     }.getOrDefault(emptyList())
@@ -100,6 +131,7 @@ class WidgetStore(context: Context, newUser: Boolean = false) {
                 widget.height?.let { put("height", it.toDouble()) }
                 widget.width?.let { put("width", it.toDouble()) }
                 if (widget.own != OwnWidget.Clock) put("own", widget.own.key)
+                widget.split?.let { put("split", it.toDouble()) }
             })
         }
     }.toString()

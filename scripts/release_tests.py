@@ -1351,6 +1351,113 @@ def own_widgets_on_top():
     picture("own-widgets-on-top")
 
 
+def pair(split=None, clock="", media=""):
+    """Sonet's clock and media controls at the top, side by side with a [split]."""
+    beside = "" if split is None else f', "split": {split}'
+    value = f'[{{"id": -2, "slot": "top"{clock}}}, {{"id": -3, "slot": "top", "own": "media"{media}{beside}}}]'
+    return f'<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="widgets">{value.replace(chr(34), "&quot;")}</string></map>'
+
+
+def placed_widgets():
+    return json.loads(saved("widgets", "widgets") or "[]")
+
+
+def in_widgets(top=0.5):
+    """How far down the widgets at the top reach: a part of the way from the start to the first app."""
+    clock = next(e for e in screen() if ":" in e.name and e.top > 100)
+    return int(clock.top + (clock.bottom - clock.top) * top)
+
+
+@test(animated=True)
+def side_by_side():
+    """Two widgets in a row: dragging one beside another, changing places, resizing both, and apart again"""
+    def order():
+        return [("media" if "own" in w else "clock", "split" in w) for w in placed_widgets()]
+
+    start_with(widgets=pair(clock=', "width": 250'))
+    # To the top first, where the list may have to scroll.
+    drag_through((800, element("Contacts").top - 200), (950, 200, 1.5), lambda: (950, 200), lambda: None,
+                 (950, 330, 0.8), lambda: picture("side-by-side-line"))
+    check("a widget dragged to the end of another goes beside it", order() == [("clock", False), ("media", True)])
+    picture("side-by-side")
+
+    y = in_widgets()
+    before = placed_widgets()[1]["split"]
+    long_press_widget(y, x=300)
+    # The handle between them.
+    handle = round((20 + (411.43 - 40 - 12) * before + 6) * 1080 / 411.43)
+    sh(f"input swipe {handle} {y} {handle + 200} {y} 600")
+    settle(0.8)
+    picture("side-by-side-resized")
+    home()
+    check("the handle between them resizes both", placed_widgets()[1]["split"] > before)
+
+    restart()
+    split = placed_widgets()[1]["split"]
+    drag(300, in_widgets(), 1000, in_widgets())
+    check("they change places, and keep their widths",
+          order() == [("media", False), ("clock", True)] and abs(placed_widgets()[1]["split"] - (1 - split)) < 0.01)
+    contacts = middle("Contacts")
+    drag(*contacts, 540, in_widgets(0) - 60)
+    check("an app doesn't come between them", order() == [("media", False), ("clock", True)])
+
+    start_with(widgets=pair(0.5, clock=', "width": 250'))
+    drag(800, in_widgets(), 540, element("Contacts").top - 50)
+    check("dragged below, it's by itself, and the other is as wide as before",
+          order() == [("clock", False), ("media", False)] and placed_widgets()[0]["width"] == 250)
+    start_with(widgets=pair(0.5))
+    long_press_widget(in_widgets(), x=300)
+    tap(text("remove_widget"))
+    time.sleep(1)
+    check("removing one leaves the other by itself", order() == [("media", False)])
+
+
+@test(animated=True)
+def side_by_side_new():
+    """A new widget dragged from the sheet to the side of another, and one that's too wide for it"""
+    def drag_new(name, x):
+        """From the sheet, held at [x] beside the clock."""
+        at = in_widgets()
+        preferences()
+        next_page()
+        drag_through(middle(name), (540, 900, 0.8), (x, at, 0.8), lambda: picture("side-by-side-new-" + name.split()[0].lower()))
+        time.sleep(2)
+        if in_front() != APP:
+            back()
+            raise Skipped("Android asks whether Sonet may add widgets. Add one by hand once, with Always allow ticked")
+        home()
+
+    clock_only = pair().replace(", {&quot;id&quot;: -3, &quot;slot&quot;: &quot;top&quot;, &quot;own&quot;: &quot;media&quot;}", "")
+    start_with(widgets=clock_only)
+    drag_new(text("media_widget"), 150)
+    check("it goes before the clock", [w.get("own") for w in placed_widgets()] == ["media", None] and "split" in placed_widgets()[1])
+    picture("side-by-side-new")
+
+    start_with(widgets=clock_only)
+    drag_new("Calendar month view", 950)
+    check("one that's too wide goes below the clock", len(placed_widgets()) == 2 and placed_widgets()[0]["id"] == -2 and "split" not in placed_widgets()[1])
+
+
+@test(animated=True)
+def side_by_side_right_to_left():
+    """Two widgets in a row in a language written from right to left: the first one is on the right"""
+    start_with(widgets=pair(0.4))
+    device.language("ar")
+    restart()
+    clock = next(e for e in screen() if ":" in e.name and e.top > 100)
+    check("the first one is on the right", clock.left > 540)
+    y = in_widgets()
+    long_press_widget(y, x=900)
+    handle = 1080 - round((20 + (411.43 - 40 - 12) * placed_widgets()[1]["split"] + 6) * 1080 / 411.43)
+    sh(f"input swipe {handle} {y} {handle - 150} {y} 600")
+    settle(0.8)
+    picture("side-by-side-right-to-left")
+    home()
+    check("the handle follows the finger", placed_widgets()[1]["split"] > 0.45)
+    drag(900, in_widgets(), 80, in_widgets())
+    check("dragged to the left, it goes last", [w.get("own") for w in placed_widgets()] == ["media", None])
+
+
 @test
 def clock_widget():
     """Sonet's own widget: first in the list, with the time and date as the language has them"""

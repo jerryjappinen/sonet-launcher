@@ -136,6 +136,15 @@ class SavedDataTest {
     }
 
     @Test
+    fun `widgets saved before two could be side by side each have a row, and two that are stay that way`() {
+        inEveryVersion { _, files -> assertTrue(WidgetStore(files).widgets.value.all { it.split == null }) }
+        val files = SavedFiles()
+        val pair = listOf(PlacedWidget(1, WidgetSlot.TOP, width = 200f), PlacedWidget(2, WidgetSlot.TOP, split = 0.25f))
+        WidgetStore(files).save(pair)
+        assertEquals(pair, WidgetStore(files).widgets.value)
+    }
+
+    @Test
     fun `Sonet's media controls are saved as that, and widgets saved before there were any are the clock`() {
         val files = SavedFiles(mapOf("widgets" to mapOf("widgets" to """[{"id":-3,"slot":"top"}]""")))
         val store = WidgetStore(files)

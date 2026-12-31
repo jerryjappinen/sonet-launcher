@@ -104,6 +104,13 @@ import com.lateralnord.sonetlauncher.data.AppGroup
 import com.lateralnord.sonetlauncher.data.AppListStyle
 import com.lateralnord.sonetlauncher.data.AppSections
 import com.lateralnord.sonetlauncher.data.MainSection
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.coerceAtMost
+import com.lateralnord.sonetlauncher.data.widgetRows
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.ProfileKind
 import com.lateralnord.sonetlauncher.data.WelcomeStep
@@ -246,7 +253,7 @@ fun LauncherScreen(
     widgets: List<PlacedWidget>,
     widgetHost: WidgetHost,
     // Binds and places a widget picked in the home screen's sheet; the activity runs that flow.
-    onAddWidget: (info: AppWidgetProviderInfo, slot: String, index: Int?) -> Unit,
+    onAddWidget: (info: AppWidgetProviderInfo, slot: String, drop: WidgetDrop?) -> Unit,
     homePressed: Flow<Unit>,
     // On a keyboard, while nothing takes it.
     typed: Flow<Typed>,
@@ -436,12 +443,14 @@ fun LauncherScreen(
     // Dragging a widget to another place: which one, where the finger is, and where it would land.
     var widgetDragId by remember { mutableStateOf<Int?>(null) }
     var widgetDragMoved by remember { mutableStateOf(false) }
-    var widgetDragStartY by remember { mutableFloatStateOf(0f) }
-    var widgetPointerY by remember { mutableFloatStateOf(0f) }
+    var widgetDragStart by remember { mutableStateOf(Offset.Zero) }
+    var widgetPointer by remember { mutableStateOf(Offset.Zero) }
     // Where on the widget the finger is (from its top), and where the widget's place is now.
     var widgetGrabOffset by remember { mutableFloatStateOf(0f) }
     var draggedWidgetTop by remember { mutableFloatStateOf(0f) }
     var widgetDrop by remember { mutableStateOf<Pair<WidgetDrop, Float>?>(null) }
+    val widgetViews = remember { WidgetViews() }
+    LaunchedEffect(widgets) { widgetViews.keepOnly(widgets.mapTo(HashSet()) { it.id }) }
     // Positions of the list items that widget drops are measured against.
     val itemBounds = remember { HashMap<String, Rect>() }
     val listContents = remember { ListContents() }
@@ -940,9 +949,33 @@ fun LauncherScreen(
     LaunchedEffect(drag) { openHovered(drag, folders.top) }
     folders.top.drags.forEach { inFolder -> LaunchedEffect(inFolder) { openHovered(inFolder, folders.nested) } }
 
+    val widgetsRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // The room there is for the widgets in a row.
+    val widgetRoom = widgetRoom(LocalWindowInfo.current.containerDpSize.width.coerceAtMost(MaxListWidth))
+    fun widthsOf(info: AppWidgetProviderInfo) = widgetWidths(info, widgetRoom, density)
+
     fun updateWidgetDrop() {
         val id = widgetDragId ?: return
-        widgetDrop = nearestWidgetDrop(widgets, id, widgetSlots, itemBounds, widgetPointerY)
+        val info = if (id == NEW_WIDGET) newWidget?.info else shownWidgets.find { (w, _) -> w.id == id }?.second
+        val side = info?.let {
+            sideDrop(
+                widgets, id, { itemBounds[WidgetBoundsKeys.frame(it)] },
+                widgetPointer.x, widgetPointer.y, edge = with(density) { WidgetEdgeDropZone.toPx() }, widgetsRtl,
+            ) { other ->
+                shownWidgets.find { (w, _) -> w.id == other.id }?.let { (_, otherInfo) ->
+                    shareFor(widthsOf(otherInfo), other.width?.dp, widthsOf(info), widgetRoom)
+                }
+            }
+        }
+        widgetDrop = when (side) {
+            is SideDrop.Fits -> {
+                val other = widgets.first { it.id == side.beside.widgetId }
+                // Its y tells nothing here: the line is where the widget is.
+                WidgetDrop(effectiveSlot(other, widgetSlots), 0, side.beside) to 0f
+            }
+            is SideDrop.Below -> widgetDropBelow(widgets, id, side.widgetId, widgetSlots, itemBounds)
+            null -> null
+        } ?: nearestWidgetDrop(widgets, id, widgetSlots, itemBounds, widgetPointer.y)
     }
     // A lambda, not ::updateWidgetDrop: references to a local function are all equal, so the state
     // would keep the first one, with the widgets there were then.
@@ -957,7 +990,7 @@ fun LauncherScreen(
         if (!drag.moved && !widgetDragMoved) return@LaunchedEffect
         val edge = with(density) { AutoScrollEdge.toPx() }
         while (isActive && (drag.moved || widgetDragMoved)) {
-            val y = if (widgetDragMoved) widgetPointerY else drag.pointer.y
+            val y = if (widgetDragMoved) widgetPointer.y else drag.pointer.y
             // Not while an app is held over the round buttons' slots or the trash, near the edges.
             val overButtons = !widgetDragMoved && (buttonsArea.contains(drag.pointer) || drag.hovered == DropTarget.Trash)
             val speed = when {
@@ -992,7 +1025,7 @@ fun LauncherScreen(
             override fun onMove(to: Offset) {
                 val held = newWidget ?: return
                 held.pointer = to
-                widgetPointerY = to.y
+                widgetPointer = to
                 if (!held.moved && (to - held.start).getDistance() > moveThreshold) {
                     held.moved = true
                     resizingWidget = null
@@ -1013,7 +1046,7 @@ fun LauncherScreen(
                 // Canceled, the sheet comes back.
                 if (canceled || drop == null) return
                 sheetWidgetSlot = null
-                currentOnAddWidget(held.info, drop.slot, drop.index)
+                currentOnAddWidget(held.info, drop.slot, drop)
             }
         }
     }
@@ -1223,11 +1256,18 @@ fun LauncherScreen(
                  * the last one. Returns whether there are any.
                  */
                 fun LazyListScope.widgetItems(slot: String, gapBelow: Boolean = false): Boolean {
-                    val inSlot = shownWidgets.filter { (w, _) -> effectiveSlot(w, widgetSlots) == slot }
-                    inSlot.forEachIndexed { index, (widget, info) ->
+                    // The ones whose app is there. Two that don't fit on this screen are below each other.
+                    val rows = placedWidgets.inSlot(slot, widgetSlots).widgetRows().flatMap { row ->
+                        val shown = row.mapNotNull { w -> shownWidgets.find { it.first.id == w.id } }
+                        val together = shown.size == 2 && fitSideBySide(widthsOf(shown[0].second), widthsOf(shown[1].second), widgetRoom)
+                        // Dropped above it, an app goes above both.
+                        (if (together) listOf(shown) else shown.map { listOf(it) }).map { row.first().id to it }
+                    }
+                    rows.forEachIndexed { index, (firstId, row) ->
+                        val rowId = row.first().first.id
                         // The space above it is where a new section starts, as below the last one.
-                        newSectionAbove(slot, widget.id)?.let { target ->
-                            item(key = "above-widget:${widget.id}") {
+                        newSectionAbove(slot, firstId)?.takeIf { index == 0 || rows[index - 1].first != firstId }?.let { target ->
+                            item(key = "above-widget:$rowId") {
                                 EndGapRow(
                                     active = drag.hovered == target,
                                     lineOffset = WidgetVerticalPadding / 2,
@@ -1246,87 +1286,106 @@ fun LauncherScreen(
                                 )
                             }
                         }
-                        item(key = "widget:${widget.id}") {
-                            val occupiedKey = "widget:${widget.id}"
+                        item(key = "widget:$rowId") {
+                            var rowModifier = Modifier
+                                .animateItem()
+                                .entrance(entrance, "widget:$rowId")
+                                // Drawn above the rest of the list while dragged.
+                                .zIndex(if (row.any { (w, _) -> w.id == widgetDragId }) 1f else 0f)
+                            row.forEach { (w, _) ->
+                                rowModifier = rowModifier.tracked(itemBounds, WidgetBoundsKeys.widget(w.id)) {
+                                    if (widgetDragId == w.id) draggedWidgetTop = it.top
+                                }
+                            }
                             WidgetRow(
-                                widget = widget,
-                                info = info,
-                                host = widgetHost,
-                                onLongPress = if (locked) null else { _, y, on ->
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    // Held: the resize frame shows, or the menu for a part of Sonet's clock. Moved: the
-                                    // widget follows the finger instead.
-                                    if (on != null && quickActions) {
-                                        resizingWidget = null
-                                        openClockMenu(on, onNone = { if (!widgetDragMoved) resizingWidget = widget.id })
-                                    } else resizingWidget = widget.id
-                                    widgetDragId = widget.id
-                                    widgetDragMoved = false
-                                    widgetDragStartY = y
-                                    widgetPointerY = y
-                                    val top = itemBounds[WidgetBoundsKeys.widget(widget.id)]?.top ?: y
-                                    draggedWidgetTop = top
-                                    widgetGrabOffset = y - top
-                                },
-                                onLongPressMove = { _, y ->
-                                    widgetPointerY = y
-                                    if (!widgetDragMoved && abs(y - widgetDragStartY) > with(density) { 16.dp.toPx() }) {
-                                        widgetDragMoved = true
-                                        if (resizingWidget == widget.id) resizingWidget = null
-                                        quickMenu.close(dragged = true)
-                                    }
-                                    if (widgetDragMoved) updateWidgetDrop()
-                                },
-                                onLongPressEnd = { canceled ->
-                                    if (canceled) quickMenu.close()
-                                    val drop = widgetDrop?.first
-                                    if (widgetDragMoved && !canceled && drop != null) {
-                                        actions.saveWidgets(applyWidgetDrop(widgets, widget.id, drop, widgetSlots))
-                                    }
-                                    widgetDragId = null
-                                    widgetDragMoved = false
-                                    widgetDrop = null
-                                },
-                                pressed = widgetDragId == widget.id,
-                                dragOffset = {
-                                    if (widgetDragId == widget.id && widgetDragMoved) {
-                                        widgetPointerY - widgetGrabOffset - draggedWidgetTop
-                                    } else 0f
-                                },
-                                resizing = resizingWidget == widget.id,
-                                onRemove = {
-                                    resizingWidget = null
-                                    actions.removeWidget(widget.id)
-                                },
-                                style = wallpaperStyle,
-                                media = media,
-                                onResize = { w, h ->
-                                    actions.saveWidgets(widgets.map { if (it.id == widget.id) it.copy(width = w, height = h) else it })
-                                },
-                                onFrameBounds = { widgetFrames[widget.id] = it },
-                                buttonsReach = buttonsReach,
-                                modifier = Modifier
-                                    .animateItem()
-                                    .entrance(entrance, "widget:${widget.id}")
-                                    // Drawn above the rest of the list while dragged.
-                                    .zIndex(if (widgetDragId == widget.id) 1f else 0f)
-                                    .tracked(itemBounds, WidgetBoundsKeys.widget(widget.id)) {
-                                        if (widgetDragId == widget.id) draggedWidgetTop = it.top
-                                    },
-                                // Only the widget counts as occupied: beside a narrow widget is empty
-                                // space, where a long press opens the home screen's sheet.
-                                widgetModifier = Modifier.occupies(occupied, occupiedKey).listContent(widget.id),
+                                infos = row.map { it.second },
+                                split = if (row.size == 2) row[1].first.split else null,
+                                onSplit = { split -> actions.saveWidgets(widgets.map { if (it.id == row[1].first.id) it.copy(split = split) else it }) },
+                                modifier = rowModifier,
                                 bottomPadding = when {
-                                    index < inSlot.lastIndex -> WidgetVerticalPadding
+                                    index < rows.lastIndex -> WidgetVerticalPadding
                                     gapBelow -> 0.dp
                                     // As between two sections.
                                     slot == WidgetSlot.TOP && mainSections.isNotEmpty() -> DividerHeight
                                     else -> WidgetVerticalPadding
                                 },
-                            )
+                            ) { place, available, pair ->
+                                val (widget, info) = row[place]
+                                key(widget.id) {
+                                    HomeWidget(
+                                        widget = widget,
+                                        info = info,
+                                        host = widgetHost,
+                                        views = widgetViews,
+                                        available = available,
+                                        pair = pair,
+                                        onLongPress = if (locked) null else { x, y, on ->
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            // Held: the resize frame shows, or the menu for a part of Sonet's clock. Moved: the
+                                            // widget follows the finger instead.
+                                            if (on != null && quickActions) {
+                                                resizingWidget = null
+                                                openClockMenu(on, onNone = { if (!widgetDragMoved) resizingWidget = widget.id })
+                                            } else resizingWidget = widget.id
+                                            widgetDragId = widget.id
+                                            widgetDragMoved = false
+                                            widgetDragStart = Offset(x, y)
+                                            widgetPointer = widgetDragStart
+                                            val top = itemBounds[WidgetBoundsKeys.widget(widget.id)]?.top ?: y
+                                            draggedWidgetTop = top
+                                            widgetGrabOffset = y - top
+                                        },
+                                        onLongPressMove = { x, y ->
+                                            widgetPointer = Offset(x, y)
+                                            if (!widgetDragMoved && (widgetPointer - widgetDragStart).getDistance() > with(density) { 16.dp.toPx() }) {
+                                                widgetDragMoved = true
+                                                if (resizingWidget == widget.id) resizingWidget = null
+                                                quickMenu.close(dragged = true)
+                                            }
+                                            if (widgetDragMoved) updateWidgetDrop()
+                                        },
+                                        onLongPressEnd = { canceled ->
+                                            if (canceled) quickMenu.close()
+                                            val drop = widgetDrop?.first
+                                            if (widgetDragMoved && !canceled && drop != null) {
+                                                actions.saveWidgets(applyWidgetDrop(widgets, widget.id, drop, widgetSlots))
+                                            }
+                                            widgetDragId = null
+                                            widgetDragMoved = false
+                                            widgetDrop = null
+                                        },
+                                        pressed = widgetDragId == widget.id,
+                                        dragOffset = {
+                                            if (widgetDragId == widget.id && widgetDragMoved) {
+                                                Offset(widgetPointer.x - widgetDragStart.x, widgetPointer.y - widgetGrabOffset - draggedWidgetTop)
+                                            } else Offset.Zero
+                                        },
+                                        resizing = resizingWidget == widget.id,
+                                        onRemove = {
+                                            resizingWidget = null
+                                            actions.removeWidget(widget.id)
+                                        },
+                                        style = wallpaperStyle,
+                                        media = media,
+                                        onResize = { w, h ->
+                                            actions.saveWidgets(widgets.map { if (it.id == widget.id) it.copy(width = w, height = h) else it })
+                                        },
+                                        onFrameBounds = { widgetFrames[widget.id] = it },
+                                        buttonsReach = buttonsReach,
+                                        // Only the widget counts as occupied: beside a narrow widget is empty
+                                        // space, where a long press opens the home screen's sheet.
+                                        modifier = Modifier
+                                            // Above the one beside it, with its frame and handles.
+                                            .zIndex(if (widgetDragId == widget.id || resizingWidget == widget.id) 1f else 0f)
+                                            .tracked(itemBounds, WidgetBoundsKeys.frame(widget.id))
+                                            .occupies(occupied, "widget:${widget.id}")
+                                            .listContent(widget.id),
+                                    )
+                                }
+                            }
                         }
                     }
-                    return inSlot.isNotEmpty()
+                    return rows.isNotEmpty()
                 }
 
                 /** How far up a gap reaches: a little over the widget right above it, if there is one. */
@@ -1858,7 +1917,23 @@ fun LauncherScreen(
                 val middle = remember { floatArrayOf(Float.NaN) }
                 // As big as the screen: what's outside would be cut off while it fades.
                 Box(Modifier.fillMaxSize()) {
-                    if (place != null) {
+                    val beside = place?.first?.beside
+                    if (beside != null) {
+                        // Along the side of the widget, in the middle of the gap there would be.
+                        DropLine(
+                            wallpaperStyle.text,
+                            Modifier.fromTopLeft().layout { measurable, _ ->
+                                val frame = itemBounds[WidgetBoundsKeys.frame(beside.widgetId)] ?: Rect.Zero
+                                // Follows it as the list scrolls.
+                                val (top, bottom) = listContents[beside.widgetId] ?: Extent(0f, 0f)
+                                val line = measurable.measure(Constraints.fixed(DropLineHeight.roundToPx(), (bottom - top).roundToInt()))
+                                val gap = WidgetPairGap.toPx() / 2
+                                val x = if (beside.after != widgetsRtl) frame.right + gap else frame.left - gap
+                                layout(line.width, line.height) { line.place((x - line.width / 2f).roundToInt(), top.roundToInt()) }
+                            },
+                            vertical = true,
+                        )
+                    } else if (place != null) {
                         DropLine(
                             wallpaperStyle.text,
                             Modifier
