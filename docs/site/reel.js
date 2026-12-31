@@ -26,11 +26,12 @@ function save() {
   try { localStorage.setItem('sonet-color', slides[current].dataset.color) } catch { /* Not allowed to. */ }
 }
 
-/** How far each phone is from the middle, for the style: 0 there, 1 from the next one on. */
+/** How far each phone is from the middle, for the style: 0 there, 1 for the next one, -1 for the one before. */
 function arrange() {
   const step = slides[1].offsetLeft - slides[0].offsetLeft
-  const away = slides.map(slide => Math.abs(place(slide) - reel.scrollLeft) / step)
-  slides.forEach((slide, i) => slide.style.setProperty('--away', Math.min(1, away[i]).toFixed(3)))
+  const from = slides.map(slide => (place(slide) - reel.scrollLeft) / step)
+  const away = from.map(Math.abs)
+  slides.forEach((slide, i) => slide.style.setProperty('--from', from[i].toFixed(3)))
   return away.indexOf(Math.min(...away))
 }
 
@@ -39,6 +40,17 @@ function goTo(index) {
   pick(index)
   save()
   reel.scrollTo({ left: place(slides[index]), behavior: calm.matches ? 'instant' : 'smooth' })
+}
+
+/** Goes on by one, or shows that there are no more that way: it starts to move, and comes back. */
+function goBy(by) {
+  if (slides[current + by]) return goTo(current + by)
+  if (calm.matches) return
+  // Only the picture, as moving what the reel stops at could scroll it.
+  slides[current].querySelector('img').animate(
+    { translate: ['0', `${by * -1.25}rem`, `${by * 0.3}rem`, '0'], offset: [0, 0.35, 0.72, 1], easing: 'ease-in-out' },
+    { duration: 260 }
+  )
 }
 
 reel.addEventListener('scroll', () => {
@@ -81,16 +93,22 @@ function drop(event) {
 addEventListener('pointerup', drop)
 addEventListener('pointercancel', drop)
 
-// A tap on the one in the middle goes to the next, and from the last back to the first.
-slides.forEach((slide, i) => slide.addEventListener('click', () => {
-  if (!reel.classList.contains('dragged')) goTo(i === current ? (i + 1) % slides.length : i)
-}))
+// A tap on the one in the middle goes to the next.
+slides.forEach((slide, i) => {
+  // Each is on top of those after it.
+  slide.style.zIndex = slides.length - i
+  slide.addEventListener('click', () => {
+    if (reel.classList.contains('dragged')) return
+    if (i === current) goBy(1)
+    else goTo(i)
+  })
+})
 dots.forEach((dot, i) => dot.addEventListener('click', () => goTo(i)))
 document.querySelector('.showcase').addEventListener('keydown', event => {
   const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
   if (!by) return
   event.preventDefault()
-  goTo((current + by + slides.length) % slides.length)
+  goBy(by)
 })
 
 /** Where it should be, without moving there: at first, and when the window changes size. */
