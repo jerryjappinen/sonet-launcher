@@ -40,6 +40,7 @@ interface LauncherActions {
     fun setWallpaper(wallpaper: Wallpaper)
     /** Notifications on or off; on does nothing until the user gives notification access. */
     fun setNotificationDots(on: Boolean)
+    fun declineMediaSetUp()
 
     /** Dots on the apps that have notifications, which only show while notifications are on. */
     fun setNotificationsPerApp(on: Boolean)

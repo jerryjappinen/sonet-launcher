@@ -1,7 +1,6 @@
 package com.lateralnord.sonetlauncher.data
 
-import com.lateralnord.sonetlauncher.system.ClockSizes
-import com.lateralnord.sonetlauncher.ui.nearestHeight
+import com.lateralnord.sonetlauncher.system.clockLines
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -138,10 +137,11 @@ class SavedDataTest {
     }
 
     @Test
-    fun `a clock from before it had only a few heights gets the nearest one`() {
+    fun `a clock from before it had lines gets about the height it had`() {
         // Below about 86, it had no date.
-        val heights = listOf(56f to 0, 80f to 0, 90f to 1, 100f to 1, 125f to 2, 200f to 3, 640f to 3)
-        heights.forEach { (saved, nearest) -> assertEquals("$saved", nearest, nearestHeight(saved, ClockSizes.SavedHeights)) }
+        val lines = listOf(null to 2, 56f to 1, 80f to 1, 90f to 2, 100f to 2, 125f to 3, 200f to 4, 640f to 4)
+        lines.forEach { (saved, expected) -> assertEquals("$saved", expected, PlacedWidget(-2, WidgetSlot.TOP, height = saved).clockLines) }
+        assertEquals(4, WidgetStore(SavedFiles(), newUser = true).widgets.value.single().clockLines)
     }
 
     @Test
@@ -153,23 +153,51 @@ class SavedDataTest {
         assertEquals(pair, WidgetStore(files).widgets.value)
     }
 
+    private fun widgets(json: String) = SavedFiles(mapOf("widgets" to mapOf("widgets" to json)))
+
     @Test
-    fun `Sonet's media controls are saved as that, and widgets saved before there were any are the clock`() {
-        val files = SavedFiles(mapOf("widgets" to mapOf("widgets" to """[{"id":-3,"slot":"top"}]""")))
+    fun `which of Sonet's own it is and its lines are saved, and those saved before are the clock`() {
+        val files = widgets("""[{"id":-3,"slot":"top"}]""")
         val store = WidgetStore(files)
         val clock = store.widgets.value.single()
         assertEquals(OwnWidget.Clock, clock.own)
-        val media = PlacedWidget(store.widgets.value.nextOwnId(), WidgetSlot.BOTTOM, height = 56f, own = OwnWidget.Media)
-        store.save(listOf(clock, media))
-        assertEquals(listOf(clock, media), WidgetStore(files).widgets.value)
+        val both = newOwnWidget(OwnWidget.ClockMedia, store.widgets.value)
+        store.save(listOf(clock, both.copy(lines = 3)))
+        assertEquals(listOf(clock, both.copy(lines = 3)), WidgetStore(files).widgets.value)
     }
 
     @Test
-    fun `the last player is remembered`() {
+    fun `media controls from when they were a widget of their own go into the clock`() {
+        val files = widgets("""[{"id":7,"slot":"top"},{"id":-2,"slot":"top","height":68,"width":200},{"id":-3,"slot":"top","own":"media","height":160,"split":0.5}]""")
+        val expected = listOf(PlacedWidget(7, WidgetSlot.TOP), PlacedWidget(-2, WidgetSlot.TOP, width = 200f, own = OwnWidget.ClockMedia, lines = 4))
+        // The second time, it's no longer there.
+        repeat(2) { assertEquals(expected, WidgetStore(files).widgets.value) }
+        // Side by side the other way around, the clock is alone in its row.
+        assertEquals(null, WidgetStore(widgets("""[{"id":-3,"slot":"top","own":"media"},{"id":-2,"slot":"top","split":0.5}]""")).widgets.value.single().split)
+    }
+
+    @Test
+    fun `media controls without a clock become one that has them, at their place`() {
+        val files = widgets("""[{"id":7,"slot":"top"},{"id":-3,"slot":"top","own":"media","height":56,"split":0.4},{"id":-4,"slot":"bottom","own":"media"}]""")
+        val expected = listOf(PlacedWidget(7, WidgetSlot.TOP), PlacedWidget(-3, WidgetSlot.TOP, own = OwnWidget.ClockMedia, split = 0.4f, lines = 4))
+        assertEquals(expected, WidgetStore(files).widgets.value)
+    }
+
+    @Test
+    fun `media controls also go into a clock that the system knows`() {
+        val files = widgets("""[{"id":7,"slot":"bottom"},{"id":-3,"slot":"top","own":"media"}]""")
+        val clock = WidgetStore(files, isClock = { it == 7 }).widgets.value.single()
+        assertEquals(PlacedWidget(-4, WidgetSlot.BOTTOM, own = OwnWidget.ClockMedia, lines = 4), clock)
+        // The system has forgotten the old one since.
+        assertEquals(clock, WidgetStore(files).widgets.value.single())
+    }
+
+    @Test
+    fun `declining to set up the media controls is remembered`() {
         val files = SavedFiles()
-        assertEquals(null, LastPlayerStore(files).packageName.value)
-        LastPlayerStore(files).save("com.example.music")
-        assertEquals("com.example.music", LastPlayerStore(files).packageName.value)
+        assertFalse(LauncherPreferencesStore(files).mediaSetUpDeclined.value)
+        LauncherPreferencesStore(files).declineMediaSetUp()
+        assertTrue(LauncherPreferencesStore(files).mediaSetUpDeclined.value)
     }
 
     @Test

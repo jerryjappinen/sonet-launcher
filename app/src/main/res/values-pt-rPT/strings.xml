@@ -104,16 +104,14 @@
         <item quantity="many">%d de notificações</item>
         <item quantity="other">%d notificações</item>
     </plurals>
+    <string name="clock_media_widget">Hora e multimédia</string>
     <string name="media_widget">Controlos de multimédia</string>
-    <string name="media_nothing_playing">Nada em reprodução</string>
-    <string name="media_open_app">Abrir %1$s</string>
     <string name="media_set_up">Toque para configurar</string>
     <string name="media_access_reason">O Sonet precisa de acesso às notificações para mostrar e controlar o que está em reprodução. O conteúdo das notificações não sai do seu dispositivo.</string>
     <string name="media_play">Reproduzir</string>
     <string name="media_pause">Pausar</string>
     <string name="media_previous">Anterior</string>
     <string name="media_next">Seguinte</string>
-    <string name="media_position">Posição</string>
     <string name="a11y_open">Abrir</string>
     <string name="a11y_folder_name">Nome da pasta</string>
     <string name="a11y_open_folder">Abrir pasta</string>

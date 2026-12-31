@@ -1106,9 +1106,9 @@ def clock_notifications():
         sh(f"cmd notification post -t Test {tag} Hello")
 
     def put_away(tag):
-        """Those from here can't be removed, only snoozed."""
+        """Those from here can't be removed, only snoozed. For long: Android only allows 50 at once."""
         for key in set(re.findall(rf"key=(\S*\|{tag}\|\d+)", sh("dumpsys notification"))):
-            sh(f"cmd notification snooze --for 3600000 '{key}'")
+            sh(f"cmd notification snooze --for {365 * 24 * 3600000} '{key}'")
 
     open_widgets()
     tap(text("clock_widget"))
@@ -1154,68 +1154,90 @@ def play(state, **extras):
 
 @test
 def media_controls():
-    """The media controls show and control what's playing, in three heights, and open the last player"""
+    """The clock with media controls: set up as something plays, one line or two, with notifications, and nothing without a player"""
     if device.AVD != "Big_phone":
         raise Skipped("Sonet only gets notification access on Big_phone")
 
-    def add():
-        open_widgets()
-        tap(text("media_widget"))
-        time.sleep(1)
-        check("it needs no permission to be there", in_front() == APP)
-        home()
+    def lines():
+        return placed_widgets()[0]["lines"]
 
-    def height():
-        found = re.search(r"&quot;height&quot;:([\d.]+)", saved("widgets"))
-        return float(found[1]) if found else None
+    def with_date():
+        return any(re.search(rf"\D{day}$", n) for n in names())
 
+    def count():
+        return any(re.match(r"\d+ notification", n) for n in names())
+
+    day = sh("date +%-d").strip()
+    start_with(widgets=own_clock("clock_media", 4))
     play("gone")
-    add()
-    tap(text("media_set_up"))
+    wait_for("nothing about media as nothing plays", lambda: with_date() and not has(text("media_play")), 5)
+    play("gone", sound=True)
+    wait_for("without access, it's offered as something plays", lambda: any(text("media_set_up") in n for n in names()), 5)
+    picture("media-set-up")
+    tap(next(n for n in names() if text("media_set_up") in n))
     settle(0.6)
-    check("without access, a tap says why it's needed", has(text("media_access_reason")))
+    check("a tap says why it needs access", has(text("media_access_reason")))
     picture("media-access")
     tap(text("notification_access_not_now"))
+    wait_for("it's no longer offered after Not now", lambda: with_date() and not any(text("media_set_up") in n for n in names()), 5)
+    play("gone")
+    start_with(widgets=NO_WIDGETS)
+    open_widgets()
+    picture("media-in-list")
+    tap(text("clock_media_widget"))
+    settle(1)
+    check("adding another one asks again", has(text("media_access_reason")))
+    tap(text("notification_access_not_now"))
+    start_with(widgets=own_clock("clock_media", 4))
     notification_access()
-    wait_for("nothing is playing", lambda: any(text("media_nothing_playing") in n for n in names()), 5)
-    picture("media-nothing")
 
     try:
         play("playing", title="A song", artist="Someone")
-        wait_for("it says what's playing", lambda: has("A song") and has("Someone"), 5)
+        wait_for("it says what's playing, and not the date", lambda: has("A song · Someone") and not with_date(), 5)
+        settle(0.5)
         picture("media-playing")
         tap(text("media_pause"))
-        wait_for("it pauses", lambda: has(text("media_play")), 5)
+        wait_for("it pauses, and stays", lambda: has(text("media_play")) and has("A song · Someone"), 5)
         tap(text("media_play"))
         wait_for("it plays on", lambda: has(text("media_pause")), 5)
         for button, told in ((text("media_next"), "next"), (text("media_previous"), "previous"), ("Like", "one")):
             tap(button)
             wait_for(f"it does what {button} says", lambda: any(f"Told {told}" in n for n in names()), 5)
-        check("no position at this height", not has(text("media_position")))
-
-        resize_widget(inside=150, by=100)
-        check("it snaps to the tallest", height() == 160)
-        bar = element(text("media_position"))
-        picture("media-tall")
-        tap_at(bar.left + (bar.right - bar.left) * 3 // 4, (bar.top + bar.bottom) // 2)
-        wait_for("a tap on the bar goes there", lambda: any(re.search("Told 7[456] percent", n) for n in names()), 5)
-        resize_widget(inside=250, by=-330)
-        check("it snaps to the shortest", height() == 56)
-        check("with only what fits", has(text("media_play")) and has(text("media_next")) and not has(text("media_previous")))
-        picture("media-short")
-
         play("playing", title="An episode", artist="A podcast", podcast=True, cover=False)
         wait_for("an app's own button is there without a next", lambda: has("Skip ahead"), 5)
+        play("playing", title="A song", artist="Someone")
+        sh("cmd notification post -t Test sonetmedia Hello")
+        preferences()
+        tap(text("notification_dots"))
+        home()
+        wait_for("notifications are above them", lambda: count() and has(text("media_previous")), 5)
+        picture("media-notifications")
+        resize_widget(inside=150, by=-140)
+        home()
+        check("with three lines, they get one", lines() == 3 and count() and has(text("media_pause")) and has(text("media_next")) and not has(text("media_previous")))
+        picture("media-three-lines")
+        resize_widget(inside=150, by=-140)
+        home()
+        check("with two, there are no notifications", lines() == 2 and not count() and has(text("media_pause")) and not has(text("media_previous")))
+        picture("media-two-lines")
+        resize_widget(inside=150, by=-140)
+        home()
+        check(f"with one, only the time, not {lines()} with {names()[:8]}", lines() == 1 and not count() and not has(text("media_pause")))
     finally:
         play("gone")
-    wait_for("it's over once the player is gone", lambda: any(text("media_nothing_playing") in n for n in names()), 5)
-    widgets = saved("widgets")
-    start_with(widgets=widgets, last_player='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="package">com.android.chrome</string></map>')
-    opens = wait_for("it offers the last player", lambda: next((n for n in names() if text("media_open_app").replace("%1$s", "Chrome") in n), None), 5)
-    picture("media-last")
-    tap(opens)
-    wait_for("a tap opens it", lambda: in_front() == "com.android.chrome", 8)
-    home()
+    start_with(widgets=own_clock("clock_media", 4))
+    wait_for("the date is back once the player is gone", lambda: with_date() and not any("A song" in n for n in names()), 5)
+    start_with(widgets=own_clock(None, 4))
+    play("playing", title="A song")
+    time.sleep(1.5)
+    check("the clock without media controls has none", with_date() and not any("A song" in n for n in names()))
+    play("gone")
+
+
+def own_clock(own, lines):
+    """One of Sonet's own clocks at the top, that tall."""
+    value = json.dumps([{"id": -2, "slot": "top", "lines": lines, **({"own": own} if own else {})}])
+    return f'<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="widgets">{value.replace(chr(34), "&quot;")}</string></map>'
 
 
 @test
@@ -1229,10 +1251,7 @@ def clock_menus():
     def clock():
         return next(e for e in screen() if re.match(r"\d+:\d\d", e.name) and not e.clickable)
 
-    open_widgets()
-    tap(text("clock_widget"))
-    time.sleep(1)
-    home()
+    start_with(widgets=own_clock(None, 2))
     hold(clock())
     check("with Long press actions off, it can be resized", has(text("remove_widget")))
     home()
@@ -1316,10 +1335,10 @@ def notifications_per_app():
 
 @test
 def own_widgets_on_top():
-    """A tap on one of Sonet's own widgets puts it at the top, the media controls below the clock"""
+    """A tap on one of Sonet's own widgets puts it at the very top, four lines tall"""
     def placed():
-        """From the top: each widget's place, and which one it is if it isn't the clock."""
-        return [(w["slot"], w.get("own")) for w in json.loads(saved("widgets", "widgets") or "[]")]
+        """From the top: each widget's place, which one it is if it isn't the plain clock, and its lines."""
+        return [(w["slot"], w.get("own"), w["lines"]) for w in placed_widgets()]
 
     def add(name):
         # From the preferences, a widget goes to the bottom.
@@ -1329,22 +1348,23 @@ def own_widgets_on_top():
         time.sleep(1)
         home()
 
-    media, clock = ("top", "media"), ("top", None)
-    add("media_widget")
-    check("without the clock, the media controls go to the top", placed() == [media])
-    add("clock_widget")
-    check("the clock goes above them", placed() == [clock, media])
+    media, clock = ("top", "clock_media", 4), ("top", None, 4)
+    if device.AVD == "Big_phone":
+        notification_access()
+        add("clock_media_widget")
+        check("the one with media controls goes to the top", placed() == [media])
+        add("clock_widget")
+        check("another goes above it", placed() == [clock, media])
     start_with(widgets=NO_WIDGETS)
     add("clock_widget")
-    add("media_widget")
-    check("the media controls go below the clock", placed() == [clock, media])
+    check("so does the first", placed() == [clock])
     picture("own-widgets-on-top")
 
 
 def pair(split=None, clock="", media=""):
-    """Sonet's clock and media controls at the top, side by side with a [split]."""
+    """Sonet's clock and the one with media controls at the top, side by side with a [split]."""
     beside = "" if split is None else f', "split": {split}'
-    value = f'[{{"id": -2, "slot": "top"{clock}}}, {{"id": -3, "slot": "top", "own": "media"{media}{beside}}}]'
+    value = f'[{{"id": -2, "slot": "top"{clock}}}, {{"id": -3, "slot": "top", "own": "clock_media", "lines": 2{media}{beside}}}]'
     return f'<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="widgets">{value.replace(chr(34), "&quot;")}</string></map>'
 
 
@@ -1417,10 +1437,10 @@ def side_by_side_new():
             raise Skipped("Android asks whether Sonet may add widgets. Add one by hand once, with Always allow ticked")
         home()
 
-    clock_only = pair().replace(", {&quot;id&quot;: -3, &quot;slot&quot;: &quot;top&quot;, &quot;own&quot;: &quot;media&quot;}", "")
+    clock_only = pair().replace(", {&quot;id&quot;: -3, &quot;slot&quot;: &quot;top&quot;, &quot;own&quot;: &quot;clock_media&quot;, &quot;lines&quot;: 2}", "")
     start_with(widgets=clock_only)
-    drag_new(text("media_widget"), 150)
-    check("it goes before the clock", [w.get("own") for w in placed_widgets()] == ["media", None] and "split" in placed_widgets()[1])
+    drag_new(text("clock_media_widget"), 150)
+    check("it goes before the clock", [w.get("own") for w in placed_widgets()] == ["clock_media", None] and "split" in placed_widgets()[1])
     picture("side-by-side-new")
 
     start_with(widgets=clock_only)
@@ -1445,7 +1465,7 @@ def side_by_side_right_to_left():
     home()
     check("the handle follows the finger", placed_widgets()[1]["split"] > 0.45)
     drag(900, in_widgets(), 80, in_widgets())
-    check("dragged to the left, it goes last", [w.get("own") for w in placed_widgets()] == ["media", None])
+    check("dragged to the left, it goes last", [w.get("own") for w in placed_widgets()] == ["clock_media", None])
 
 
 @test
@@ -1459,7 +1479,7 @@ def clock_widget():
 
     name = text("clock_widget")
     open_widgets()
-    check("it's the first one", next(e.name for e in screen() if e.name in (name, WIDGET)) == name and element(name).left < 100)
+    check("Sonet's own are the first ones", [e.name for e in screen() if e.name in (name, text("clock_media_widget"), WIDGET)][:2] == [text("clock_media_widget"), name])
     tap(name)
     time.sleep(1)
     check("it needs no permission", in_front() == APP)
@@ -1495,22 +1515,22 @@ def clock_widget():
         clock = texts()[0]
         return clock.bottom - clock.top
 
+    check("a new one is four lines tall", placed_widgets()[0]["lines"] == 4)
+    resize_widget(inside=150, by=-280)
+    home()
     usual = digits()
-    resize_widget(inside=150, by=-110)
+    check("one of two lines still has the date", placed_widgets()[0]["lines"] == 2 and len(texts()) == 2)
+    resize_widget(inside=150, by=-140)
     home()
     left = texts()
     check("without room for it, there's no date", len(left) == 1 and ":" in left[0].name)
     picture("clock-widget-short")
-    resize_widget(inside=120, by=80)
+    resize_widget(inside=150, by=140)
     home()
     check("it's back when there's room again", len(texts()) == 2 and digits() == usual)
-    resize_widget(inside=150, by=45)
+    resize_widget(inside=150, by=140)
     home()
-    large = digits()
-    check("a taller one has a larger time", large > usual * 1.3 and len(texts()) == 2)
-    resize_widget(inside=150, by=70)
-    home()
-    check("and the tallest a massive one", digits() > large * 1.3 and len(texts()) == 2)
+    check("a taller one has a larger time", digits() > usual * 1.3 and len(texts()) == 2)
     picture("clock-widget-massive")
 
     def is_centered():

@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
                 val folderSwipe by viewModel.folderSwipe.collectAsStateWithLifecycle()
                 val quickActions by viewModel.quickActions.collectAsStateWithLifecycle()
                 val search by viewModel.search.collectAsStateWithLifecycle()
+                val mediaSetUpDeclined by viewModel.mediaSetUpDeclined.collectAsStateWithLifecycle()
                 val searchTurnedOnBefore by viewModel.searchTurnedOnBefore.collectAsStateWithLifecycle()
                 val highContrastText by viewModel.highContrastText.collectAsStateWithLifecycle()
                 val currentWallpaper by viewModel.currentWallpaper.collectAsStateWithLifecycle()
@@ -133,6 +134,7 @@ class MainActivity : ComponentActivity() {
                     folderSwipe = folderSwipe,
                     quickActions = quickActions,
                     search = search,
+                    mediaSetUpDeclined = mediaSetUpDeclined,
                     searchTurnedOnBefore = searchTurnedOnBefore,
                     highContrastText = highContrastText,
                     currentWallpaper = currentWallpaper,
@@ -171,7 +173,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun addWidget(info: AppWidgetProviderInfo, slot: String, drop: WidgetDrop?) {
         cancelPendingWidget()
-        viewModel.widgetHost.ownWidget(info)?.let { return viewModel.placeOwnWidget(it, slot, drop) }
+        viewModel.widgetHost.ownWidget(info)?.let { return viewModel.placeOwnWidget(it, drop) }
         val id = viewModel.widgetHost.host.allocateAppWidgetId()
         pendingWidgetId = id
         pendingWidgetSlot = slot

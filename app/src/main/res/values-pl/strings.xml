@@ -105,16 +105,14 @@
         <item quantity="many">%d powiadomień</item>
         <item quantity="other">%d powiadomienia</item>
     </plurals>
+    <string name="clock_media_widget">Godzina i multimedia</string>
     <string name="media_widget">Sterowanie multimediami</string>
-    <string name="media_nothing_playing">Nic nie jest odtwarzane</string>
-    <string name="media_open_app">Otwórz: %1$s</string>
     <string name="media_set_up">Kliknij, aby skonfigurować</string>
     <string name="media_access_reason">Sonet potrzebuje dostępu do powiadomień, aby pokazywać, co jest odtwarzane, i tym sterować. Treść powiadomień nie opuści Twojego urządzenia.</string>
     <string name="media_play">Odtwórz</string>
     <string name="media_pause">Wstrzymaj</string>
     <string name="media_previous">Poprzedni</string>
     <string name="media_next">Następny</string>
-    <string name="media_position">Pozycja</string>
     <string name="a11y_open">Otwórz</string>
     <string name="a11y_folder_name">Nazwa folderu</string>
     <string name="a11y_open_folder">Otwórz folder</string>

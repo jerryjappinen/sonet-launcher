@@ -102,16 +102,14 @@
     <plurals name="clock_notifications">
         <item quantity="other">%d 件の通知</item>
     </plurals>
+    <string name="clock_media_widget">時刻とメディア</string>
     <string name="media_widget">メディア コントロール</string>
-    <string name="media_nothing_playing">再生中のメディアはありません</string>
-    <string name="media_open_app">%1$s を開く</string>
     <string name="media_set_up">タップして設定</string>
     <string name="media_access_reason">Sonet で再生中のメディアを表示して操作するには、通知へのアクセスが必要です。通知の内容がデバイスの外に出ることはありません。</string>
     <string name="media_play">再生</string>
     <string name="media_pause">一時停止</string>
     <string name="media_previous">前へ</string>
     <string name="media_next">次へ</string>
-    <string name="media_position">再生位置</string>
     <string name="a11y_open">開く</string>
     <string name="a11y_folder_name">フォルダ名</string>
     <string name="a11y_open_folder">フォルダを開く</string>

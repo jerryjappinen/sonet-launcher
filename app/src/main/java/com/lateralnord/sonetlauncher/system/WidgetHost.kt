@@ -9,6 +9,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.os.SystemClock
 import android.os.UserManager
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -96,7 +97,7 @@ class WidgetHost(
     /** Which of Sonet's own widgets it is, or null for those of other apps. */
     fun ownWidget(info: AppWidgetProviderInfo): OwnWidget? = when (info.provider) {
         ClockWidget.component(context) -> OwnWidget.Clock
-        MediaWidget.component(context) -> OwnWidget.Media
+        ClockMediaWidget.component(context) -> OwnWidget.ClockMedia
         else -> null
     }
 
@@ -107,12 +108,11 @@ class WidgetHost(
     fun info(id: Int): AppWidgetProviderInfo? = manager.getAppWidgetInfo(id)
 
     /**
-     * A new view of the [widget]. Nobody updates Sonet's own but who has it. That of the media controls is
-     * empty, for the home screen to fill. [context] is the activity.
+     * A new view of the [widget]. Nobody updates Sonet's own but who has it. The home screen
+     * adds the media controls: see [WidgetView.setMedia]. [context] is the activity.
      */
     fun createView(context: Context, widget: PlacedWidget, info: AppWidgetProviderInfo): WidgetView = when {
         !widget.isOwn -> host.createView(context, widget.id, info) as WidgetView
-        widget.own == OwnWidget.Media -> WidgetView(context)
         else -> newView(context, info).apply {
             setAppWidget(widget.id, info)
             updateAppWidget(ClockWidget.homeViews(context))
@@ -120,7 +120,7 @@ class WidgetHost(
     }
 
     private fun newView(context: Context, info: AppWidgetProviderInfo?) = WidgetView(context).apply {
-        if (info?.provider == ClockWidget.component(context)) setOnLightBackground(onLightBackground)
+        if (info != null && ownWidget(info) != null) setOnLightBackground(onLightBackground)
     }
 
     /** Whether the widget asks to be set up before it's placed (e.g. "which city?"). */
@@ -155,6 +155,19 @@ class WidgetView(context: Context) : AppWidgetHostView(context) {
             field = value
             value?.let { ClockWidget.applyLook(this, it) }
         }
+
+    private var media: View? = null
+
+    /** Puts the media controls at the bottom, that [height] in pixels: 0 for none. The rest stays above them by its [clockLook]. */
+    fun setMedia(view: View, height: Int) {
+        if (media !== view) {
+            media?.let(::removeView)
+            media = view
+            addView(view, LayoutParams(LayoutParams.MATCH_PARENT, height, Gravity.BOTTOM))
+        }
+        view.visibility = if (height > 0) VISIBLE else GONE
+        if (height > 0 && view.layoutParams.height != height) view.layoutParams = view.layoutParams.apply { this.height = height }
+    }
 
     // Its content is made again when a size needs another layout.
     override fun onViewAdded(child: View) {

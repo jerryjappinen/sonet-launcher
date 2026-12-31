@@ -2,11 +2,9 @@ package com.lateralnord.sonetlauncher.ui
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.dp
-import com.lateralnord.sonetlauncher.data.OwnWidget
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.data.widgetRows
-import com.lateralnord.sonetlauncher.data.withOwnOnTop
 import com.lateralnord.sonetlauncher.data.withoutWidget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -77,8 +75,6 @@ class WidgetPairsTest {
         assertEquals(listOf(listOf(1, 2), listOf(4), listOf(3)), widgets.drop(4, WidgetDrop(WidgetSlot.TOP, 1)).rows().first())
         val beside = WidgetDrop(WidgetSlot.TOP, 2, Beside(1, after = true, split = 0.5f))
         assertEquals(listOf(listOf(1, 2), listOf(4), listOf(3)), widgets.drop(4, beside).rows().first())
-        val media = PlacedWidget(-3, WidgetSlot.BOTTOM, own = OwnWidget.Media)
-        assertEquals(listOf(listOf(1, 2), listOf(-3), listOf(3)), widgets.withOwnOnTop(media) { it.id == 1 }.rows().first())
     }
 
     @Test

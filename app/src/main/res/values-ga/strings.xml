@@ -106,16 +106,14 @@
         <item quantity="many">%d bhfógra</item>
         <item quantity="other">%d fógra</item>
     </plurals>
+    <string name="clock_media_widget">Am agus meáin</string>
     <string name="media_widget">Rialtáin meán</string>
-    <string name="media_nothing_playing">Níl aon rud á sheinm</string>
-    <string name="media_open_app">Oscail %1$s</string>
     <string name="media_set_up">Tapáil chun é a shocrú</string>
     <string name="media_access_reason">Teastaíonn rochtain ar fhógraí ó Sonet chun a bhfuil á sheinm a thaispeáint agus a rialú. Ní fhágfaidh ábhar na bhfógraí do ghléas.</string>
     <string name="media_play">Seinn</string>
     <string name="media_pause">Cuir ar sos</string>
     <string name="media_previous">Roimhe seo</string>
     <string name="media_next">Ar aghaidh</string>
-    <string name="media_position">Suíomh</string>
     <string name="a11y_open">Oscail</string>
     <string name="a11y_folder_name">Ainm an fhillteáin</string>
     <string name="a11y_open_folder">Oscail an fillteán</string>

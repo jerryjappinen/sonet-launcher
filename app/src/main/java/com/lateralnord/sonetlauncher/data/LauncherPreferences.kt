@@ -201,6 +201,15 @@ class LauncherPreferencesStore(context: Context, newUser: Boolean = false) {
     private val _searchTurnedOnBefore = MutableStateFlow(prefs.getBoolean(KEY_SEARCH_TURNED_ON_BEFORE, false) || _search.value)
     val searchTurnedOnBefore: StateFlow<Boolean> = _searchTurnedOnBefore.asStateFlow()
 
+    /** Whether they've said not now to setting up the media controls. Then it's no longer offered as something plays. */
+    private val _mediaSetUpDeclined = MutableStateFlow(prefs.getBoolean(KEY_MEDIA_SET_UP_DECLINED, false))
+    val mediaSetUpDeclined: StateFlow<Boolean> = _mediaSetUpDeclined.asStateFlow()
+
+    fun declineMediaSetUp() {
+        prefs.edit { putBoolean(KEY_MEDIA_SET_UP_DECLINED, true) }
+        _mediaSetUpDeclined.value = true
+    }
+
     /** Whether holding an app shows what it offers to do: see [QuickAction]. */
     private val _quickActions = MutableStateFlow(prefs.getBoolean(KEY_QUICK_ACTIONS, false))
     val quickActions: StateFlow<Boolean> = _quickActions.asStateFlow()
@@ -233,6 +242,7 @@ class LauncherPreferencesStore(context: Context, newUser: Boolean = false) {
 
     private companion object {
         const val KEY_LOCKED = "locked"
+        const val KEY_MEDIA_SET_UP_DECLINED = "media_set_up_declined"
         const val KEY_ICON_SHAPE = "icon_shape"
         const val KEY_HIGH_CONTRAST_TEXT = "high_contrast_text"
         const val KEY_SWIPE_DOWN = "swipe_down"

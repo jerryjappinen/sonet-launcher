@@ -104,16 +104,14 @@
         <item quantity="two">%d התראות</item>
         <item quantity="other">%d התראות</item>
     </plurals>
+    <string name="clock_media_widget">שעה ומדיה</string>
     <string name="media_widget">פקדי מדיה</string>
-    <string name="media_nothing_playing">לא מופעל כלום</string>
-    <string name="media_open_app">פתיחת %1$s</string>
     <string name="media_set_up">יש להקיש כדי להגדיר</string>
     <string name="media_access_reason">כדי להראות מה מופעל ולשלוט בו, נדרשת ל-Sonet גישה להתראות. תוכן ההתראות לא יוצא מהמכשיר.</string>
     <string name="media_play">הפעלה</string>
     <string name="media_pause">השהיה</string>
     <string name="media_previous">הקודם</string>
     <string name="media_next">הבא</string>
-    <string name="media_position">מיקום</string>
     <string name="a11y_open">פתיחה</string>
     <string name="a11y_folder_name">שם התיקייה</string>
     <string name="a11y_open_folder">פתיחת התיקייה</string>
