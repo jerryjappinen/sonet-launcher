@@ -43,6 +43,7 @@
     <string name="notification_access_continue">Fortsæt</string>
     <string name="notification_access_not_now">Ikke nu</string>
     <string name="more_wallpapers">Flere baggrunde</string>
+    <string name="solid_colors">Ensfarvede</string>
     <string name="set_wallpaper">Angiv baggrund</string>
     <string name="cancel">Annuller</string>
     <string name="could_not_set_wallpaper">Baggrunden kunne ikke angives</string>
@@ -63,6 +64,7 @@
     <string name="color_terracotta">Terrakotta</string>
     <string name="color_sand">Sand</string>
     <string name="color_blush">Sart rosa</string>
+    <string name="color_mint">Mint</string>
     <string name="color_sage">Salvie</string>
     <string name="color_sky">Himmelblå</string>
     <string name="color_lavender">Lavendel</string>

@@ -43,6 +43,7 @@
     <string name="notification_access_continue">Continua</string>
     <string name="notification_access_not_now">Non ora</string>
     <string name="more_wallpapers">Altri sfondi</string>
+    <string name="solid_colors">Tinta unita</string>
     <string name="set_wallpaper">Imposta sfondo</string>
     <string name="cancel">Annulla</string>
     <string name="could_not_set_wallpaper">Impossibile impostare lo sfondo</string>
@@ -63,6 +64,7 @@
     <string name="color_terracotta">Terracotta</string>
     <string name="color_sand">Sabbia</string>
     <string name="color_blush">Rosa tenue</string>
+    <string name="color_mint">Menta</string>
     <string name="color_sage">Salvia</string>
     <string name="color_sky">Celeste</string>
     <string name="color_lavender">Lavanda</string>

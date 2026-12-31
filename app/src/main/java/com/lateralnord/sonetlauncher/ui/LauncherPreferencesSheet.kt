@@ -283,22 +283,17 @@ internal fun LauncherPreferencesSheet(
                                 val density = LocalDensity.current
                                 val optionsScale = ((maxWidth - SheetMargin * 2) / StyleButtonsWidth).coerceAtMost(OptionsScale)
                                 EvenlySpaced(constraints.maxHeight, Modifier.verticalScroll(rememberScrollState())) {
-                                  Column {
-                                    // Wallpapers first, in rows that scroll sideways to the sheet's edges. Each
+                                    // Wallpapers first, in a row that scrolls sideways to the sheet's edges. Each
                                     // is only shown until "Set wallpaper": the one before can't always be put
                                     // back, as an app can't read a photo of the user's own.
-                                    val shownWallpaper = previewWallpaper ?: currentWallpaper
-                                    val pick = { wallpaper: Wallpaper -> onPreviewWallpaper(wallpaper.takeUnless { it == currentWallpaper }) }
-                                    WallpaperColors(shownWallpaper, onPick = pick)
-                                    WallpaperPictures(
-                                        shownWallpaper,
-                                        onPick = pick,
+                                    WallpaperRow(
+                                        previewWallpaper ?: currentWallpaper,
+                                        onPick = { wallpaper -> onPreviewWallpaper(wallpaper.takeUnless { it == currentWallpaper }) },
                                         onMore = {
                                             onPreviewWallpaper(null)
                                             onMoreWallpapers()
                                         },
                                     )
-                                  }
                                     // While a wallpaper is tried out, the choices for it take the preferences' place.
                                     val setButtons by animateFloatAsState(if (previewWallpaper != null) 1f else 0f, label = "setWallpaper")
                                     Box(contentAlignment = Alignment.Center) {
@@ -642,7 +637,7 @@ private fun EvenlySpaced(pageHeight: Int, modifier: Modifier = Modifier, content
     Layout(content, modifier.fillMaxWidth()) { measurables, constraints ->
         val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
         val (wallpapers, options) = measurables.map { it.measure(loose) }
-        // Room already inside: above the colors (for the ring), and under the pictures and above
+        // Room already inside: above the wallpapers (for the ring), under them, and above
         // the round buttons (which are scaled up, and a little smaller than their room). And at the
         // bottom, the dots and About Sonet, and the room under them.
         val top = 4.dp.roundToPx()

@@ -43,6 +43,7 @@
     <string name="notification_access_continue">Продовжити</string>
     <string name="notification_access_not_now">Не зараз</string>
     <string name="more_wallpapers">Інші фонові малюнки</string>
+    <string name="solid_colors">Однотонні</string>
     <string name="set_wallpaper">Установити фоновий малюнок</string>
     <string name="cancel">Скасувати</string>
     <string name="could_not_set_wallpaper">Не вдалося встановити фоновий малюнок</string>
@@ -63,6 +64,7 @@
     <string name="color_terracotta">Теракотовий</string>
     <string name="color_sand">Пісочний</string>
     <string name="color_blush">Ніжно-рожевий</string>
+    <string name="color_mint">М’ятний</string>
     <string name="color_sage">Шавлієвий</string>
     <string name="color_sky">Небесно-блакитний</string>
     <string name="color_lavender">Лавандовий</string>

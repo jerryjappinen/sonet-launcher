@@ -43,6 +43,7 @@
     <string name="notification_access_continue">続行</string>
     <string name="notification_access_not_now">後で</string>
     <string name="more_wallpapers">その他の壁紙</string>
+    <string name="solid_colors">単色</string>
     <string name="set_wallpaper">壁紙を設定</string>
     <string name="cancel">キャンセル</string>
     <string name="could_not_set_wallpaper">壁紙を設定できませんでした</string>
@@ -63,6 +64,7 @@
     <string name="color_terracotta">テラコッタ</string>
     <string name="color_sand">サンド</string>
     <string name="color_blush">淡いピンク</string>
+    <string name="color_mint">ミント</string>
     <string name="color_sage">セージ</string>
     <string name="color_sky">スカイブルー</string>
     <string name="color_lavender">ラベンダー</string>
