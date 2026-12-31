@@ -43,14 +43,16 @@ import androidx.compose.ui.unit.dp
  * sheet, they're in a column in the middle.
  */
 @Composable
-internal fun SettingsList(contentPadding: PaddingValues, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Column(modifier.verticalScroll(rememberScrollState()).padding(contentPadding), horizontalAlignment = Alignment.CenterHorizontally) {
+internal fun SettingsList(contentPadding: PaddingValues, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val scroll = rememberScrollState()
+    Column(modifier.stopAtTop(scroll).verticalScroll(scroll).padding(contentPadding), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(
             Modifier.widthIn(max = SettingsMaxWidth).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(SettingGroupSpacing),
             content = content,
         )
     }
+}
 
 /** [SettingToggle]s that belong together, on a background of their own, as far from the sheet's edges as the widgets are. */
 @Composable

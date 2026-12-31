@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
@@ -1001,9 +1002,11 @@ fun WidgetShelf(
             maxWidth >= ThreeColumnsWidth -> 3
             else -> 2
         }
+        val scroll = rememberLazyGridState()
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
-            modifier = Modifier.fillMaxSize(),
+            state = scroll,
+            modifier = Modifier.fillMaxSize().stopAtTop(scroll),
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(WidgetShelfGap),
             horizontalArrangement = Arrangement.spacedBy(WidgetShelfGap),
