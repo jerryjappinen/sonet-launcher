@@ -118,13 +118,32 @@ class LauncherPreferencesStore(context: Context, newUser: Boolean = false) {
         _iconShape.value = shape
     }
 
-    /** Whether apps with notifications get a dot. Also needs the user's notification access. */
+    /**
+     * Whether notifications are shown, such as how many there are in the clock. Also needs the user's
+     * notification access. Up to 0.18.0, this was for dots on the apps, hence the key.
+     */
     private val _notificationDots = MutableStateFlow(prefs.getBoolean(KEY_NOTIFICATION_DOTS, false))
     val notificationDots: StateFlow<Boolean> = _notificationDots.asStateFlow()
 
     fun setNotificationDots(on: Boolean) {
-        prefs.edit { putBoolean(KEY_NOTIFICATION_DOTS, on) }
+        prefs.edit {
+            putBoolean(KEY_NOTIFICATION_DOTS, on)
+            // From now on it's not known from the other: see below.
+            putBoolean(KEY_NOTIFICATIONS_PER_APP, _notificationsPerApp.value)
+        }
         _notificationDots.value = on
+    }
+
+    /**
+     * Whether apps with notifications get a dot, while [notificationDots] is on too. Those who had that on
+     * before this was a setting of its own had the dots, and keep them. For everyone else it's off.
+     */
+    private val _notificationsPerApp = MutableStateFlow(prefs.getBoolean(KEY_NOTIFICATIONS_PER_APP, _notificationDots.value))
+    val notificationsPerApp: StateFlow<Boolean> = _notificationsPerApp.asStateFlow()
+
+    fun setNotificationsPerApp(on: Boolean) {
+        prefs.edit { putBoolean(KEY_NOTIFICATIONS_PER_APP, on) }
+        _notificationsPerApp.value = on
     }
 
     /** Whether swiping down anywhere on the home screen opens the notification shade. */
@@ -223,6 +242,7 @@ class LauncherPreferencesStore(context: Context, newUser: Boolean = false) {
         const val KEY_QUICK_ACTIONS = "quick_actions"
         const val KEY_SEARCH = "search"
         const val KEY_SEARCH_TURNED_ON_BEFORE = "search_turned_on_before"
+        const val KEY_NOTIFICATIONS_PER_APP = "notifications_per_app"
         const val KEY_NOTIFICATION_DOTS = "notification_dots"
         const val KEY_COLORED_ICONS = "colored_icons"
         const val KEY_HIDE_STATUS_BAR = "hide_status_bar"

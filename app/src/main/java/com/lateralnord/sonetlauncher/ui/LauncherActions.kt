@@ -36,8 +36,11 @@ interface LauncherActions {
     fun setIconShape(shape: IconShape)
     /** For both the home and the lock screen. */
     fun setWallpaper(wallpaper: Wallpaper)
-    /** Notification dots on or off; on does nothing until the user gives notification access. */
+    /** Notifications on or off; on does nothing until the user gives notification access. */
     fun setNotificationDots(on: Boolean)
+
+    /** Dots on the apps that have notifications, which only show while notifications are on. */
+    fun setNotificationsPerApp(on: Boolean)
     /** Puts [app] on the round button in [slot] (0 is the bottom); see withAppInSlot. */
     fun placeInSlot(app: AppEntry, slot: Int)
     /** Takes [app] off its round button, back to where it was in the list. */

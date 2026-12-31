@@ -534,7 +534,7 @@ fun AppMark(app: AppEntry, style: RowStyle) {
     )
 }
 
-/** Apps with a notification dot; empty with "Notifications" off. */
+/** Apps with a notification dot; empty with "Notifications per app" off. */
 val LocalDottedApps = compositionLocalOf<Set<DottedApp>> { emptySet() }
 
 @Composable

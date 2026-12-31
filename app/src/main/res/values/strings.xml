@@ -42,6 +42,8 @@
     <string name="status_bar">Status bar</string>
     <string name="colored_icons">Color icons</string>
     <string name="notification_dots">Notifications</string>
+    <!-- A setting: a dot next to each app that has notifications. Without it, they're only counted. -->
+    <string name="notifications_per_app">Notifications per app</string>
     <!-- A setting: swiping down anywhere on the home screen opens the notification shade. -->
     <string name="swipe_down">Quick settings swipe</string>
     <!-- A setting: swiping up at the bottom of the home screen's list opens its last folder. -->
@@ -55,8 +57,7 @@
     <!-- For screen readers: that button. -->
     <string name="search">Search</string>
     <!-- Shown before Android's settings open, where the user gives Sonet notification access. -->
-    <string name="notification_access_title">Notification dots</string>
-    <string name="notification_access_reason">Sonet needs notification access to show dots. Notification content will not leave your device.</string>
+    <string name="notification_access_reason">Sonet needs notification access to show when you have notifications. Notification content will not leave your device.</string>
     <string name="notification_access_continue">Continue</string>
     <string name="notification_access_not_now">Not now</string>
     <!-- Opens Android's own wallpaper picker. -->
@@ -123,7 +124,6 @@
         <item>Guava ListenableFuture\n© The Guava Authors</item>
         <item>JSpecify\n© The JSpecify Authors</item>
     </string-array>
-    <string name="more_settings">More settings</string>
     <string name="set_as_default">Set as home app</string>
     <string name="lock">Lock</string>
     <string name="unlock">Unlock</string>

@@ -32,14 +32,14 @@
     <string name="status_bar">Pasek stanu</string>
     <string name="colored_icons">Kolorowe ikony</string>
     <string name="notification_dots">Powiadomienia</string>
+    <string name="notifications_per_app">Powiadomienia przy aplikacjach</string>
     <string name="swipe_down">Szybkie ustawienia przesunięciem</string>
     <string name="last_folder_swipe">Ostatni folder przesunięciem</string>
     <string name="folder_swipe">Foldery przesunięciem</string>
     <string name="long_press_actions">Działania przytrzymaniem</string>
     <string name="search_button">Przycisk wyszukiwania</string>
     <string name="search">Wyszukiwanie</string>
-    <string name="notification_access_title">Kropki powiadomień</string>
-    <string name="notification_access_reason">Sonet potrzebuje dostępu do powiadomień, aby wyświetlać kropki. Treść powiadomień nie opuści Twojego urządzenia.</string>
+    <string name="notification_access_reason">Sonet potrzebuje dostępu do powiadomień, aby pokazywać, kiedy jakieś masz. Treść powiadomień nie opuści Twojego urządzenia.</string>
     <string name="notification_access_continue">Dalej</string>
     <string name="notification_access_not_now">Nie teraz</string>
     <string name="more_wallpapers">Więcej tapet</string>
@@ -87,7 +87,6 @@
     <string name="privacy_policy">Polityka prywatności</string>
     <string name="licenses">Licencje open source</string>
     <string name="licenses_intro">Sonet Launcher korzysta z tych bibliotek na podstawie zamieszczonej poniżej licencji Apache License 2.0:</string>
-    <string name="more_settings">Więcej ustawień</string>
     <string name="set_as_default">Ustaw jako ekran główny</string>
     <string name="lock">Zablokuj</string>
     <string name="unlock">Odblokuj</string>

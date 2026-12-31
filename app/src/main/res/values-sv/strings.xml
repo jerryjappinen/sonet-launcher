@@ -32,14 +32,14 @@
     <string name="status_bar">Statusfält</string>
     <string name="colored_icons">Färgikoner</string>
     <string name="notification_dots">Aviseringar</string>
+    <string name="notifications_per_app">Aviseringar per app</string>
     <string name="swipe_down">Snabbinställningar med svep</string>
     <string name="last_folder_swipe">Sista mappen med svep</string>
     <string name="folder_swipe">Mappar med svep</string>
     <string name="long_press_actions">Åtgärder med långt tryck</string>
     <string name="search_button">Sökknapp</string>
     <string name="search">Sök</string>
-    <string name="notification_access_title">Aviseringsprickar</string>
-    <string name="notification_access_reason">Sonet behöver åtkomst till aviseringar för att visa prickar. Innehållet i aviseringarna lämnar inte din enhet.</string>
+    <string name="notification_access_reason">Sonet behöver åtkomst till aviseringar för att visa när du har några. Innehållet i aviseringarna lämnar inte din enhet.</string>
     <string name="notification_access_continue">Fortsätt</string>
     <string name="notification_access_not_now">Inte nu</string>
     <string name="more_wallpapers">Fler bakgrunder</string>
@@ -87,7 +87,6 @@
     <string name="privacy_policy">Integritetspolicy</string>
     <string name="licenses">Licenser för öppen källkod</string>
     <string name="licenses_intro">Sonet Launcher använder dessa bibliotek enligt Apache License 2.0 nedan:</string>
-    <string name="more_settings">Fler inställningar</string>
     <string name="set_as_default">Använd som startskärm</string>
     <string name="lock">Lås</string>
     <string name="unlock">Lås upp</string>

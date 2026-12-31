@@ -32,14 +32,14 @@
     <string name="status_bar">Status bar</string>
     <string name="colored_icons">Ikon berwarna</string>
     <string name="notification_dots">Notifikasi</string>
+    <string name="notifications_per_app">Notifikasi per aplikasi</string>
     <string name="swipe_down">Geser untuk Setelan Cepat</string>
     <string name="last_folder_swipe">Geser untuk folder terakhir</string>
     <string name="folder_swipe">Geser untuk folder</string>
     <string name="long_press_actions">Sentuh lama untuk tindakan</string>
     <string name="search_button">Tombol penelusuran</string>
     <string name="search">Penelusuran</string>
-    <string name="notification_access_title">Titik notifikasi</string>
-    <string name="notification_access_reason">Sonet memerlukan akses notifikasi untuk menampilkan titik. Isi notifikasi tidak akan keluar dari perangkat Anda.</string>
+    <string name="notification_access_reason">Sonet memerlukan akses notifikasi untuk menunjukkan saat ada notifikasi. Isi notifikasi tidak akan keluar dari perangkat Anda.</string>
     <string name="notification_access_continue">Lanjutkan</string>
     <string name="notification_access_not_now">Lain kali</string>
     <string name="more_wallpapers">Wallpaper lainnya</string>
@@ -87,7 +87,6 @@
     <string name="privacy_policy">Kebijakan privasi</string>
     <string name="licenses">Lisensi open source</string>
     <string name="licenses_intro">Sonet Launcher menggunakan library berikut, berdasarkan Apache License 2.0 di bawah:</string>
-    <string name="more_settings">Setelan lainnya</string>
     <string name="set_as_default">Jadikan aplikasi layar utama</string>
     <string name="lock">Kunci</string>
     <string name="unlock">Buka kunci</string>

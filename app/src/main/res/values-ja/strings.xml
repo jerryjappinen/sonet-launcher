@@ -32,14 +32,14 @@
     <string name="status_bar">ステータスバー</string>
     <string name="colored_icons">カラーアイコン</string>
     <string name="notification_dots">通知</string>
+    <string name="notifications_per_app">アプリごとの通知</string>
     <string name="swipe_down">スワイプでクイック設定</string>
     <string name="last_folder_swipe">スワイプで最後のフォルダ</string>
     <string name="folder_swipe">スワイプでフォルダ</string>
     <string name="long_press_actions">長押しで操作</string>
     <string name="search_button">検索ボタン</string>
     <string name="search">検索</string>
-    <string name="notification_access_title">通知ドット</string>
-    <string name="notification_access_reason">Sonet でドットを表示するには、通知へのアクセスが必要です。通知の内容がデバイスの外に出ることはありません。</string>
+    <string name="notification_access_reason">Sonet で通知があることを表示するには、通知へのアクセスが必要です。通知の内容がデバイスの外に出ることはありません。</string>
     <string name="notification_access_continue">続行</string>
     <string name="notification_access_not_now">後で</string>
     <string name="more_wallpapers">その他の壁紙</string>
@@ -87,7 +87,6 @@
     <string name="privacy_policy">プライバシー ポリシー</string>
     <string name="licenses">オープンソース ライセンス</string>
     <string name="licenses_intro">Sonet Launcher は、以下の Apache License 2.0 に基づいて次のライブラリを使用しています。</string>
-    <string name="more_settings">その他の設定</string>
     <string name="set_as_default">ホームアプリに設定</string>
     <string name="lock">ロック</string>
     <string name="unlock">ロック解除</string>

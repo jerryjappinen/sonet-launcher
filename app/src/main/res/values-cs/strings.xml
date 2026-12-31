@@ -32,14 +32,14 @@
     <string name="status_bar">Stavový řádek</string>
     <string name="colored_icons">Barevné ikony</string>
     <string name="notification_dots">Oznámení</string>
+    <string name="notifications_per_app">Oznámení u aplikací</string>
     <string name="swipe_down">Rychlé nastavení přejetím</string>
     <string name="last_folder_swipe">Poslední složka přejetím</string>
     <string name="folder_swipe">Složky přejetím</string>
     <string name="long_press_actions">Akce podržením</string>
     <string name="search_button">Tlačítko vyhledávání</string>
     <string name="search">Vyhledávání</string>
-    <string name="notification_access_title">Puntíky s oznámením</string>
-    <string name="notification_access_reason">Sonet potřebuje přístup k\u00A0oznámením, aby mohl zobrazovat puntíky. Obsah oznámení neopustí vaše zařízení.</string>
+    <string name="notification_access_reason">Sonet potřebuje přístup k\u00A0oznámením, aby mohl ukázat, že nějaká máte. Obsah oznámení neopustí vaše zařízení.</string>
     <string name="notification_access_continue">Pokračovat</string>
     <string name="notification_access_not_now">Teď ne</string>
     <string name="more_wallpapers">Další tapety</string>
@@ -87,7 +87,6 @@
     <string name="privacy_policy">Zásady ochrany soukromí</string>
     <string name="licenses">Licence open source</string>
     <string name="licenses_intro">Sonet Launcher používá tyto knihovny pod níže uvedenou licencí Apache License 2.0:</string>
-    <string name="more_settings">Další nastavení</string>
     <string name="set_as_default">Nastavit jako vstupní aplikaci</string>
     <string name="lock">Zamknout</string>
     <string name="unlock">Odemknout</string>

@@ -222,10 +222,12 @@ fun LauncherScreen(
     coloredIcons: Boolean,
     // Chosen in Launcher preferences: the shape of those icons, and of the round buttons.
     iconShape: IconShape,
-    // Chosen in Launcher preferences: a dot on apps with notifications, and those apps.
+    // Chosen in Launcher preferences: showing notifications, and a dot on the apps that have them.
     notificationDots: Boolean,
-    // Whether Sonet has access to notifications, which the dots need.
+    notificationsPerApp: Boolean,
+    // Whether Sonet has access to notifications, which both need.
     notificationAccess: Boolean,
+    // Those that have them.
     dottedApps: Set<DottedApp>,
     // Whether there's anything in the notification shade.
     shadeHasNotifications: Boolean,
@@ -302,16 +304,14 @@ fun LauncherScreen(
         val saved = sections.group(id)?.apps?.mapTo(HashSet()) { it.key }
         if (saved == null || next.all { section -> section.apps.all { it.key in saved } }) settlingFolder = null
     }
-    // Explaining why notification dots need access to notifications.
+    // Explaining why showing notifications needs access to them, and if it was for those of each app.
     var askingNotificationAccess by rememberSaveable { mutableStateOf(false) }
+    var askingForEachApp by rememberSaveable { mutableStateOf(false) }
     var licensesOpen by rememberSaveable { mutableStateOf(false) }
-    // Search was turned on in the menu, but with only a few apps: once the menu closes, [SearchTipDialog]
-    // asks if it should be.
-    var searchPending by rememberSaveable { mutableStateOf(false) }
+    // Search was turned on, but with only a few apps: [SearchTipDialog] asks if it should be.
     var askingAboutSearch by rememberSaveable { mutableStateOf(false) }
     fun answerAboutSearch(on: Boolean) {
         askingAboutSearch = false
-        searchPending = false
         if (on) actions.setSearch(true)
     }
     // A dropped app on its way to its place, where it lands with a tick.
@@ -1015,7 +1015,7 @@ fun LauncherScreen(
         LocalLanding provides landing,
         LocalQuickMenu provides quickMenu,
         LocalLocked provides locked,
-        LocalDottedApps provides if (notificationDots) dottedApps else emptySet(),
+        LocalDottedApps provides if (notificationsPerApp) dottedApps else emptySet(),
         LocalPressRipples provides pressRipples,
         LocalFocusLayer provides rememberFocusLayer(openFolder == null && !quickMenu.isOpen && sheetWidgetSlot == null && !searchOpen),
     ) {
@@ -1744,12 +1744,11 @@ fun LauncherScreen(
             onFolderSwipeChange = actions::setFolderSwipe,
             quickActions = quickActions,
             onQuickActionsChange = actions::setQuickActions,
-            search = search || searchPending,
+            search = search || askingAboutSearch,
             onSearchChange = { on ->
-                searchPending = on && !searchTurnedOnBefore && hasFewApps(sections)
-                if (!searchPending) actions.setSearch(on)
+                askingAboutSearch = on && !searchTurnedOnBefore && hasFewApps(sections)
+                if (!askingAboutSearch) actions.setSearch(on)
             },
-            onMenuClosed = { if (searchPending) askingAboutSearch = true },
             highContrastText = highContrastText,
             onHighContrastTextChange = actions::setHighContrastText,
             locked = locked,
@@ -1765,8 +1764,20 @@ fun LauncherScreen(
             notificationDots = notificationDots,
             notificationAccess = notificationAccess,
             onNotificationDotsChange = { on ->
-                if (on && !NotificationDots.hasAccess(context)) askingNotificationAccess = true
-                else actions.setNotificationDots(on)
+                if (on && !NotificationDots.hasAccess(context)) {
+                    askingForEachApp = false
+                    askingNotificationAccess = true
+                } else actions.setNotificationDots(on)
+            },
+            notificationsPerApp = notificationsPerApp,
+            onNotificationsPerAppChange = { on ->
+                if (on && !NotificationDots.hasAccess(context)) {
+                    askingForEachApp = true
+                    askingNotificationAccess = true
+                } else {
+                    if (on && !notificationDots) actions.setNotificationDots(true)
+                    actions.setNotificationsPerApp(on)
+                }
             },
             currentWallpaper = currentWallpaper,
             previewWallpaper = previewWallpaper,
@@ -1806,6 +1817,7 @@ fun LauncherScreen(
             onContinue = {
                 askingNotificationAccess = false
                 actions.setNotificationDots(true)
+                if (askingForEachApp) actions.setNotificationsPerApp(true)
                 openNotificationAccessSettings(context)
             },
             onDismiss = { askingNotificationAccess = false },

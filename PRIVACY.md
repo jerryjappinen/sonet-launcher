@@ -6,7 +6,7 @@ Sonet accesses or stores the following data on your phone:
 
 - Your installed apps, to show and open them.
 - Your home screen configuration: folders, hidden apps, widgets and preferences. This is saved in Sonet's private storage, which other apps can't read.
-- Your notifications, if you turn on notification dots and give access. Sonet checks which apps have notifications to show dots next to them, and how many notifications there are for its clock widget, but does not use, save or share notification content.
+- Your notifications, if you turn on notifications and give access. Sonet checks how many notifications there are for its clock widget, and which apps have them to show dots next to those apps if you turn that on, but does not use, save or share notification content.
 
 If you have Android's backup enabled on your device, Sonet's app data is backed up by Google. It is not accessible to the developer of Sonet. You can turn backups off in Android's settings.
 

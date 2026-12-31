@@ -43,7 +43,7 @@ import com.lateralnord.sonetlauncher.data.AppEntry
 @Composable
 fun NotificationAccessDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
     InfoDialog(
-        title = stringResource(R.string.notification_access_title),
+        title = stringResource(R.string.notification_dots),
         text = stringResource(R.string.notification_access_reason),
         onDismiss = onDismiss,
     ) {
