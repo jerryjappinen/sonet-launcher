@@ -277,6 +277,13 @@ fun LauncherScreen(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    // Until the apps are loaded, there's only the list's end. It would stay in view as the rest comes in above it, so
+    // a list too long for the screen would open at its end.
+    val openedEmpty = remember { !sections.loaded }
+    if (openedEmpty && sections.loaded) DisposableEffect(listState) {
+        listState.requestScrollToItem(0)
+        onDispose {}
+    }
     // One of Sonet's wallpapers, picked to try it out: drawn behind the home screen in place of the
     // real one until it's set, or until the wallpaper picker closes.
     var previewWallpaper by remember { mutableStateOf<Wallpaper?>(null) }

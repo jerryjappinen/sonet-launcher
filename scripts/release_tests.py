@@ -545,6 +545,9 @@ def long_lists():
     def is_open():
         return has("YT Music")
 
+    check("a list too long for the screen opens at its top", has("Contacts"))
+    for _ in range(2):
+        swipe(EMPTY_X, 1500, EMPTY_X, 700)
     at = folder_at("Google")
     swipe_up(*at)
     check("at the end of the list, a folder opens from its name", is_open())
