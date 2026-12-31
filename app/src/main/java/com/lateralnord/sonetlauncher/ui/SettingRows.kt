@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +21,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,40 +60,63 @@ internal fun SettingGroup(content: @Composable ColumnScope.() -> Unit) = Column(
         .fillMaxWidth()
         .clip(RoundedCornerShape(SettingGroupCorner))
         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-        .padding(vertical = SettingGroupPadding),
+        .padding(SettingGap),
     content = content,
 )
 
 private val SettingGroupSpacing = 6.dp
 private val SettingGroupCorner = 24.dp
-private val SettingGroupPadding = 3.dp
 
 /** About as wide as a phone. */
 private val SettingsMaxWidth = 420.dp
 
-/** An on/off setting, with a round checkbox before it: a tap anywhere on the row flips it. */
+/**
+ * An on/off setting, with a round checkbox before it: a tap anywhere on the row flips it. What's in the row shrinks while
+ * it's pressed, and pops back, as an app does in the list.
+ */
 @Composable
-internal fun SettingToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) = Row(
-    Modifier
-        .fillMaxWidth()
-        .focusItem(RoundedCornerShape(16.dp), outset = (-6).dp)
-        .toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Checkbox)
-        .heightIn(min = 40.dp)
-        .padding(horizontal = SettingsMargin),
-    horizontalArrangement = Arrangement.spacedBy(14.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    SettingCheckbox(checked)
-    Text(
-        label,
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.weight(1f),
-    )
+internal fun SettingToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    var touch by remember { mutableStateOf(PressStage.None) }
+    // Holding it does nothing: it's still a tap.
+    val press = if (touch == PressStage.Held) PressStage.Touched else touch
+    val scale by animateFloatAsState(press.scale, if (press == PressStage.None) Motion.Release else Motion.Press, label = "settingScale")
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .focusItem(SettingShape, outset = 0.dp)
+            .clip(SettingShape)
+            .toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Checkbox)
+            .pressStage { touch = it }
+            .heightIn(min = SettingHeight)
+            .padding(horizontal = SettingsMargin - SettingGap),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        // Only as wide as what's in it, which shrinks towards its own middle.
+        Row(
+            Modifier.graphicsLayer { scaleX = scale; scaleY = scale },
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SettingCheckbox(checked)
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
 }
 
-/** On each side of the rows, within their group. From the edge, a little more than the sheet's margin, as its corners are very round. */
+private val CheckboxSize = 20.dp
+private val SettingHeight = 40.dp
+
+/** Before the checkboxes, from the edge of their group. From the sheet's edge, a little more than the sheet's margin, as its corners are very round. */
 private val SettingsMargin = 32.dp - WidgetShelfGap
+
+/**
+ * Around the rows in a group. The first and last checkbox are as far from its edge above and below as at the side:
+ * half of that is this gap, and half is in the row, which is highlighted when it's pressed.
+ */
+private val SettingGap = SettingsMargin - (SettingHeight - CheckboxSize) / 2
+
+/** Its corners follow the group's. */
+private val SettingShape = RoundedCornerShape(SettingGroupCorner - SettingGap)
 
 /** A ring, which fills up from the middle when it's on, and then gets its check mark. It pops as it's turned on. */
 @Composable
@@ -118,7 +146,6 @@ private fun SettingCheckbox(on: Boolean) {
     }
 }
 
-private val CheckboxSize = 20.dp
 private val CheckboxLine = 1.5.dp
 /** How much bigger it gets for a moment. */
 private const val CheckboxPop = 1.3f
