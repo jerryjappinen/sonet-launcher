@@ -98,6 +98,11 @@
     <string name="lock_down">Bloquear</string>
     <string name="remove_widget">Remover widget</string>
     <string name="clock_widget">Hora e data</string>
+    <plurals name="clock_notifications">
+        <item quantity="one">%d notificação</item>
+        <item quantity="many">%d de notificações</item>
+        <item quantity="other">%d notificações</item>
+    </plurals>
     <string name="a11y_open">Abrir</string>
     <string name="a11y_folder_name">Nome da pasta</string>
     <string name="a11y_open_folder">Abrir pasta</string>

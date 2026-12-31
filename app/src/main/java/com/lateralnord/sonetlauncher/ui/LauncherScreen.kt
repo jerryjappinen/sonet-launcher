@@ -433,7 +433,7 @@ fun LauncherScreen(
     val placedWidgets = if (draggedApp == null || previewed == null) widgets else {
         widgetsAfterDrop(widgets, sections.main.keys(), mainSections.keys(), draggedApp.key, previewed, sections.groups.isNotEmpty())
     }
-    val shownWidgets = if (!sections.loaded) emptyList() else placedWidgets.mapNotNull { w -> widgetHost.info(w.id)?.let { w to it } }
+    val shownWidgets = if (!sections.loaded) emptyList() else placedWidgets.mapNotNull { w -> widgetHost.info(w)?.let { w to it } }
     // A widget just added goes at the very top: scroll there so it's in view. (Otherwise the
     // list keeps the rows that were showing in place, and the new widget lands above them.)
     var knownWidgets by remember { mutableStateOf<Set<Int>>(widgets.mapTo(HashSet()) { it.id }) }
@@ -1186,6 +1186,7 @@ fun LauncherScreen(
                                     actions.removeWidget(widget.id)
                                 },
                                 frameColor = wallpaperStyle.text,
+                                accentColor = contrast.accent,
                                 onResize = { w, h ->
                                     actions.saveWidgets(widgets.map { if (it.id == widget.id) it.copy(width = w, height = h) else it })
                                 },

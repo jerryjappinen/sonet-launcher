@@ -108,6 +108,34 @@ class SavedDataTest {
     }
 
     @Test
+    fun `new users start with Sonet's own widget, until they remove it`() {
+        val files = SavedFiles()
+        val widget = WidgetStore(files, newUser = true).widgets.value.single()
+        assertTrue(widget.isOwn)
+        assertEquals(WidgetSlot.TOP, widget.slot)
+        // Closed before it was all set up, they still count as new the next time.
+        assertEquals(listOf(widget), WidgetStore(files, newUser = true).widgets.value)
+        WidgetStore(files).save(emptyList())
+        assertEquals(emptyList<PlacedWidget>(), WidgetStore(files, newUser = true).widgets.value)
+    }
+
+    @Test
+    fun `those who already use Sonet don't get its widget`() {
+        assertEquals(emptyList<PlacedWidget>(), WidgetStore(SavedFiles()).widgets.value)
+        inEveryVersion { _, files -> assertTrue(WidgetStore(files).widgets.value.none { it.isOwn }) }
+    }
+
+    @Test
+    fun `each of Sonet's own widgets gets an id that no other has`() {
+        val system = PlacedWidget(7, WidgetSlot.TOP)
+        val first = PlacedWidget(listOf(system).nextOwnId(), WidgetSlot.TOP)
+        val second = PlacedWidget(listOf(system, first).nextOwnId(), WidgetSlot.TOP)
+        assertTrue(first.isOwn && second.isOwn)
+        // Android has -1 for no id.
+        assertEquals(3, setOf(-1, first.id, second.id).size)
+    }
+
+    @Test
     fun `what a new user changes isn't put back`() {
         val files = SavedFiles()
         LauncherPreferencesStore(files, newUser = true).run {

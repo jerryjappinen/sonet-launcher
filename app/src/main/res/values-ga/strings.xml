@@ -98,6 +98,13 @@
     <string name="lock_down">Glasáil</string>
     <string name="remove_widget">Bain an ghiuirléid</string>
     <string name="clock_widget">Am agus dáta</string>
+    <plurals name="clock_notifications">
+        <item quantity="one">%d fhógra</item>
+        <item quantity="two">%d fhógra</item>
+        <item quantity="few">%d fhógra</item>
+        <item quantity="many">%d bhfógra</item>
+        <item quantity="other">%d fógra</item>
+    </plurals>
     <string name="a11y_open">Oscail</string>
     <string name="a11y_folder_name">Ainm an fhillteáin</string>
     <string name="a11y_open_folder">Oscail an fillteán</string>

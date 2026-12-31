@@ -98,6 +98,12 @@
     <string name="lock_down">Заблокувати</string>
     <string name="remove_widget">Видалити віджет</string>
     <string name="clock_widget">Час і дата</string>
+    <plurals name="clock_notifications">
+        <item quantity="one">%d сповіщення</item>
+        <item quantity="few">%d сповіщення</item>
+        <item quantity="many">%d сповіщень</item>
+        <item quantity="other">%d сповіщення</item>
+    </plurals>
     <string name="a11y_open">Відкрити</string>
     <string name="a11y_folder_name">Назва папки</string>
     <string name="a11y_open_folder">Відкрити папку</string>

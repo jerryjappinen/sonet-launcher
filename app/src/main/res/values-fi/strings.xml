@@ -98,6 +98,10 @@
     <string name="lock_down">Lukitse</string>
     <string name="remove_widget">Poista widget</string>
     <string name="clock_widget">Aika ja päivämäärä</string>
+    <plurals name="clock_notifications">
+        <item quantity="one">%d ilmoitus</item>
+        <item quantity="other">%d ilmoitusta</item>
+    </plurals>
     <string name="a11y_open">Avaa</string>
     <string name="a11y_folder_name">Kansion nimi</string>
     <string name="a11y_open_folder">Avaa kansio</string>

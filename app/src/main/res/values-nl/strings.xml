@@ -98,6 +98,10 @@
     <string name="lock_down">Vergrendelen</string>
     <string name="remove_widget">Widget verwijderen</string>
     <string name="clock_widget">Tijd en datum</string>
+    <plurals name="clock_notifications">
+        <item quantity="one">%d melding</item>
+        <item quantity="other">%d meldingen</item>
+    </plurals>
     <string name="a11y_open">Openen</string>
     <string name="a11y_folder_name">Mapnaam</string>
     <string name="a11y_open_folder">Map openen</string>

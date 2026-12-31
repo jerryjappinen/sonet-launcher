@@ -98,6 +98,10 @@
     <string name="lock_down">Lås</string>
     <string name="remove_widget">Ta bort widgeten</string>
     <string name="clock_widget">Tid och datum</string>
+    <plurals name="clock_notifications">
+        <item quantity="one">%d avisering</item>
+        <item quantity="other">%d aviseringar</item>
+    </plurals>
     <string name="a11y_open">Öppna</string>
     <string name="a11y_folder_name">Mappnamn</string>
     <string name="a11y_open_folder">Öppna mappen</string>

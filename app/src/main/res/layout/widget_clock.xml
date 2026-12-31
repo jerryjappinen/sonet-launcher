@@ -33,6 +33,26 @@
         android:maxLines="1"
         android:shadowColor="#40000000"
         android:shadowRadius="6"
-        android:textColor="@color/clock_date"
+        android:textColor="@android:color/system_accent1_50"
         android:textSize="18sp" />
+
+    <!-- In place of the date. Its padding makes it easier to tap, without moving anything. -->
+    <TextView
+        android:id="@+id/clock_notifications"
+        style="@style/ClockWidgetText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="-20dp"
+        android:layout_marginEnd="-20dp"
+        android:layout_marginBottom="-12dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="12dp"
+        android:shadowColor="#40000000"
+        android:shadowRadius="6"
+        android:textColor="@android:color/system_accent1_200"
+        android:textSize="18sp"
+        android:visibility="gone" />
 </LinearLayout>

@@ -98,6 +98,9 @@
     <string name="lock_down">Kunci</string>
     <string name="remove_widget">Hapus widget</string>
     <string name="clock_widget">Waktu dan tanggal</string>
+    <plurals name="clock_notifications">
+        <item quantity="other">%d notifikasi</item>
+    </plurals>
     <string name="a11y_open">Buka</string>
     <string name="a11y_folder_name">Nama folder</string>
     <string name="a11y_open_folder">Buka folder</string>

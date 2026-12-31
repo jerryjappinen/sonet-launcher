@@ -20,15 +20,19 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.RemoteViews
 import android.widget.TextView
+import androidx.core.net.toUri
 import com.lateralnord.sonetlauncher.R
+import com.lateralnord.sonetlauncher.data.PlacedWidget
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 /**
- * Sonet's own widget: the time, and below it the date if it's tall enough. The date is short where the
+ * Sonet's own widget, which Sonet shows by itself: see [PlacedWidget.isOwn]. Other home screens can have it like any other.
+ * It has the time, and below it the date if it's tall enough. The date is short where the
  * full one may not fit. A tap opens the phone's clock app. It has no background, so its text is light or
  * dark to suit the wallpaper: see [WidgetHost.onLightBackground]. On Sonet's home screen it's centered if
- * the apps are: see [center]. Its texts keep time by themselves, and follow the phone's 12 or 24-hour
+ * the apps are: see [WidgetView.clockLook]. With "Notifications" on, and when there are any, it says how many in
+ * place of the date, and a tap on that opens the notification shade. Its texts keep time by themselves, and follow the phone's 12 or 24-hour
  * setting. Only their formats, which depend on the language and region, are set here.
  */
 class ClockWidget : AppWidgetProvider() {
@@ -36,7 +40,10 @@ class ClockWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == Intent.ACTION_LOCALE_CHANGED) update(context)
+        when (intent.action) {
+            Intent.ACTION_LOCALE_CHANGED -> update(context)
+            OPEN_NOTIFICATIONS -> expandNotificationShade(context)
+        }
     }
 
     companion object {
@@ -58,17 +65,18 @@ class ClockWidget : AppWidgetProvider() {
         )
 
         /** For the list of widgets, where Android doesn't know its size. */
-        fun preview(context: Context): RemoteViews = views(context, date = FULL_DATE)
+        fun preview(context: Context): RemoteViews = views(context, date = FULL_DATE, notifications = 0)
 
-        /** Centers the texts of the widget shown in [view], or puts them back at the start. Other home screens don't. */
-        fun center(view: View, centered: Boolean) {
-            val side = if (centered) Gravity.CENTER_HORIZONTAL else Gravity.START
+        /** Makes the widget shown in [view] suit Sonet's home screen. Other home screens show it as in its layout. */
+        fun applyLook(view: View, look: ClockLook) {
+            val side = if (look.centered) Gravity.CENTER_HORIZONTAL else Gravity.START
             view.findViewById<LinearLayout>(android.R.id.background)?.gravity = side or Gravity.CENTER_VERTICAL
             view.findViewById<TextView>(R.id.clock_date)?.gravity = side or Gravity.TOP
+            look.accent?.let { view.findViewById<TextView>(R.id.clock_notifications)?.setTextColor(it) }
         }
 
-        /** With the parts of the [date] there's room for, or none. */
-        private fun views(context: Context, date: String?): RemoteViews {
+        /** With the parts of the [date] there's room for, or the number of [notifications] instead. Null: no room for either. */
+        private fun views(context: Context, date: String?, notifications: Int = NotificationDots.count.value): RemoteViews {
             val locale = context.resources.configuration.locales[0]
             fun pattern(skeleton: String) = DateFormat.getBestDateTimePattern(locale, skeleton)
             return RemoteViews(context.packageName, R.layout.widget_clock).apply {
@@ -79,21 +87,42 @@ class ClockWidget : AppWidgetProvider() {
                     setCharSequence(R.id.clock_date, "setFormat12Hour", pattern(date))
                     setCharSequence(R.id.clock_date, "setFormat24Hour", pattern(date))
                 }
-                setViewVisibility(R.id.clock_date, if (date != null) View.VISIBLE else View.GONE)
+                val showNotifications = date != null && notifications > 0
+                setViewVisibility(R.id.clock_date, if (date != null && !showNotifications) View.VISIBLE else View.GONE)
+                setViewVisibility(R.id.clock_notifications, if (showNotifications) View.VISIBLE else View.GONE)
+                if (showNotifications) {
+                    setTextViewText(R.id.clock_notifications, context.resources.getQuantityString(R.plurals.clock_notifications, notifications, notifications))
+                    setOnClickPendingIntent(R.id.clock_notifications, openNotifications(context))
+                }
                 openClock(context)?.let { setOnClickPendingIntent(android.R.id.background, it) }
             }
         }
 
+        private fun openNotifications(context: Context): PendingIntent = PendingIntent.getBroadcast(
+            context,
+            0,
+            // Right away, not when Android gets to it.
+            Intent(context, ClockWidget::class.java).setAction(OPEN_NOTIFICATIONS).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
         /**
          * Opens the phone's clock app: the one that shows alarms when another app asks for them. If there
-         * are several, it's the one that came with the phone. Null if there's none.
+         * are several, it's the one that came with the phone. Null if there's none. Google's opens where it was
+         * last, such as its timers, unless it's asked for the tab with the time.
          */
         private fun openClock(context: Context): PendingIntent? {
             val packages = context.packageManager
             val open = packages.queryIntentActivities(Intent(AlarmClock.ACTION_SHOW_ALARMS), PackageManager.ResolveInfoFlags.of(0))
                 .map { it.activityInfo.applicationInfo }
                 .sortedByDescending { it.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
-                .firstNotNullOfOrNull { packages.getLaunchIntentForPackage(it.packageName) }
+                .firstNotNullOfOrNull { app ->
+                    Intent(Intent.ACTION_VIEW, "clock-app://${app.packageName}/clock".toUri())
+                        .setPackage(app.packageName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        .takeIf { packages.resolveActivity(it, PackageManager.ResolveInfoFlags.of(0)) != null }
+                        ?: packages.getLaunchIntentForPackage(app.packageName)
+                }
                 ?: return null
             return PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
@@ -129,6 +158,7 @@ class ClockWidget : AppWidgetProvider() {
         // In dp. The smallest it can be, by widget_clock.xml or in Sonet, or less.
         private const val MIN_WIDTH = 50f
         private const val MIN_HEIGHT = 40f
+        private const val OPEN_NOTIFICATIONS = "com.lateralnord.sonetlauncher.OPEN_NOTIFICATIONS"
         // The parts of the date, for Android to put in the order the language has them.
         private const val FULL_DATE = "EEEEMMMMd"
         private const val SHORT_DATE = "EEEMMMd"
@@ -141,3 +171,6 @@ class ClockWidget : AppWidgetProvider() {
         private const val LINE_HEIGHT = 1.25f
     }
 }
+
+/** How Sonet's home screen shows [ClockWidget]: [centered], like the names of apps, and with this [accent] color, if not the layout's. */
+data class ClockLook(val centered: Boolean, val accent: Int? = null)

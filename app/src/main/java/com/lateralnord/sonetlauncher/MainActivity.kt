@@ -163,6 +163,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun addWidget(info: AppWidgetProviderInfo, slot: String, index: Int?) {
         cancelPendingWidget()
+        if (info.provider == ClockWidget.component(this)) return viewModel.placeOwnWidget(slot, index)
         val id = viewModel.widgetHost.host.allocateAppWidgetId()
         pendingWidgetId = id
         pendingWidgetSlot = slot
@@ -205,8 +206,6 @@ class MainActivity : ComponentActivity() {
 
     private fun placePendingWidget() {
         if (pendingWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
-        // Android asks it to fill itself in too, but only a while after it's shown.
-        if (viewModel.widgetHost.info(pendingWidgetId)?.provider == ClockWidget.component(this)) ClockWidget.update(this)
         viewModel.placeWidget(pendingWidgetId, pendingWidgetSlot, pendingWidgetIndex)
         pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     }
@@ -276,13 +275,13 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         isVisible = true
         // Widgets only update while the home screen can be seen.
-        viewModel.widgetHost.host.startListening()
+        viewModel.widgetHost.startListening()
     }
 
     override fun onStop() {
         super.onStop()
         isVisible = false
-        viewModel.widgetHost.host.stopListening()
+        viewModel.widgetHost.stopListening()
     }
 
     override fun onNewIntent(intent: Intent) {

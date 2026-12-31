@@ -98,6 +98,10 @@
     <string name="lock_down">लॉक करें</string>
     <string name="remove_widget">विजेट हटाएं</string>
     <string name="clock_widget">समय और तारीख</string>
+    <plurals name="clock_notifications">
+        <item quantity="one">%d सूचना</item>
+        <item quantity="other">%d सूचनाएं</item>
+    </plurals>
     <string name="a11y_open">खोलें</string>
     <string name="a11y_folder_name">फ़ोल्डर का नाम</string>
     <string name="a11y_open_folder">फ़ोल्डर खोलें</string>

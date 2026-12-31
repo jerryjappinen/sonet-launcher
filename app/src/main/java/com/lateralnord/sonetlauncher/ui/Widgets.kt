@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -74,6 +75,7 @@ import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
@@ -115,7 +117,9 @@ import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.WidgetSlot
+import com.lateralnord.sonetlauncher.system.ClockLook
 import com.lateralnord.sonetlauncher.system.ClockWidget
+import com.lateralnord.sonetlauncher.system.NotificationDots
 import com.lateralnord.sonetlauncher.system.WidgetHost
 import com.lateralnord.sonetlauncher.system.WidgetView
 import kotlin.math.hypot
@@ -359,6 +363,8 @@ fun WidgetRow(
     resizing: Boolean,
     onRemove: () -> Unit,
     frameColor: Color,
+    // For Sonet's own widget.
+    accentColor: Color,
     onResize: (width: Float?, height: Float?) -> Unit,
     onFrameBounds: (Rect) -> Unit,
     // How far the round buttons reach in from the end of the row: 0 without any.
@@ -376,14 +382,18 @@ fun WidgetRow(
     val onLight = info.provider == ClockWidget.component(context) && frameColor.luminance() < 0.5f
     val view = remember(widget.id, context, systemPaletteKey(), onLight) {
         host.onLightBackground = onLight
-        (host.host.createView(context, widget.id, info) as WidgetView).apply { setPadding(0, 0, 0, 0) }
+        host.createView(context, widget, info).apply { setPadding(0, 0, 0, 0) }
+    }
+    if (widget.isOwn) {
+        val notifications by NotificationDots.count.collectAsState()
+        LaunchedEffect(view, notifications) { view.updateAppWidget(ClockWidget.views(context)) }
     }
     view.onLongPress = onLongPress
     view.onLongPressMove = onLongPressMove
     view.onLongPressEnd = onLongPressEnd
 
     val centered = LocalAppListStyle.current == AppListStyle.Centered
-    view.centered = centered.takeIf { info.provider == ClockWidget.component(context) }
+    view.clockLook = ClockLook(centered, accentColor.toArgb()).takeIf { info.provider == ClockWidget.component(context) }
     val heights = widgetHeightRange(info)
     // The size while a handle is being dragged; saved, and cleared, once the new size is stored.
     var dragHeight by remember(widget.id) { mutableStateOf<Dp?>(null) }
@@ -898,7 +908,7 @@ private fun WidgetPreviewItem(choice: WidgetChoice, drag: ShelfDrag?, cellAlpha:
                     // the one that fits.
                     updateAppWidgetSize(Bundle(), listOf(SizeF(homeWidth.value, height.value)))
                     updateAppWidget((preview as? WidgetPreview.Layout)?.views)
-                    if (info.provider == ClockWidget.component(context)) ClockWidget.center(this, centered)
+                    if (info.provider == ClockWidget.component(context)) ClockWidget.applyLook(this, ClockLook(centered))
                     // Only a picture: the sheet takes every touch.
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                 }
