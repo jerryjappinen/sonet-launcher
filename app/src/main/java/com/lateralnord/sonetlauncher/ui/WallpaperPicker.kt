@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -166,6 +167,7 @@ internal fun WallpaperColors(current: Wallpaper?, onPick: (WallpaperColor) -> Un
                         Box(
                             Modifier
                                 .size(size)
+                                .popWhenChosen(wallpaper == current, WallpaperColorPop)
                                 .focusItem()
                                 .currentRing(wallpaper == current, cornerRadius = size / 2)
                                 .clip(CircleShape)
@@ -239,6 +241,7 @@ private fun WallpaperButton(wallpaper: WallpaperPicture, selected: Boolean, onCl
     Box(
         Modifier
             .size(WallpaperSize)
+            .popWhenChosen(selected, WallpaperPicturePop)
             .focusItem(RoundedCornerShape(WallpaperCornerRadius + FocusRingOutset))
             .currentRing(selected, WallpaperCornerRadius)
             .clip(RoundedCornerShape(WallpaperCornerRadius))
@@ -250,6 +253,17 @@ private fun WallpaperButton(wallpaper: WallpaperPicture, selected: Boolean, onCl
         picture?.let { Image(it, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }
 }
+
+/** Makes this, with its ring, [pop] times as big for a moment when it becomes the [current] one. */
+@Composable
+private fun Modifier.popWhenChosen(current: Boolean, pop: Float): Modifier {
+    val scale = rememberPop(current, pop)
+    return graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+}
+
+/** Both grow by about as much on each side, so that their rings don't reach what's beside them. */
+private const val WallpaperColorPop = 1.18f
+private const val WallpaperPicturePop = 1.08f
 
 /**
  * A ring just outside what this is on, with a gap in between so it stands out from any color. It

@@ -124,7 +124,7 @@ private val ColoredIconSize = 9.dp
  * already chosen as it first shows, as when the sheet opens.
  */
 @Composable
-private fun rememberPop(chosen: Boolean, pop: Float): State<Float> {
+internal fun rememberPop(chosen: Boolean, pop: Float): State<Float> {
     val scale = remember { Animatable(1f) }
     var wasChosen by remember { mutableStateOf(chosen) }
     LaunchedEffect(chosen) {
