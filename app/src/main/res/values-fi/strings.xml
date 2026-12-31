@@ -43,6 +43,7 @@
     <string name="notification_access_continue">Jatka</string>
     <string name="notification_access_not_now">Ei nyt</string>
     <string name="more_wallpapers">Lisää taustakuvia</string>
+    <string name="solid_colors">Yksiväriset</string>
     <string name="set_wallpaper">Aseta taustakuva</string>
     <string name="cancel">Peruuta</string>
     <string name="could_not_set_wallpaper">Taustakuvan asettaminen epäonnistui</string>
@@ -63,6 +64,7 @@
     <string name="color_terracotta">Terrakotta</string>
     <string name="color_sand">Hiekka</string>
     <string name="color_blush">Vaaleanpunainen</string>
+    <string name="color_mint">Minttu</string>
     <string name="color_sage">Salvia</string>
     <string name="color_sky">Taivaansininen</string>
     <string name="color_lavender">Laventeli</string>

@@ -43,6 +43,7 @@
     <string name="notification_access_continue">जारी रखें</string>
     <string name="notification_access_not_now">अभी नहीं</string>
     <string name="more_wallpapers">ज़्यादा वॉलपेपर</string>
+    <string name="solid_colors">सादे रंग</string>
     <string name="set_wallpaper">वॉलपेपर सेट करें</string>
     <string name="cancel">रद्द करें</string>
     <string name="could_not_set_wallpaper">वॉलपेपर सेट नहीं किया जा सका</string>
@@ -63,6 +64,7 @@
     <string name="color_terracotta">टेराकोटा</string>
     <string name="color_sand">रेतीला</string>
     <string name="color_blush">हल्का गुलाबी</string>
+    <string name="color_mint">मिंट</string>
     <string name="color_sage">सेज ग्रीन</string>
     <string name="color_sky">आसमानी</string>
     <string name="color_lavender">लैवेंडर</string>

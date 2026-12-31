@@ -43,6 +43,7 @@
     <string name="notification_access_continue">Lean ar aghaidh</string>
     <string name="notification_access_not_now">Ní anois</string>
     <string name="more_wallpapers">Tuilleadh cúlbhrat</string>
+    <string name="solid_colors">Dathanna aonair</string>
     <string name="set_wallpaper">Socraigh an cúlbhrat</string>
     <string name="cancel">Cealaigh</string>
     <string name="could_not_set_wallpaper">Níorbh fhéidir an cúlbhrat a shocrú</string>
@@ -63,6 +64,7 @@
     <string name="color_terracotta">Terracotta</string>
     <string name="color_sand">Gaineamh</string>
     <string name="color_blush">Bándearg éadrom</string>
+    <string name="color_mint">Miontas</string>
     <string name="color_sage">Sáiste</string>
     <string name="color_sky">Spéirghorm</string>
     <string name="color_lavender">Labhandar</string>

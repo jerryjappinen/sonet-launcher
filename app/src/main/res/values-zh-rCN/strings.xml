@@ -43,6 +43,7 @@
     <string name="notification_access_continue">继续</string>
     <string name="notification_access_not_now">以后再说</string>
     <string name="more_wallpapers">更多壁纸</string>
+    <string name="solid_colors">纯色</string>
     <string name="set_wallpaper">设置壁纸</string>
     <string name="cancel">取消</string>
     <string name="could_not_set_wallpaper">无法设置壁纸</string>
@@ -63,6 +64,7 @@
     <string name="color_terracotta">陶土色</string>
     <string name="color_sand">沙色</string>
     <string name="color_blush">淡粉色</string>
+    <string name="color_mint">薄荷绿</string>
     <string name="color_sage">鼠尾草绿</string>
     <string name="color_sky">天蓝色</string>
     <string name="color_lavender">薰衣草紫</string>

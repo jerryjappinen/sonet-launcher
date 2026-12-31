@@ -62,6 +62,8 @@
     <string name="notification_access_not_now">Not now</string>
     <!-- Opens Android's own wallpaper picker. -->
     <string name="more_wallpapers">More wallpapers</string>
+    <!-- For screen readers: opens a menu of plain colors to use as wallpaper, such as black and white. -->
+    <string name="solid_colors">Solid colors</string>
     <string name="set_wallpaper">Set wallpaper</string>
     <string name="cancel">Cancel</string>
     <string name="could_not_set_wallpaper">Couldn\'t set the wallpaper</string>
@@ -84,6 +86,7 @@
     <string name="color_terracotta">Terracotta</string>
     <string name="color_sand">Sand</string>
     <string name="color_blush">Blush</string>
+    <string name="color_mint">Mint</string>
     <string name="color_sage">Sage</string>
     <string name="color_sky">Sky</string>
     <string name="color_lavender">Lavender</string>

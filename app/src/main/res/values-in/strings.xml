@@ -43,6 +43,7 @@
     <string name="notification_access_continue">Lanjutkan</string>
     <string name="notification_access_not_now">Lain kali</string>
     <string name="more_wallpapers">Wallpaper lainnya</string>
+    <string name="solid_colors">Warna polos</string>
     <string name="set_wallpaper">Setel wallpaper</string>
     <string name="cancel">Batal</string>
     <string name="could_not_set_wallpaper">Tidak dapat menyetel wallpaper</string>
@@ -63,6 +64,7 @@
     <string name="color_terracotta">Terakota</string>
     <string name="color_sand">Pasir</string>
     <string name="color_blush">Merah muda lembut</string>
+    <string name="color_mint">Mint</string>
     <string name="color_sage">Hijau sage</string>
     <string name="color_sky">Biru langit</string>
     <string name="color_lavender">Lavender</string>

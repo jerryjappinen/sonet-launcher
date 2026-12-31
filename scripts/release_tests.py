@@ -879,7 +879,16 @@ def keys():
     selects("Google")
 
     preferences()
+    selects(text("solid_colors"))
+    press("ENTER")
     selects(text("color_white"))
+    press("DPAD_DOWN", "ENTER")
+    wait_for("Enter picks a color", lambda: has(text("set_wallpaper")) and not has(text("color_white")))
+    selects(text("solid_colors"))
+    press("DPAD_DOWN", "DPAD_DOWN")
+    selects(text("cancel"))
+    press("ENTER")
+    wait_for("Enter cancels it", lambda: not has(text("set_wallpaper")))
     press("ESCAPE")
     check("Escape closes the preferences", at_home())
     selects("Google")
@@ -1474,12 +1483,38 @@ def lock_ripples():
     check("letting go early doesn't open the preferences", at_home())
 
 
+@test
+def solid_colors():
+    """The menu of plain colors: it closes when one is picked, which is tried out, and with Back or a tap beside it"""
+    colors, white, black, choose = text("solid_colors"), text("color_white"), text("color_black"), text("set_wallpaper")
+    preferences()
+    tap(colors)
+    wait_for("the colors open", lambda: has(white) and has(black))
+    picture("solid-colors")
+    back()
+    wait_for("Back closes only the colors", lambda: not has(white) and has(colors))
+    tap(colors)
+    wait_for("they open again", lambda: has(white))
+    sh("input tap 1000 500")
+    wait_for("a tap beside them closes only them", lambda: not has(white) and has(colors))
+    check("nothing is picked yet", not has(choose))
+    tap(colors)
+    wait_for("they open once more", lambda: has(white))
+    tap(white)
+    wait_for("picking one closes them, and tries it out", lambda: not has(black) and has(choose))
+    picture("solid-colors-picked")
+    tap(text("cancel"))
+    wait_for("Cancel puts the wallpaper back", lambda: not has(choose))
+
+
 @test(animated=True)
 def wallpaper_row():
     """Swiping the wallpapers to their end, which doesn't change the page, and on from there, which does"""
     preferences()
-    first = element("Blue")
+    first = element("Violet")
     y = (first.top + first.bottom) // 2
+    # The last one is as far from the edge there as the first one is here.
+    end = 1080 - element(text("solid_colors")).left
 
     def hold(*xs):
         """Moves through [xs], and stays down at the last."""
@@ -1496,13 +1531,12 @@ def wallpaper_row():
         swipe(300, y, 700, y, 0.4)
 
     swipe(900, y, 500, y, 0.4)
-    check("the wallpapers scroll", element("Violet").left < 500)
+    check("the wallpapers scroll", element("Amber").left < 500)
     for _ in range(3):
         if has(text("more_wallpapers")) and more() < 1070:
             break
         swipe(900, y, 500, y, 0.4)
     check("they stay on their page at the end", has(text("about")))
-    end = more()
     back_a_little()
     hold(1000, 850, 650, 450, 300, 100)
     held = more()

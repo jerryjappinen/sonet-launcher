@@ -43,6 +43,7 @@
     <string name="notification_access_continue">Doorgaan</string>
     <string name="notification_access_not_now">Niet nu</string>
     <string name="more_wallpapers">Meer achtergronden</string>
+    <string name="solid_colors">Effen kleuren</string>
     <string name="set_wallpaper">Achtergrond instellen</string>
     <string name="cancel">Annuleren</string>
     <string name="could_not_set_wallpaper">Kan de achtergrond niet instellen</string>
@@ -63,6 +64,7 @@
     <string name="color_terracotta">Terracotta</string>
     <string name="color_sand">Zand</string>
     <string name="color_blush">Zachtroze</string>
+    <string name="color_mint">Mint</string>
     <string name="color_sage">Salie</string>
     <string name="color_sky">Hemelsblauw</string>
     <string name="color_lavender">Lavendel</string>

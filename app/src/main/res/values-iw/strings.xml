@@ -43,6 +43,7 @@
     <string name="notification_access_continue">המשך</string>
     <string name="notification_access_not_now">לא עכשיו</string>
     <string name="more_wallpapers">טפטים נוספים</string>
+    <string name="solid_colors">צבעים אחידים</string>
     <string name="set_wallpaper">הגדרת הטפט</string>
     <string name="cancel">ביטול</string>
     <string name="could_not_set_wallpaper">לא ניתן להגדיר את הטפט</string>
@@ -63,6 +64,7 @@
     <string name="color_terracotta">טרקוטה</string>
     <string name="color_sand">חול</string>
     <string name="color_blush">ורוד בהיר</string>
+    <string name="color_mint">מנטה</string>
     <string name="color_sage">מרווה</string>
     <string name="color_sky">תכלת</string>
     <string name="color_lavender">לבנדר</string>

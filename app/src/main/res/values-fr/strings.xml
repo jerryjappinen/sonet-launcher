@@ -43,6 +43,7 @@
     <string name="notification_access_continue">Continuer</string>
     <string name="notification_access_not_now">Pas maintenant</string>
     <string name="more_wallpapers">Plus de fonds d\'écran</string>
+    <string name="solid_colors">Couleurs unies</string>
     <string name="set_wallpaper">Définir le fond d\'écran</string>
     <string name="cancel">Annuler</string>
     <string name="could_not_set_wallpaper">Impossible de définir le fond d\'écran</string>
@@ -63,6 +64,7 @@
     <string name="color_terracotta">Terre cuite</string>
     <string name="color_sand">Sable</string>
     <string name="color_blush">Rose pâle</string>
+    <string name="color_mint">Menthe</string>
     <string name="color_sage">Sauge</string>
     <string name="color_sky">Bleu ciel</string>
     <string name="color_lavender">Lavande</string>

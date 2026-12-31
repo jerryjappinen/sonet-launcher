@@ -28,19 +28,24 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -57,7 +62,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -70,13 +77,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Sonet's own pictures, in a row across the sheet, which scrolls sideways, and at its end a button
- * with a plus for Android's own wallpapers ([onMore]). The [current] wallpaper has a ring around it,
- * and the row starts scrolled to it. When they all fit, they're in the middle.
+ * Sonet's own wallpapers, in a row across the sheet, which scrolls sideways: first a tile that opens a menu
+ * of plain colors, then the pictures, and at the end a button with a plus for Android's own wallpapers
+ * ([onMore]). The [current] wallpaper has a ring around it, and the row starts scrolled to it. When they all
+ * fit, they're in the middle.
  */
 @Composable
-internal fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) -> Unit, onMore: () -> Unit) {
-    val index = WallpaperPicture.entries.indexOf(current as? WallpaperPicture)
+internal fun WallpaperRow(current: Wallpaper?, onPick: (Wallpaper) -> Unit, onMore: () -> Unit) {
+    // After the colors, which it starts at too when it's none of these.
+    val index = WallpaperPicture.entries.indexOf(current as? WallpaperPicture) + 1
     val scroll = rememberScrollState(centeredScroll(index, WallpaperSize.width))
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         Row(
@@ -92,6 +101,7 @@ internal fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) -
                 .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(WallpaperGap, Alignment.CenterHorizontally),
         ) {
+            WallpaperColorsButton(current as? WallpaperColor, onPick)
             WallpaperPicture.entries.forEach { WallpaperButton(it, selected = it == current, onClick = { onPick(it) }) }
             MoreWallpapersButton(onMore)
         }
@@ -132,56 +142,127 @@ private class StopAtEnd(private val scroll: ScrollState) : NestedScrollConnectio
 }
 
 /**
- * Plain colors, as circles on two lines: the lighter half above, the darker half below, which has
- * one more. Each line is in the middle, so the circles of one sit between those of the other. If
- * one is the [current] wallpaper, it has a ring around it.
+ * Opens a menu of plain colors ([WallpaperColorMenu]). As big as a picture, and looks like one: of the
+ * [current] color, with the ring, or else of hills in all of them.
  */
 @Composable
-internal fun WallpaperColors(current: Wallpaper?, onPick: (WallpaperColor) -> Unit) {
+private fun WallpaperColorsButton(current: WallpaperColor?, onPick: (WallpaperColor) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val label = stringResource(R.string.solid_colors)
+    val currentLabel = current?.let { stringResource(it.label) }
+    Box {
+        Box(
+            Modifier
+                .size(WallpaperSize)
+                .popWhenChosen(current != null, WallpaperPicturePop)
+                .focusItem(RoundedCornerShape(WallpaperCornerRadius + FocusRingOutset))
+                .currentRing(current != null, WallpaperCornerRadius)
+                .clip(RoundedCornerShape(WallpaperCornerRadius))
+                .drawWithCache {
+                    val hills = if (current == null) colorHills(size) else emptyList()
+                    onDrawBehind {
+                        if (current != null) return@onDrawBehind drawRect(Color(current.color))
+                        drawRect(Color(WallpaperColor.entries.first().color), size = size.copy(height = size.height / 4))
+                        hills.forEach { (hill, color) -> drawPath(hill, color) }
+                    }
+                }
+                .border(1.dp, wallpaperOutline(), RoundedCornerShape(WallpaperCornerRadius))
+                .clickable(role = Role.DropdownList) { open = true }
+                .semantics {
+                    contentDescription = label
+                    currentLabel?.let { stateDescription = it }
+                },
+        )
+        WallpaperColorMenu(open, current, onPick, onClose = { open = false })
+    }
+}
+
+/**
+ * Every plain color but the first, which is behind them, as hills one in front of the other: each a wave that
+ * swings the other way than the one behind it.
+ */
+private fun colorHills(size: Size): List<Pair<Path, Color>> {
     val colors = WallpaperColor.entries
-    val lines = listOf(colors.take(colors.size / 2), colors.drop(colors.size / 2))
-    // Each outline is its own color, lighter on a dark sheet and darker on a light one, so it
-    // stands out from the sheet without a color of its own.
+    val rise = size.height / colors.size
+    return colors.drop(1).mapIndexed { i, wallpaper ->
+        val y = rise * (i + 1)
+        val swing = if (i % 2 == 0) rise else -rise
+        val hill = Path().apply {
+            moveTo(0f, y + swing * 0.5f)
+            cubicTo(size.width / 3, y - swing * 0.9f, size.width * 2 / 3, y + swing * 1.2f, size.width, y - swing * 0.5f)
+            // Not all the way down: at the tile's round corners, the light ones would show through the dark ones.
+            val bottom = minOf(y + rise * 3, size.height)
+            lineTo(size.width, bottom)
+            lineTo(0f, bottom)
+            close()
+        }
+        hill to Color(wallpaper.color)
+    }
+}
+
+/**
+ * Plain colors, as circles on three lines, from light to dark. The middle one has one more, so the circles
+ * of one line sit between those of the next. The [current] one has a ring around it. Picking one closes it.
+ */
+@Composable
+private fun WallpaperColorMenu(open: Boolean, current: WallpaperColor?, onPick: (WallpaperColor) -> Unit, onClose: () -> Unit) {
+    // Each outline is its own color, lighter on a dark menu and darker on a light one, so it
+    // stands out from the menu without a color of its own.
     val towards = if (isSystemInDarkTheme()) Color.White else Color.Black
-    BoxWithConstraints(
-        Modifier
-            .fillMaxWidth()
-            // Room above for the ring.
-            .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 8.dp),
+    // Smaller only if the longest line wouldn't fit on the screen.
+    val most = ColorLines.maxOf { it.size }
+    val room = LocalWindowInfo.current.containerDpSize.width - (ColorMenuMargin + ColorMenuPadding) * 2
+    val size = minOf(WallpaperColorSize, (room - WallpaperGap * (most - 1)) / most)
+    DropdownMenu(
+        expanded = open,
+        onDismissRequest = onClose,
+        // Clear of the tile's ring.
+        offset = DpOffset(0.dp, WallpaperGap),
+        shape = RoundedCornerShape(ColorMenuCornerRadius),
+        // Apart from the sheet, which it's over.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
-        // Smaller only if the longer line wouldn't fit.
-        val most = lines.maxOf { it.size }
-        val size = minOf(WallpaperColorSize, (maxWidth - WallpaperGap * (most - 1)) / most)
-        // As close to the circles on the other line, diagonally, as to those beside them: like a honeycomb.
-        val lineGap = (size + WallpaperGap) * HoneycombRise - size
-        Column(
-            Modifier.fillMaxWidth().selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(lineGap),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            lines.forEach { line ->
-                Row(horizontalArrangement = Arrangement.spacedBy(WallpaperGap)) {
-                    line.forEach { wallpaper ->
-                        val label = stringResource(wallpaper.label)
-                        val fill = Color(wallpaper.color)
-                        Box(
-                            Modifier
-                                .size(size)
-                                .popWhenChosen(wallpaper == current, WallpaperColorPop)
-                                .focusItem()
-                                .currentRing(wallpaper == current, cornerRadius = size / 2)
-                                .clip(CircleShape)
-                                .background(fill)
-                                // Some are close to the sheet's own color.
-                                .border(1.dp, lerp(fill, towards, ColorOutlineShift), CircleShape)
-                                .selectable(selected = wallpaper == current, role = Role.RadioButton) { onPick(wallpaper) }
-                                .semantics { contentDescription = label },
-                        )
+        // In a window of its own, over the sheet.
+        CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(open)) {
+            Column(
+                // The menu has some room of its own above and below.
+                Modifier.padding(horizontal = ColorMenuPadding, vertical = 8.dp).selectableGroup(),
+                // As close to the circles on the other lines, diagonally, as to those beside them: like a honeycomb.
+                verticalArrangement = Arrangement.spacedBy((size + WallpaperGap) * HoneycombRise - size),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                ColorLines.forEach { line ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(WallpaperGap)) {
+                        line.forEach { wallpaper ->
+                            val label = stringResource(wallpaper.label)
+                            val fill = Color(wallpaper.color)
+                            Box(
+                                Modifier
+                                    .size(size)
+                                    .focusItem()
+                                    .currentRing(wallpaper == current, cornerRadius = size / 2)
+                                    .clip(CircleShape)
+                                    .background(fill)
+                                    // Some are close to the menu's own color.
+                                    .border(1.dp, lerp(fill, towards, ColorOutlineShift), CircleShape)
+                                    .selectable(selected = wallpaper == current, role = Role.RadioButton) {
+                                        onPick(wallpaper)
+                                        onClose()
+                                    }
+                                    .semantics { contentDescription = label },
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/** 5, 6 and 5 of them. */
+private val ColorLines = WallpaperColor.entries.let { colors ->
+    val short = colors.size / 3
+    listOf(colors.take(short), colors.drop(short).dropLast(short), colors.takeLast(short))
 }
 
 /** How far apart two lines of circles are, for a honeycomb, for each of their width: √3 / 2. */
@@ -235,9 +316,6 @@ private fun WallpaperButton(wallpaper: WallpaperPicture, selected: Boolean, onCl
             }.getOrNull()
         }
     }
-    // As around the colors: the picture's own edge, a little lighter on a dark sheet and darker on
-    // a light one. Drawn over it, so it's that much of white or black on whatever is there.
-    val outline = (if (isSystemInDarkTheme()) Color.White else Color.Black).copy(alpha = ColorOutlineShift)
     Box(
         Modifier
             .size(WallpaperSize)
@@ -246,13 +324,20 @@ private fun WallpaperButton(wallpaper: WallpaperPicture, selected: Boolean, onCl
             .currentRing(selected, WallpaperCornerRadius)
             .clip(RoundedCornerShape(WallpaperCornerRadius))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, outline, RoundedCornerShape(WallpaperCornerRadius))
+            .border(1.dp, wallpaperOutline(), RoundedCornerShape(WallpaperCornerRadius))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = label },
     ) {
         picture?.let { Image(it, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }
 }
+
+/**
+ * As around the colors: a wallpaper's own edge, a little lighter on a dark sheet and darker on a light one.
+ * Drawn over it, so it's that much of white or black on whatever is there.
+ */
+@Composable
+private fun wallpaperOutline() = (if (isSystemInDarkTheme()) Color.White else Color.Black).copy(alpha = ColorOutlineShift)
 
 /** Makes this, with its ring, [pop] times as big for a moment when it becomes the [current] one. */
 @Composable
@@ -261,8 +346,7 @@ private fun Modifier.popWhenChosen(current: Boolean, pop: Float): Modifier {
     return graphicsLayer { scaleX = scale.value; scaleY = scale.value }
 }
 
-/** Both grow by about as much on each side, so that their rings don't reach what's beside them. */
-private const val WallpaperColorPop = 1.18f
+/** Not so much that its ring reaches what's beside it. */
 private const val WallpaperPicturePop = 1.08f
 
 /**
@@ -296,7 +380,11 @@ private val WallpaperCornerRadius = 10.dp
 private val WallpaperSize = DpSize(66.dp, 100.dp)
 private val WallpaperGap = 8.dp
 private val WallpaperMargin = 23.dp
-private val WallpaperColorSize = 36.dp
+private val WallpaperColorSize = 44.dp
+private val ColorMenuCornerRadius = 28.dp
+private val ColorMenuPadding = 16.dp
+/** At least this far from the sides of the screen. */
+private val ColorMenuMargin = 8.dp
 
 /**
  * Where a row of wallpapers [width] wide each starts scrolled to, so that the one at [index] is in
@@ -332,6 +420,9 @@ internal val WallpaperColor.label: Int
         WallpaperColor.Burgundy -> R.string.color_burgundy
         WallpaperColor.Terracotta -> R.string.color_terracotta
         WallpaperColor.Sand -> R.string.color_sand
+        WallpaperColor.Apricot -> R.string.wallpaper_peach
+        WallpaperColor.Mint -> R.string.color_mint
+        WallpaperColor.Petrol -> R.string.wallpaper_teal
         WallpaperColor.Blush -> R.string.color_blush
         WallpaperColor.Sage -> R.string.color_sage
         WallpaperColor.Sky -> R.string.color_sky
