@@ -5,8 +5,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.Crossfade
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.graphics.toComposeRect
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.stateDescription
@@ -74,6 +76,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.fillMaxWidth
+import com.lateralnord.sonetlauncher.system.ClockText
+import com.lateralnord.sonetlauncher.system.ClockWidget
+import com.lateralnord.sonetlauncher.system.dotKey
 import kotlin.math.abs
 import androidx.compose.ui.zIndex
 import androidx.compose.runtime.mutableFloatStateOf
@@ -99,6 +104,7 @@ import com.lateralnord.sonetlauncher.data.AppListStyle
 import com.lateralnord.sonetlauncher.data.AppSections
 import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.PlacedWidget
+import com.lateralnord.sonetlauncher.data.ProfileKind
 import com.lateralnord.sonetlauncher.data.WelcomeStep
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.system.DottedApp
@@ -178,6 +184,8 @@ internal val ButtonsMargin = 24.dp
 private val NavButtonsGap = 16.dp
 
 /** The list item with the welcome message. */
+/** As many as fit below the clock on a phone. */
+private const val MaxNotifyingApps = 8
 private const val WELCOME_KEY = "welcome"
 /** A folder's row in the list: this and its ID. */
 private const val GROUP_KEY_PREFIX = "group:"
@@ -330,6 +338,31 @@ fun LauncherScreen(
         }
     }
     fun openQuickMenu(app: AppEntry, place: LandingPlace) { if (quickActions && !app.isShortcut) quickMenu.open(app, place) }
+    /** The same for Sonet's clock: what the clock app offers, or which apps the notifications are from, to open them. */
+    fun openClockMenu(on: ClockText, onNone: () -> Unit) {
+        val (picture, at) = on.picture()
+        val held = HeldText(
+            text = on.text,
+            bounds = on.bounds.toComposeRect(),
+            picture = picture.asImageBitmap(),
+            pictureAt = Offset(at.x, at.y),
+            show = on::show,
+            onOpen = { if (on.isTime) ClockWidget.openClockApp(context) else expandNotificationShade(context) },
+        )
+        quickMenu.openForText(held, onNone) {
+            val apps = searchable(currentSections).map { it.app }.filterNot { it.isShortcut }
+            if (on.isTime) {
+                // Hidden or not, as a tap opens it either way.
+                val clock = ClockWidget.clockPackage(context)
+                (apps + currentSections.hidden).find { it.packageName == clock && it.profile.kind == ProfileKind.Personal }?.let { app ->
+                    currentActions.quickActions(app).map { MenuItem(it.label, it.icon, it.inColor) { launchQuickAction(context, app, it) } }
+                }.orEmpty()
+            } else NotificationDots.countedApps.mapNotNull { from -> apps.find { it.dotKey == from } }.take(MaxNotifyingApps).map { app ->
+                val colored = app.coloredIcon?.takeIf { coloredIcons }
+                MenuItem(app.name, colored ?: app.icon, inColor = colored != null) { launchApp(context, app) }
+            }
+        }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { quickMenu.close() }
     // An app is being dragged inside the open folder; outside it, [drag] takes over.
     var draggingInFolder by remember { mutableStateOf(false) }
@@ -389,18 +422,17 @@ fun LauncherScreen(
     // A message at the top of the screen (a string resource), while there is one.
     var toast by remember { mutableStateOf<Int?>(null) }
     // The page the sheet opens on.
-    var sheetStartPage by rememberSaveable { mutableStateOf(SheetPage.Widgets) }
+    var sheetStartPage by rememberSaveable { mutableStateOf(SheetPage.Options) }
     // The one it was on when it last closed, and when that was.
-    var lastSheetPage by rememberSaveable { mutableStateOf(SheetPage.Widgets) }
+    var lastSheetPage by rememberSaveable { mutableStateOf(SheetPage.Options) }
     var sheetClosedAt by rememberSaveable { mutableStateOf<Long?>(null) }
     /**
      * For a long press: the page the user was just on, as when the sheet was only closed to see the whole
-     * list. After a while, the widgets; or while locked, the preferences, as someone who pressed that long
-     * for it is after those.
+     * list. After a while, the first one.
      */
     fun pageForLongPress(): SheetPage {
         val justClosed = sheetClosedAt?.let { SystemClock.elapsedRealtime() - it in 0..SheetPageKeptMillis } ?: false
-        return if (justClosed) lastSheetPage else if (locked) SheetPage.Options else SheetPage.Widgets
+        return if (justClosed) lastSheetPage else SheetPage.Options
     }
     // Changes to open the sheet afresh if it's already open.
     var sheetOpenings by rememberSaveable { mutableIntStateOf(0) }
@@ -1156,10 +1188,14 @@ fun LauncherScreen(
                                 widget = widget,
                                 info = info,
                                 host = widgetHost,
-                                onLongPress = if (locked) null else { _, y ->
+                                onLongPress = if (locked) null else { _, y, on ->
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    // Held: the resize frame shows. Moved: the widget follows the finger instead.
-                                    resizingWidget = widget.id
+                                    // Held: the resize frame shows, or the menu for a part of Sonet's clock. Moved: the
+                                    // widget follows the finger instead.
+                                    if (on != null && quickActions) {
+                                        resizingWidget = null
+                                        openClockMenu(on, onNone = { if (!widgetDragMoved) resizingWidget = widget.id })
+                                    } else resizingWidget = widget.id
                                     widgetDragId = widget.id
                                     widgetDragMoved = false
                                     widgetDragStartY = y
@@ -1173,10 +1209,12 @@ fun LauncherScreen(
                                     if (!widgetDragMoved && abs(y - widgetDragStartY) > with(density) { 16.dp.toPx() }) {
                                         widgetDragMoved = true
                                         if (resizingWidget == widget.id) resizingWidget = null
+                                        quickMenu.close(dragged = true)
                                     }
                                     if (widgetDragMoved) updateWidgetDrop()
                                 },
                                 onLongPressEnd = { canceled ->
+                                    if (canceled) quickMenu.close()
                                     val drop = widgetDrop?.first
                                     if (widgetDragMoved && !canceled && drop != null) {
                                         actions.saveWidgets(applyWidgetDrop(widgets, widget.id, drop, widgetSlots))

@@ -39,7 +39,13 @@ object NotificationDots {
     val count: StateFlow<Int> get() = _count.asStateFlow()
     private val _count = MutableStateFlow(0)
 
-    internal fun show(context: Context, apps: Set<DottedApp>, shadeHasNotifications: Boolean, count: Int) {
+    /** The apps those are from, in the order of the shade. */
+    var countedApps: List<DottedApp> = emptyList()
+        private set
+
+    internal fun show(context: Context, apps: Set<DottedApp>, shadeHasNotifications: Boolean, counted: List<InShade>) {
+        countedApps = counted.mapNotNull { it.app }.distinct()
+        val count = counted.size
         _apps.value = apps
         _shadeHasNotifications.value = shadeHasNotifications
         if (count == _count.value) return
@@ -134,10 +140,11 @@ class NotificationDotsService : NotificationListenerService() {
         val ranking = Ranking()
         val dotted = HashSet<DottedApp>()
         val inShade = ArrayList<InShade>()
-        current.forEach { (key, notification) ->
-            if (rankingMap?.getRanking(key, ranking) != true) return@forEach
+        rankingMap?.orderedKeys?.forEach { key ->
+            val notification = current[key] ?: return@forEach
+            if (!rankingMap.getRanking(key, ranking)) return@forEach
             if (isInShade(ranking.isSuspended, ranking.suppressedVisualEffects, notification.media)) {
-                inShade += InShade(notification.group, notification.ongoing, notification.groupSummary)
+                inShade += InShade(notification.group, notification.ongoing, notification.groupSummary, notification.app)
             }
             // A group's summary only repeats what's in the group.
             val dot = !notification.groupSummary && showsDot(
@@ -157,7 +164,7 @@ class NotificationDotsService : NotificationListenerService() {
         if (connected != null && connected !== this) return
         connected = null
         current.clear()
-        NotificationDots.show(this, emptySet(), shadeHasNotifications = false, count = 0)
+        NotificationDots.show(this, emptySet(), shadeHasNotifications = false, counted = emptyList())
     }
 
     companion object {
@@ -180,15 +187,15 @@ internal fun isInShade(suspended: Boolean, suppressedEffects: Int, media: Boolea
     !media && !suspended && suppressedEffects and NotificationManager.Policy.SUPPRESSED_EFFECT_NOTIFICATION_LIST == 0
 
 /** A notification in the shade. Those with the same [group] are shown together, and one of them may be their [summary]. */
-internal class InShade(val group: String, val ongoing: Boolean, val summary: Boolean)
+internal class InShade(val group: String, val ongoing: Boolean, val summary: Boolean, val app: DottedApp? = null)
 
 /**
- * How many of the notifications in the shade are news to the user. Not ongoing ones, such as a timer's, some
+ * Which of the notifications in the shade are news to the user. Not ongoing ones, such as a timer's, some
  * of which are always there. A group's summary only counts if there's nothing else in the group.
  */
-internal fun countedNotifications(inShade: List<InShade>): Int {
+internal fun countedNotifications(inShade: List<InShade>): List<InShade> {
     val groups = inShade.filterNot { it.summary }.mapTo(HashSet()) { it.group }
-    return inShade.count { !it.ongoing && !(it.summary && it.group in groups) }
+    return inShade.filter { !it.ongoing && !(it.summary && it.group in groups) }
 }
 
 /**

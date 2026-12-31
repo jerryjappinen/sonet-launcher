@@ -9,17 +9,23 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.provider.AlarmClock
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.PointF
+import android.graphics.RectF
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.format.DateFormat
 import android.text.style.RelativeSizeSpan
 import android.util.SizeF
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.RemoteViews
 import android.widget.TextView
+import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.PlacedWidget
@@ -111,9 +117,9 @@ class ClockWidget : AppWidgetProvider() {
          * are several, it's the one that came with the phone. Null if there's none. Google's opens where it was
          * last, such as its timers, unless it's asked for the tab with the time.
          */
-        private fun openClock(context: Context): PendingIntent? {
+        private fun clockIntent(context: Context): Intent? {
             val packages = context.packageManager
-            val open = packages.queryIntentActivities(Intent(AlarmClock.ACTION_SHOW_ALARMS), PackageManager.ResolveInfoFlags.of(0))
+            return packages.queryIntentActivities(Intent(AlarmClock.ACTION_SHOW_ALARMS), PackageManager.ResolveInfoFlags.of(0))
                 .map { it.activityInfo.applicationInfo }
                 .sortedByDescending { it.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
                 .firstNotNullOfOrNull { app ->
@@ -123,8 +129,39 @@ class ClockWidget : AppWidgetProvider() {
                         .takeIf { packages.resolveActivity(it, PackageManager.ResolveInfoFlags.of(0)) != null }
                         ?: packages.getLaunchIntentForPackage(app.packageName)
                 }
-                ?: return null
-            return PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
+
+        private fun openClock(context: Context): PendingIntent? = clockIntent(context)?.let {
+            PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
+
+        /** The phone's clock app, as a tap opens it. */
+        fun clockPackage(context: Context): String? = clockIntent(context)?.let { it.`package` ?: it.component?.packageName }
+
+        /** Does what a tap on the time does. */
+        fun openClockApp(context: Context) {
+            val open = clockIntent(context) ?: return
+            runCatching { context.startActivity(open) }.onFailure { Log.w("SonetClock", "Could not open the clock app", it) }
+        }
+
+        /**
+         * The time, or the number of notifications, if either is at a point in the window. Not the date, or
+         * the space beside them.
+         */
+        fun textAt(view: View, x: Float, y: Float): ClockText? {
+            val near = TEXT_REACH * view.resources.displayMetrics.density
+            return listOf(R.id.clock_time, R.id.clock_notifications).firstNotNullOfOrNull { id ->
+                val text = view.findViewById<TextView>(id)?.takeIf { it.isShown && it.width > 0 && it.height > 0 } ?: return@firstNotNullOfOrNull null
+                val at = IntArray(2).also(text::getLocationInWindow)
+                val bounds = RectF(
+                    at[0] + text.paddingLeft.toFloat(),
+                    at[1] + text.paddingTop.toFloat(),
+                    at[0] + text.width - text.paddingRight.toFloat(),
+                    at[1] + text.height - text.paddingBottom.toFloat(),
+                )
+                val reach = RectF(bounds).apply { inset(-near, -near) }
+                if (reach.contains(x, y)) ClockText(text, isTime = id == R.id.clock_time, bounds, PointF(at[0].toFloat(), at[1].toFloat())) else null
+            }
         }
 
         /** What the time and the date take below each other, in dp. More with a larger font size. */
@@ -156,6 +193,8 @@ class ClockWidget : AppWidgetProvider() {
         }
 
         // In dp. The smallest it can be, by widget_clock.xml or in Sonet, or less.
+        /** How far beside a text a long press still counts as on it, in dp. */
+        private const val TEXT_REACH = 8f
         private const val MIN_WIDTH = 50f
         private const val MIN_HEIGHT = 40f
         private const val OPEN_NOTIFICATIONS = "com.lateralnord.sonetlauncher.OPEN_NOTIFICATIONS"
@@ -170,6 +209,17 @@ class ClockWidget : AppWidgetProvider() {
         /** Of the text's size: a little more than most fonts need. */
         private const val LINE_HEIGHT = 1.25f
     }
+}
+
+/** A part of [ClockWidget] on Sonet's home screen that a long press opens a menu for. [bounds] are the text's own, in the window. */
+class ClockText(private val view: TextView, val isTime: Boolean, val bounds: RectF, private val viewAt: PointF) {
+    val text: String get() = view.text.toString()
+
+    /** How it looks now, and where that is. A little larger than [bounds]. */
+    fun picture(): Pair<Bitmap, PointF> = createBitmap(view.width, view.height).also { view.draw(Canvas(it)) } to viewAt
+
+    /** Whether it's seen in its place. */
+    fun show(shown: Boolean) { view.alpha = if (shown) 1f else 0f }
 }
 
 /** How Sonet's home screen shows [ClockWidget]: [centered], like the names of apps, and with this [accent] color, if not the layout's. */

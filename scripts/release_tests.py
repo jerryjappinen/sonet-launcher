@@ -192,7 +192,7 @@ def open_widgets():
     """The widgets, also if the sheet was just closed on another page, which it then opens on."""
     press_empty()
     now = names()
-    for _ in range(2 if text("about") in now else 1 if text("swipe_down") in now else 0):
+    for _ in range(1 if text("about") in now else 2 if text("swipe_down") in now else 0):
         tap_at(540, 2257)  # The dots.
         settle(0.6)
 
@@ -217,16 +217,18 @@ def preferences():
     raise Failed("the launcher preferences open")
 
 
-def next_page():
-    """The sheet's next page, by its dots, in the middle beside About Sonet."""
-    tap_at(540, middle(text("about"))[1])
-    settle(0.6)
+def next_page(count=1):
+    """The page [count] after the sheet's first, by its dots, in the middle beside About Sonet."""
+    y = middle(text("about"))[1]
+    for _ in range(count):
+        tap_at(540, y)
+        settle(0.6)
 
 
 def more_settings():
     """The last page of the preferences."""
     preferences()
-    next_page()
+    next_page(2)
 
 
 def dismiss_welcome():
@@ -413,14 +415,17 @@ def folders():
     swipe(540, 1300, 540, 1700)
     check("a swipe down closes it", not is_open())
 
-    # Lifting the finger over the sheet, where a widget may be.
-    before = saved("widgets")
+    # Lifting the finger over the sheet, where one of its buttons may be.
+    def picked():
+        return [saved("launcher_preferences", key) for key in ("app_list_style", "icon_shape", "notification_dots")]
+
+    before = picked()
     tap_at(*at)
     sh(f"input motionevent DOWN {EMPTY_X} 1900; sleep 1.6")
     check("a long press beside it opens the sheet and closes the folder at once", not is_open())
     sh(f"input motionevent UP {EMPTY_X} 1900")
     time.sleep(1.2)
-    check("lifting the finger leaves the sheet open, with nothing picked", has(WIDGET) and saved("widgets") == before and not is_open())
+    check("lifting the finger leaves the sheet open, with nothing picked", has(text("about")) and picked() == before and not is_open())
     home()
 
 
@@ -987,6 +992,65 @@ def clock_notifications():
 
 
 @test
+def clock_menus():
+    """With Long press actions on, holding the clock's time shows what the clock app offers, and its notifications the apps they're from"""
+    def hold(e, x=None):
+        x, y = x or (e.left + e.right) // 2, (e.top + e.bottom) // 2
+        sh(f"input swipe {x} {y} {x} {y} 900")
+        settle(0.8)
+
+    def clock():
+        return next(e for e in screen() if re.match(r"\d+:\d\d", e.name) and not e.clickable)
+
+    open_widgets()
+    tap(text("clock_widget"))
+    time.sleep(1)
+    home()
+    hold(clock())
+    check("with Long press actions off, it can be resized", has(text("remove_widget")))
+    home()
+    more_settings()
+    tap(text("long_press_actions"))
+    home()
+    time_text = clock()
+    hold(time_text)
+    wait_for("the time shows what the clock app offers", lambda: has("Create timer") and not has("Photos") and not has(text("remove_widget")), 3)
+    picture("clock-menu")
+    tap("Create timer")
+    wait_for("which opens it", lambda: "deskclock" in in_front(), 5)
+    home()
+    hold(time_text, x=850)
+    check("beside the time, it can be resized", has(text("remove_widget")) and not has("Create timer"))
+    home()
+    first = element("Contacts").top
+    x, y = (time_text.left + time_text.right) // 2, (time_text.top + time_text.bottom) // 2
+    sh(f"input motionevent DOWN {x} {y}; sleep 1; " + "; ".join(f"input motionevent MOVE {x} {y + (first + 700 - y) * i // 8}" for i in range(1, 9)) + f"; sleep .3; input motionevent UP {x} {first + 700}")
+    settle(1)
+    check("dragged from the time, it moves, without the menu", clock().top > element("Contacts").top and has("Photos") and not has("Create timer"))
+
+    if device.AVD != "Big_phone":
+        return
+    start_with(widgets='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="widgets">[{&quot;id&quot;:-3,&quot;slot&quot;:&quot;top&quot;}]</string></map>')
+    notification_access()
+    preferences()
+    tap(text("notification_dots"))
+    more_settings()
+    tap(text("long_press_actions"))
+    home()
+    count = wait_for("there are notifications", lambda: next((e for e in screen() if re.match(r"\d+ notification", e.name)), None), 5)
+    hold(count)
+    if has(text("remove_widget")):
+        # None of them are from an app that can be opened, as those the tests post aren't.
+        home()
+        return
+    app = wait_for("the notifications show the apps they're from", lambda: not has("Photos") and next((e.name for e in screen() if e.clickable and e.name and e.name != count.name), None), 3)
+    picture("clock-notifications-menu")
+    tap(app)
+    wait_for(f"{app} opens", lambda: in_front() != APP, 5)
+    home()
+
+
+@test
 def notifications_per_app():
     """Notifications per app turns on notifications too, after asking for access"""
     if device.AVD != "Big_phone":
@@ -1016,7 +1080,7 @@ def notifications_per_app():
     preferences()
     check("Notifications is on too", on("notification_dots") is True)
     tap(text("notification_dots"))
-    next_page()
+    next_page(2)
     check("without Notifications, it's off", on("notifications_per_app") is False)
     tap(text("notifications_per_app"))
     tap(text("notifications_per_app"))
@@ -1157,9 +1221,9 @@ def lock_ripples():
 
 @test(animated=True)
 def wallpaper_row():
-    """Swiping the wallpapers back to their start, which doesn't change the page, and on from there, which does"""
+    """Swiping the wallpapers to their end, which doesn't change the page, and on from there, which does"""
     preferences()
-    first, x_start = element("Blue"), element("Blue").left
+    first = element("Blue")
     y = (first.top + first.bottom) // 2
 
     def hold(*xs):
@@ -1170,25 +1234,33 @@ def wallpaper_row():
         sh(f"input motionevent UP {x} {y}")
         time.sleep(1)
 
-    swipe(900, y, 500, y, 0.4)
-    check("the wallpapers scroll", element("Violet").left < 500 and not any(e.name == "Blue" and e.left == x_start for e in screen()))
-    hold(150, 300, 500, 700, 850, 1000)
-    held = element("Blue").left
-    picture("wallpaper-row")
-    let_go(1000)
-    check("the page stays put as they get back to their start", held == x_start)
-    check("the page is the same after that", has(text("about")))
-    hold(800, 650, 500, 700, 900, 1050)
-    held = element("Blue").left
-    let_go(1050)
-    check("the page stays put for a swipe there and back", held == x_start and has(text("about")))
-    for seconds in (0.12, 0.3):
-        swipe(900, y, 500, y, 0.4)
-        swipe(150, y, 1000, y, seconds)
-        check(f"a flick of {seconds} s back to their start leaves the page", has(text("about")))
-    swipe(300, y, 900, y)
-    check("a swipe from their start goes to the widgets", has(WIDGET))
+    def more():
+        return element(text("more_wallpapers")).right
 
+    def back_a_little():
+        swipe(300, y, 700, y, 0.4)
+
+    swipe(900, y, 500, y, 0.4)
+    check("the wallpapers scroll", element("Violet").left < 500)
+    for _ in range(3):
+        if has(text("more_wallpapers")) and more() < 1070:
+            break
+        swipe(900, y, 500, y, 0.4)
+    check("they stay on their page at the end", has(text("about")))
+    end = more()
+    back_a_little()
+    hold(1000, 850, 650, 450, 300, 100)
+    held = more()
+    picture("wallpaper-row")
+    let_go(100)
+    check("the page stays put as they get to their end", held == end)
+    check("the page is the same after that", has(text("about")))
+    for seconds in (0.12, 0.3):
+        back_a_little()
+        swipe(1000, y, 150, y, seconds)
+        check(f"a flick of {seconds} s to their end leaves the page", has(text("about")))
+    swipe(900, y, 300, y)
+    check("a swipe from their end goes to the widgets", has(WIDGET))
 
 @test
 def preferences_kept():
@@ -1400,11 +1472,11 @@ def sheet_buttons():
     picture("sheet")
     about = element(text("about"))
     check("About is in the bottom right corner", about.left > 1080 * 3 // 4 and about.top > 2400 * 3 // 4)
-    swipe(100, about.top, 1000, about.top)
+    swipe(1000, about.top, 100, about.top)
     settle(0.5)
     picture("sheet-widgets")
     check("About isn't on the widgets page", not has(text("about")))
-    swipe(1000, about.top, 100, about.top)
+    swipe(100, about.top, 1000, about.top)
     settle(0.5)
     tap(text("change_font_size"))
     time.sleep(1)
@@ -1426,7 +1498,7 @@ def sheet_page():
     home()
     time.sleep(10)
     press_empty()
-    check("after a while, it's the widgets", has(WIDGET) and not has(text("about")) and not has(text("swipe_down")))
+    check("after a while, it's the first one", has(text("about")) and not has(text("swipe_down")))
 
 
 @test
@@ -1444,7 +1516,7 @@ def labels():
     named("the widgets")
     preferences()
     named("the preferences")
-    next_page()
+    next_page(2)
     named("the rest of the preferences")
     hidden_apps()
     settle(0.5)
@@ -1476,16 +1548,18 @@ def languages():
         device.language({"in": "id", "iw": "he"}.get(tag, tag))
         sh(f"am start -n {APP}/.PreferencesActivity")
         settle(1)
-        tap_at(*at)
-        settle(0.6)
+        for _ in range(2):
+            tap_at(*at)
+            settle(0.6)
         now = names()
         missing = [t for t in ("high_contrast_text", "status_bar", "notifications_per_app", "folder_swipe", "last_folder_swipe", "swipe_down", "search_button", "long_press_actions") if translated(t, folder) not in now]
         if missing:
             # The first try after a change of language may come too early.
             sh(f"am start -n {APP}/.PreferencesActivity")
             time.sleep(1.5)
-            tap_at(*at)
-            time.sleep(0.6)
+            for _ in range(2):
+                tap_at(*at)
+                time.sleep(0.6)
             now = names()
             missing = [t for t in missing if translated(t, folder) not in now]
         check(f"{folder} has its own text for {missing}", not missing)

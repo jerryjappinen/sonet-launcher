@@ -82,7 +82,7 @@ internal fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) -
         Row(
             Modifier
                 .fillMaxWidth()
-                .nestedScroll(remember(scroll) { StopAtStart(scroll) })
+                .nestedScroll(remember(scroll) { StopAtEnd(scroll) })
                 .horizontalScroll(scroll)
                 // At least as wide as the sheet, so that on a wide one, with nothing to scroll, the
                 // pictures are in the middle.
@@ -100,9 +100,9 @@ internal fun WallpaperPictures(current: Wallpaper?, onPick: (WallpaperPicture) -
 
 /**
  * Nested-scroll hook for a row that scrolls sideways, in a pager: a swipe that has scrolled the row ends
- * at the row's start, rather than going on to the page before. One that starts there does change the page.
+ * at the row's end, rather than going on to the page after. One that starts there does change the page.
  */
-private class StopAtStart(private val scroll: ScrollState) : NestedScrollConnection {
+private class StopAtEnd(private val scroll: ScrollState) : NestedScrollConnection {
     private var gestureActive = false
     private var scrolled = false
 
@@ -127,8 +127,8 @@ private class StopAtStart(private val scroll: ScrollState) : NestedScrollConnect
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
         if (stops) Velocity(available.x, 0f) else Velocity.Zero
 
-    /** Not at the other end, where the row stretches. */
-    private val stops get() = scrolled && !scroll.canScrollBackward
+    /** Not at the start, where the row stretches: there's no page before. */
+    private val stops get() = scrolled && !scroll.canScrollForward
 }
 
 /**

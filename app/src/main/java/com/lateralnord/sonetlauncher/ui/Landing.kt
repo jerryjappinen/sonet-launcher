@@ -41,6 +41,8 @@ sealed interface LandingPlace {
     data class Folder(val id: String) : LandingPlace
     /** The name at the top of the open folder: see [TitleFlight]. */
     data class FolderTitle(val id: String) : LandingPlace
+    /** A part of Sonet's clock widget. */
+    data object OnClock : LandingPlace
     /** Where an app is dropped to hide or uninstall it. */
     data object Trash : LandingPlace
 }

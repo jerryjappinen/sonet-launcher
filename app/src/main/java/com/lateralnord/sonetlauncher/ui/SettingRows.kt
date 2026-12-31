@@ -2,6 +2,7 @@ package com.lateralnord.sonetlauncher.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,19 +22,49 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
-/** A page of [SettingToggle]s, one below another. They scroll if there isn't room for all of them. */
+/**
+ * A page of [SettingToggle]s, one below another. They scroll if there isn't room for all of them. On a wide
+ * sheet, they're in a column in the middle.
+ */
 @Composable
 internal fun SettingsList(contentPadding: PaddingValues, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Column(modifier.verticalScroll(rememberScrollState()).padding(contentPadding), content = content)
+    Column(modifier.verticalScroll(rememberScrollState()).padding(contentPadding), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier.widthIn(max = SettingsMaxWidth).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(SettingGroupSpacing),
+            content = content,
+        )
+    }
+
+/** [SettingToggle]s that belong together, on a background of their own, as far from the sheet's edges as the widgets are. */
+@Composable
+internal fun SettingGroup(content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier
+        .padding(horizontal = WidgetShelfGap)
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(SettingGroupCorner))
+        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        .padding(vertical = SettingGroupPadding),
+    content = content,
+)
+
+private val SettingGroupSpacing = 6.dp
+private val SettingGroupCorner = 24.dp
+private val SettingGroupPadding = 3.dp
+
+/** About as wide as a phone. */
+private val SettingsMaxWidth = 420.dp
 
 /** An on/off setting, with a round checkbox before it: a tap anywhere on the row flips it. */
 @Composable
@@ -55,15 +87,16 @@ internal fun SettingToggle(label: String, checked: Boolean, onCheckedChange: (Bo
     )
 }
 
-/** On each side of the rows: a little more than the sheet's margin, as its corners are very round. */
-private val SettingsMargin = 32.dp
+/** On each side of the rows, within their group. From the edge, a little more than the sheet's margin, as its corners are very round. */
+private val SettingsMargin = 32.dp - WidgetShelfGap
 
-/** A ring, which fills up from the middle when it's on, and then gets its check mark. */
+/** A ring, which fills up from the middle when it's on, and then gets its check mark. It pops as it's turned on. */
 @Composable
 private fun SettingCheckbox(on: Boolean) {
     val colors = MaterialTheme.colorScheme
     val filled = animateFloatAsState(if (on) 1f else 0f, Motion.Small, label = "checkboxFilled")
-    Canvas(Modifier.size(CheckboxSize)) {
+    val pop = rememberPop(on, CheckboxPop)
+    Canvas(Modifier.size(CheckboxSize).graphicsLayer { scaleX = pop.value; scaleY = pop.value }) {
         val fill = filled.value.coerceIn(0f, 1f)
         val line = CheckboxLine.toPx()
         val radius = size.minDimension / 2
@@ -87,6 +120,8 @@ private fun SettingCheckbox(on: Boolean) {
 
 private val CheckboxSize = 20.dp
 private val CheckboxLine = 1.5.dp
+/** How much bigger it gets for a moment. */
+private const val CheckboxPop = 1.3f
 /** Its ends and its corner, as shares of the checkbox. The same from right to left, as elsewhere in Android. */
 private val CheckMark = listOf(Offset(0.29f, 0.52f), Offset(0.44f, 0.67f), Offset(0.72f, 0.36f))
 /** How far along the mark its corner is. */

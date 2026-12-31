@@ -10,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -246,7 +245,7 @@ internal fun SearchLayer(
                                         .clip(shape)
                                         .then(if (open || trash || !button || !shown) Modifier else Modifier.clickable(role = Role.Button) { onOpenChange(true) }.semantics { contentDescription = searchLabel }),
                                 )
-                                SearchIcon(color.copy(alpha = 0.75f + 0.25f * size))
+                                SearchIcon(color.copy(alpha = 0.75f + 0.25f * size), lerp(ButtonIconSize, FieldIconSize, size))
                             }
                             if (open) SearchField(query, color, onSubmit = ::submit, Modifier.weight(1f).padding(end = 20.dp), hintStrength = size)
                             // There already while a finger pulls it open, so that it doesn't pop up when let go of.
@@ -264,7 +263,7 @@ internal fun SearchLayer(
                             textAlign = TextAlign.Center,
                         )
                         else CompositionLocalProvider(LocalIconTint provides color, LocalFocusLayer provides resultsFocus) {
-                            LazyColumn(verticalArrangement = Arrangement.spacedBy(ResultGap)) {
+                            LazyColumn {
                                 items(hits, key = { it.app.key }) { hit ->
                                     ResultRow(hit.app.label, color, onClick = { launch(hit.app) }) { AppIcon(hit.app, size = ResultIconSize) }
                                 }
@@ -278,10 +277,10 @@ internal fun SearchLayer(
 }
 
 @Composable
-private fun SearchIcon(color: Color) = Image(
+private fun SearchIcon(color: Color, size: Dp) = Image(
     painterResource(R.drawable.ic_search),
     contentDescription = null,
-    modifier = Modifier.size(26.dp),
+    modifier = Modifier.size(size),
     colorFilter = ColorFilter.tint(color),
 )
 
@@ -340,7 +339,8 @@ private fun ResultRow(label: String, color: Color, onClick: () -> Unit, icon: @C
         .focusItem(RoundedCornerShape(16.dp), color = color, outset = (-1).dp)
         .clip(RoundedCornerShape(16.dp))
         .clickable(onClick = onClick)
-        .padding(horizontal = 12.dp, vertical = 10.dp),
+        // As close together as apps in a folder.
+        .padding(horizontal = 12.dp, vertical = RowVerticalPadding),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Box(Modifier.size(ResultIconSize), contentAlignment = Alignment.Center) { icon() }
@@ -350,6 +350,8 @@ private fun ResultRow(label: String, color: Color, onClick: () -> Unit, icon: @C
 
 private val SearchTopGap = 16.dp
 private val ResultIconSize = 36.dp
-private val ResultGap = 4.dp
+/** On the button, and in the field that it grows into. */
+private val ButtonIconSize = 29.dp
+private val FieldIconSize = 26.dp
 /** Above the message that there are no results, besides the gap above results. */
 private val NoResultsGap = 72.dp

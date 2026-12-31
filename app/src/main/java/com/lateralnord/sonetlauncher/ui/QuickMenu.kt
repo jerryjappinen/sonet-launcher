@@ -32,6 +32,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.ColorFilter
@@ -78,13 +79,26 @@ class MenuItem(
 )
 
 /**
+ * What a [QuickMenu] opens for in place of an app: a [text] that's in a widget, at [bounds]. Its [picture], at [pictureAt],
+ * is drawn over the rest meanwhile, and the text itself isn't [show]n.
+ */
+class HeldText(
+    val text: String,
+    val bounds: Rect,
+    val picture: ImageBitmap,
+    val pictureAt: Offset,
+    val show: (Boolean) -> Unit,
+    val onOpen: () -> Unit,
+)
+
+/**
  * The menu with an app's quick actions, which [load] finds. While it's open, the app stays as it is, and
  * the rest of what it's in (the home screen, or a folder) makes way, as it does for a folder.
  * It opens for the trash too: see [openOnTrash].
  */
 @Stable
 class QuickMenu(private val scope: CoroutineScope, private val load: suspend (AppEntry) -> List<MenuItem>) {
-    internal class Shown(val app: AppEntry, val place: LandingPlace, val bounds: Rect, val actions: List<MenuItem>)
+    internal class Shown(val app: AppEntry?, val place: LandingPlace, val bounds: Rect, val actions: List<MenuItem>, val held: HeldText? = null)
 
     /** What's on the screen, also as it goes away. */
     internal var shown by mutableStateOf<Shown?>(null)
@@ -101,12 +115,19 @@ class QuickMenu(private val scope: CoroutineScope, private val load: suspend (Ap
     private var job: Job? = null
 
     /** Opens for [app], which is at [place], if it has any actions. If not, [onNone]. */
-    fun open(app: AppEntry, place: LandingPlace, onNone: () -> Unit = {}) {
+    fun open(app: AppEntry, place: LandingPlace, onNone: () -> Unit = {}) =
+        open(find = { load(app) }, onNone) { actions -> boundsOf(place)?.let { Shown(app, place, it, actions) } }
+
+    /** Opens for [held] with what [find] finds, if anything. */
+    fun openForText(held: HeldText, onNone: () -> Unit, find: suspend () -> List<MenuItem>) =
+        open(find, onNone) { Shown(app = null, LandingPlace.OnClock, held.bounds, it, held) }
+
+    private fun open(find: suspend () -> List<MenuItem>, onNone: () -> Unit, show: (List<MenuItem>) -> Shown?) {
         job?.cancel()
         job = scope.launch {
-            val actions = load(app)
+            val actions = find()
             if (actions.isEmpty()) return@launch onNone()
-            shown = Shown(app, place, boundsOf(place) ?: return@launch, actions)
+            shown = show(actions) ?: return@launch
             isOpen = true
             hasApp = true
             spreadOut()
@@ -210,7 +231,7 @@ internal fun QuickMenuLayer(
 ) {
     val shown = menu.shown ?: return
     val onTrash = shown.place == LandingPlace.Trash
-    val title = if (onTrash) shown.app.name else stringResource(R.string.a11y_quick_actions)
+    val title = shown.held?.text ?: shown.app?.name?.takeIf { onTrash } ?: stringResource(R.string.a11y_quick_actions)
     val onButton = onTrash || shown.place is LandingPlace.OnButton
     BackHandler(enabled = menu.isOpen) { menu.close() }
     Box(
@@ -229,12 +250,18 @@ internal fun QuickMenuLayer(
             ),
     ) {
         val bounds = shown.bounds
+        val held = shown.held
+        if (held != null && menu.drawsApp) DisposableEffect(held) {
+            held.show(false)
+            onDispose { held.show(true) }
+        }
+        val drawnAt = held?.pictureAt ?: bounds.topLeft
         if (menu.drawsApp) Box(
             Modifier
                 .fromTopLeft()
                 .layout { measurable, _ ->
-                    val placeable = measurable.measure(Constraints(maxWidth = bounds.width.roundToInt() + 1))
-                    layout(0, 0) { placeable.place(bounds.left.roundToInt(), bounds.top.roundToInt()) }
+                    val placeable = measurable.measure(Constraints(maxWidth = held?.picture?.width ?: (bounds.width.roundToInt() + 1)))
+                    layout(0, 0) { placeable.place(drawnAt.x.roundToInt(), drawnAt.y.roundToInt()) }
                 }
                 // It was held: from that to its usual size.
                 .graphicsLayer {
@@ -246,7 +273,16 @@ internal fun QuickMenuLayer(
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 },
         ) {
-            if (onButton) button(shown.app)
+            val app = shown.app
+            if (held != null) Image(
+                held.picture,
+                contentDescription = held.text,
+                modifier = Modifier
+                    .focusItem(color = style.text, first = false)
+                    .clickable(interactionSource = null, indication = null, enabled = menu.isOpen, role = Role.Button) { menu.close(); held.onOpen() },
+            )
+            else if (app == null) Unit
+            else if (onButton) button(app)
             else Row(
                 Modifier.focusItem(color = style.text, outset = 8.dp, first = false).clickable(
                     interactionSource = null,
@@ -254,15 +290,15 @@ internal fun QuickMenuLayer(
                     enabled = menu.isOpen,
                     onClickLabel = stringResource(R.string.a11y_open),
                     role = Role.Button,
-                ) { onOpenApp(shown.app) },
+                ) { onOpenApp(app) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RowContents(
-                    title = shown.app.name,
+                    title = app.name,
                     style = style,
-                    leading = { AppIcon(shown.app) },
-                    dot = hasDot(shown.app),
-                    trailing = { AppMark(shown.app, style) },
+                    leading = { AppIcon(app) },
+                    dot = hasDot(app),
+                    trailing = { AppMark(app, style) },
                 )
             }
         }
@@ -317,6 +353,8 @@ internal fun QuickMenuLayer(
             layout(constraints.maxWidth, constraints.maxHeight) {
                 var y = if (above) bounds.top.roundToInt() - gap else bounds.bottom.roundToInt() + gap
                 rows.forEach { row ->
+                    // Not those there's no room for, as on a phone on its side. The first ones matter most.
+                    if (!above && y + row.height > constraints.maxHeight) return@forEach
                     if (above) y -= row.height
                     val x = when {
                         centered -> bounds.center.x.roundToInt() - row.width / 2
