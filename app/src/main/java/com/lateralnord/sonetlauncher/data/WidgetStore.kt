@@ -34,6 +34,15 @@ enum class OwnWidget(val key: String) { Clock("clock"), Media("media") }
 /** An id for another widget of Sonet's own. */
 fun List<PlacedWidget>.nextOwnId(): Int = minOf(minOfOrNull { it.id } ?: 0, FIRST_OWN_ID + 1) - 1
 
+/**
+ * These with [widget], one of Sonet's own, where it goes when it's tapped: the clock at the very top of the
+ * list, and the media controls right below the clock, if that's at the top too. [isClock] is for telling a clock.
+ */
+fun List<PlacedWidget>.withOwnOnTop(widget: PlacedWidget, isClock: (PlacedWidget) -> Boolean): List<PlacedWidget> {
+    val clock = if (widget.own == OwnWidget.Media) indexOfFirst { it.slot == WidgetSlot.TOP && isClock(it) } else -1
+    return toMutableList().apply { add(clock + 1, widget.copy(slot = WidgetSlot.TOP)) }
+}
+
 /** Not -1, which Android has for no id. */
 private const val FIRST_OWN_ID = -2
 

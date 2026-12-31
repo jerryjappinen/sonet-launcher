@@ -32,6 +32,7 @@ import com.lateralnord.sonetlauncher.data.WelcomeStore
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.data.WidgetStore
 import com.lateralnord.sonetlauncher.data.nextOwnId
+import com.lateralnord.sonetlauncher.data.withOwnOnTop
 import com.lateralnord.sonetlauncher.system.NotificationDots
 import com.lateralnord.sonetlauncher.system.currentWallpaperId
 import com.lateralnord.sonetlauncher.system.isDefaultHome
@@ -463,8 +464,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** A widget whose add was canceled, or that's being removed: the system can forget it. */
     fun discardWidget(id: Int) = widgetHost.host.deleteAppWidgetId(id)
 
-    /** Sonet's own needs nothing from the system. Where it goes is as for [placeWidget]. */
-    fun placeOwnWidget(own: OwnWidget, slot: String, index: Int?) = placeWidget(widgets.value.nextOwnId(), slot, index, own)
+    /**
+     * Sonet's own needs nothing from the system. With an [index], it goes there in [slot], as for [placeWidget].
+     * Otherwise it goes to the top: see [withOwnOnTop].
+     */
+    fun placeOwnWidget(own: OwnWidget, slot: String, index: Int?) {
+        val all = widgetStore.widgets.value
+        val id = all.nextOwnId()
+        if (index != null) return placeWidget(id, slot, index, own)
+        // A clock can be one that the system knows, from an older version.
+        widgetStore.save(all.withOwnOnTop(PlacedWidget(id, slot, own = own)) { widgetHost.info(it)?.let(widgetHost::ownWidget) == OwnWidget.Clock })
+    }
 
     override fun saveWidgets(widgets: List<PlacedWidget>) = widgetStore.save(widgets)
 

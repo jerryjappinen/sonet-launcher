@@ -1316,6 +1316,33 @@ def notifications_per_app():
 
 
 @test
+def own_widgets_on_top():
+    """A tap on one of Sonet's own widgets puts it at the top, the media controls below the clock"""
+    def placed():
+        """From the top: each widget's place, and which one it is if it isn't the clock."""
+        return [(w["slot"], w.get("own")) for w in json.loads(saved("widgets", "widgets") or "[]")]
+
+    def add(name):
+        # From the preferences, a widget goes to the bottom.
+        preferences()
+        next_page()
+        tap(text(name))
+        time.sleep(1)
+        home()
+
+    media, clock = ("top", "media"), ("top", None)
+    add("media_widget")
+    check("without the clock, the media controls go to the top", placed() == [media])
+    add("clock_widget")
+    check("the clock goes above them", placed() == [clock, media])
+    start_with(widgets=NO_WIDGETS)
+    add("clock_widget")
+    add("media_widget")
+    check("the media controls go below the clock", placed() == [clock, media])
+    picture("own-widgets-on-top")
+
+
+@test
 def clock_widget():
     """Sonet's own widget: first in the list, with the time and date as the language has them"""
     def texts():
