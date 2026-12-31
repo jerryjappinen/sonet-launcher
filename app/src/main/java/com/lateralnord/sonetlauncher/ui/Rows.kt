@@ -129,7 +129,7 @@ internal fun sideMargin(base: Dp, style: AppListStyle): Dp =
  * App names are larger than Material's bodyLarge (16sp) so they read comfortably at a glance.
  * In sp, so the OS font-size setting still scales them.
  */
-private val MainListTitleSize = 24.sp
+internal val MainListTitleSize = 24.sp
 
 /**
  * Row title text. Without icons ("Left" and "Centered"), names are a little larger, since

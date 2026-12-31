@@ -24,8 +24,10 @@ import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.RemoteViews
+import android.widget.TextClock
 import android.widget.TextView
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
@@ -33,11 +35,12 @@ import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 /**
  * Sonet's own widget, which Sonet shows by itself: see [PlacedWidget.isOwn]. Other home screens can have it like any other.
  * It has the time, and below it the date if it's tall enough. The date is short where the
- * full one may not fit. A tap opens the phone's clock app. It has no background, so its text is light or
+ * full one may not fit. On Sonet's home screen the time is also bigger the taller it is, and it's in the font of app names: see [ClockSizes]. A tap opens the phone's clock app. It has no background, so its text is light or
  * dark to suit the wallpaper: see [WidgetHost.onLightBackground]. On Sonet's home screen it's centered if
  * the apps are: see [WidgetView.clockLook]. With "Notifications" on, and when there are any, it says how many in
  * place of the date, and a tap on that opens the notification shade. Its texts keep time by themselves, and follow the phone's 12 or 24-hour
@@ -80,8 +83,8 @@ class ClockWidget : AppWidgetProvider() {
             )
         }
 
-        /** For the list of widgets, where Android doesn't know its size. */
-        fun preview(context: Context): RemoteViews = views(context, date = FULL_DATE, notifications = 0)
+        /** For Sonet's own home screen and its list of widgets, where [applyLook] does the rest. */
+        fun homeViews(context: Context): RemoteViews = views(context, date = FULL_DATE)
 
         /** Makes the widget shown in [view] suit Sonet's home screen. Other home screens show it as in its layout. */
         fun applyLook(view: View, look: ClockLook) {
@@ -89,6 +92,48 @@ class ClockWidget : AppWidgetProvider() {
             view.findViewById<LinearLayout>(android.R.id.background)?.gravity = side or Gravity.CENTER_VERTICAL
             view.findViewById<TextView>(R.id.clock_date)?.gravity = side or Gravity.TOP
             look.accent?.let { view.findViewById<TextView>(R.id.clock_notifications)?.setTextColor(it) }
+            fit(view, look)
+        }
+
+        /** The size of everything in it, and what there's room for. */
+        private fun fit(view: View, look: ClockLook) {
+            val time = view.findViewById<TextClock>(R.id.clock_time) ?: return
+            val date = view.findViewById<TextClock>(R.id.clock_date) ?: return
+            val notifications = view.findViewById<TextView>(R.id.clock_notifications) ?: return
+            val (sizes, width, height, centered) = look
+            val (start, end) = sizes.padding(centered)
+            view.findViewById<View>(android.R.id.background)?.setPaddingRelative(start, 0, end, 0)
+            // Not with setTypeface, which makes it bolder a second time with "Bold text" on.
+            for (text in listOf(time, date, notifications)) if (text.paint.typeface != sizes.typeface) {
+                text.paint.typeface = sizes.typeface
+                text.paint.letterSpacing = 0f
+                text.requestLayout()
+            }
+            val timeSize = sizes.time(width, height, centered)
+            time.setTextSize(TypedValue.COMPLEX_UNIT_PX, timeSize)
+            // Not over what's below it, which a screen reader could then read first.
+            time.setPlace(top = -sizes.spaceAbove(timeSize).roundToInt(), height = sizes.shortened(timeSize)?.roundToInt() ?: ViewGroup.LayoutParams.WRAP_CONTENT)
+            val shown = sizes.showsLine(width, height, centered)
+            date.visibility = if (shown && look.notifications == 0) View.VISIBLE else View.GONE
+            notifications.visibility = if (shown && look.notifications > 0) View.VISIBLE else View.GONE
+            val gap = (LINE_GAP * view.resources.displayMetrics.density).roundToInt()
+            val (format, dateSize) = sizes.date(width, centered)
+            date.format12Hour = format
+            date.format24Hour = format
+            date.setTextSize(TypedValue.COMPLEX_UNIT_PX, dateSize)
+            date.setPlace(top = gap)
+            notifications.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizes.line(notifications.text.toString(), width, centered))
+            // Easier to tap.
+            notifications.setPadding(notifications.paddingLeft, gap, notifications.paddingRight, notifications.paddingBottom)
+            notifications.setPlace(top = 0)
+        }
+
+        private fun View.setPlace(top: Int, height: Int = ViewGroup.LayoutParams.WRAP_CONTENT) {
+            val params = layoutParams as? ViewGroup.MarginLayoutParams ?: return
+            if (params.topMargin == top && params.height == height) return
+            params.topMargin = top
+            params.height = height
+            layoutParams = params
         }
 
         /** With the parts of the [date] there's room for, or the number of [notifications] instead. Null: no room for either. Both are as small as it takes to [fit] in a widget that wide, in dp. */
@@ -233,7 +278,7 @@ class ClockWidget : AppWidgetProvider() {
         }
 
         /** AM or PM is before or after the time, depending on the language, often with a space between. */
-        private fun withSmallAmPm(pattern: String): CharSequence {
+        internal fun withSmallAmPm(pattern: String): CharSequence {
             val amPm = Regex("\\p{Z}*a+\\p{Z}*").find(pattern)?.range ?: return pattern
             return SpannableString(pattern).apply {
                 setSpan(RelativeSizeSpan(0.4f), amPm.first, amPm.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -251,8 +296,10 @@ class ClockWidget : AppWidgetProvider() {
         private const val MIN_HEIGHT = 40f
         private const val OPEN_NOTIFICATIONS = "com.lateralnord.sonetlauncher.OPEN_NOTIFICATIONS"
         // The parts of the date, for Android to put in the order the language has them.
-        private const val FULL_DATE = "EEEEMMMMd"
-        private const val SHORT_DATE = "EEEMMMd"
+        internal const val FULL_DATE = "EEEEMMMMd"
+        internal const val SHORT_DATE = "EEEMMMd"
+        /** Between the time and what's below it, on Sonet's home screen. */
+        internal const val LINE_GAP = 2f
         // As in the layout.
         private const val SIDE_PADDING = 20f
         private const val TIME_SIZE = 48f
@@ -274,5 +321,15 @@ class ClockText(private val view: TextView, val isTime: Boolean, val bounds: Rec
     fun show(shown: Boolean) { view.alpha = if (shown) 1f else 0f }
 }
 
-/** How Sonet's home screen shows [ClockWidget]: [centered], like the names of apps, and with this [accent] color, if not the layout's. */
-data class ClockLook(val centered: Boolean, val accent: Int? = null)
+/**
+ * How Sonet's home screen shows [ClockWidget]: its [sizes] when it's this wide and tall, in pixels, [centered], like the names
+ * of apps, with the number of [notifications] in place of the date if there are any, and that in the [accent] color, if not the layout's.
+ */
+data class ClockLook(
+    val sizes: ClockSizes,
+    val width: Float,
+    val height: Float,
+    val centered: Boolean,
+    val notifications: Int = 0,
+    val accent: Int? = null,
+)

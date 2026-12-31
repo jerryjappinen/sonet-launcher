@@ -1,5 +1,7 @@
 package com.lateralnord.sonetlauncher.data
 
+import com.lateralnord.sonetlauncher.system.ClockSizes
+import com.lateralnord.sonetlauncher.ui.nearestHeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -133,6 +135,13 @@ class SavedDataTest {
         assertTrue(first.isOwn && second.isOwn)
         // Android has -1 for no id.
         assertEquals(3, setOf(-1, first.id, second.id).size)
+    }
+
+    @Test
+    fun `a clock from before it had only a few heights gets the nearest one`() {
+        // Below about 86, it had no date.
+        val heights = listOf(56f to 0, 80f to 0, 90f to 1, 100f to 1, 125f to 2, 200f to 3, 640f to 3)
+        heights.forEach { (saved, nearest) -> assertEquals("$saved", nearest, nearestHeight(saved, ClockSizes.SavedHeights)) }
     }
 
     @Test

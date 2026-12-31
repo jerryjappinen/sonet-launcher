@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -127,6 +126,10 @@ import com.lateralnord.sonetlauncher.data.besideWidget
 import com.lateralnord.sonetlauncher.data.widgetRows
 import com.lateralnord.sonetlauncher.data.withoutWidget
 import com.lateralnord.sonetlauncher.system.ClockLook
+import com.lateralnord.sonetlauncher.system.ClockSizes
+import android.text.format.DateFormat
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.lateralnord.sonetlauncher.system.ClockText
 import com.lateralnord.sonetlauncher.system.ClockWidget
 import com.lateralnord.sonetlauncher.system.MediaWidget
@@ -551,23 +554,29 @@ fun HomeWidget(
             if (showsMedia) (view.getChildAt(0) as? ComposeView)?.setContent { MediaControls(currentMedia, currentStyle) }
         }
     }
-    if (widget.isOwn && !showsMedia) {
-        val notifications by NotificationDots.count.collectAsState()
-        LaunchedEffect(view, notifications) { view.updateAppWidget(ClockWidget.views(context)) }
-    }
     val isClock = info.provider == ClockWidget.component(context)
+    val notifications by NotificationDots.count.collectAsState()
+    if (isClock) LaunchedEffect(view, notifications) { view.updateAppWidget(ClockWidget.homeViews(context)) }
     view.onLongPress = onLongPress?.let { report -> { x, y -> report(x, y, if (isClock) ClockWidget.textAt(view, x, y) else null) } }
     view.onLongPressMove = onLongPressMove
     view.onLongPressEnd = onLongPressEnd
 
     val centered = LocalAppListStyle.current == AppListStyle.Centered
-    view.clockLook = ClockLook(centered, style.accent.toArgb()).takeIf { info.provider == ClockWidget.component(context) }
-    // The media controls have a few heights to pick from, and are saved as one of [MediaHeights].
-    val snapHeights = if (showsMedia) mediaHeights(density) else null
+    // As wide as there's room for, at most.
+    val widths = widgetWidths(info, available, density).let { it.min..it.max }
+    var dragWidth by remember(widget.id) { mutableStateOf<Dp?>(null) }
+    val width = pair?.width ?: (dragWidth ?: widget.width?.dp ?: available).coerceIn(widths.start, widths.endInclusive)
+    // Sonet's own have a few heights to pick from, which depend on the font size, and are saved as one of [savedHeights].
+    val clockSizes = if (isClock) rememberClockSizes(style) else null
+    val savedHeights = if (showsMedia) MediaHeights else ClockSizes.SavedHeights
+    val snapHeights = when {
+        showsMedia -> mediaHeights(density)
+        clockSizes != null -> with(density) { clockSizes.heights(width.toPx(), centered).map { it.toDp() } }
+        else -> null
+    }
     val heights = snapHeights?.let { it.first()..it.last() } ?: widgetHeightRange(info)
     // The size while a handle is being dragged; saved, and cleared, once the new size is stored.
     var dragHeight by remember(widget.id) { mutableStateOf<Dp?>(null) }
-    var dragWidth by remember(widget.id) { mutableStateOf<Dp?>(null) }
     LaunchedEffect(widget.height, widget.width) { dragHeight = null; dragWidth = null }
     // Where the finger has taken it, which it may have snapped away from.
     var pulledHeight by remember(widget.id) { mutableStateOf<Dp?>(null) }
@@ -575,9 +584,9 @@ fun HomeWidget(
     val snapScope = rememberCoroutineScope()
     val heightMotion = remember(widget.id) { SnapMotion(snapScope) }
     val widthMotion = remember(widget.id) { SnapMotion(snapScope) }
-    val defaultHeight = snapHeights?.get(DefaultMediaHeight) ?: defaultWidgetHeight(info)
+    val defaultHeight = snapHeights?.get(if (showsMedia) DefaultMediaHeight else ClockSizes.DEFAULT_HEIGHT) ?: defaultWidgetHeight(info)
     val savedHeight = widget.height?.let { saved ->
-        if (snapHeights == null) saved.dp else snapHeights[MediaHeights.indices.minBy { abs(MediaHeights[it] - saved) }]
+        if (snapHeights == null) saved.dp else snapHeights[nearestHeight(saved, savedHeights)]
     }
     val height = (dragHeight ?: savedHeight ?: defaultHeight).coerceIn(heights.start, heights.endInclusive)
     val resizingNow = dragHeight != null || dragWidth != null || heightMotion.offset != 0.dp || widthMotion.offset != 0.dp || pair?.resizing == true
@@ -596,14 +605,16 @@ fun HomeWidget(
     val corner = dimensionResource(android.R.dimen.system_app_widget_background_radius)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     run {
-        // As wide as there's room for, at most.
-        val widths = widgetWidths(info, available, density).let { it.min..it.max }
         // Also as wide as it can be, if that's not all the way.
         val snapWidths = widgetSnapWidths(available, buttonsReach - WidgetHorizontalPadding, centered) + widths.endInclusive
-        val width = pair?.width ?: (dragWidth ?: widget.width?.dp ?: available).coerceIn(widths.start, widths.endInclusive)
+        val shownWidth = (width + widthMotion.offset).coerceIn(0.dp, available)
+        val shownHeight = (height + heightMotion.offset).coerceAtLeast(0.dp)
+        if (clockSizes != null) view.clockLook = with(density) {
+            ClockLook(clockSizes, shownWidth.toPx(), shownHeight.toPx(), centered, notifications, style.accent.toArgb())
+        }
         Box(
             modifier
-                .width((width + widthMotion.offset).coerceIn(0.dp, available))
+                .width(shownWidth)
                 .onGloballyPositioned { onFrameBounds(it.boundsInRoot()) }
                 // The resize frame, just outside the widget's edge. Below its handles and button.
                 .drawBehind {
@@ -628,7 +639,7 @@ fun HomeWidget(
                     update = { it.descendantFocusability = if (focusLayer.onTop) ViewGroup.FOCUS_BEFORE_DESCENDANTS else ViewGroup.FOCUS_BLOCK_DESCENDANTS },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height((height + heightMotion.offset).coerceAtLeast(0.dp))
+                        .height(shownHeight)
                         .graphicsLayer {
                             scaleX = scale
                             scaleY = scale
@@ -669,7 +680,7 @@ fun HomeWidget(
                 }
                 val end = {
                     if (dragHeight != null || dragWidth != null) {
-                        // Let go of anywhere, its width goes to the nearest point. Its height can be any, but for the media controls'.
+                        // Let go of anywhere, its width goes to the nearest point. Its height can be any, but for Sonet's own.
                         val w = dragWidth?.let { snapped(it, snapWidths, widths, within = Dp.Infinity) } ?: width
                         if (dragWidth != null) {
                             widthMotion.jump(width, w)
@@ -685,7 +696,7 @@ fun HomeWidget(
                         val newHeight = when (h) {
                             null -> widget.height
                             defaultHeight -> null
-                            else -> if (snapHeights == null) h.value else MediaHeights[snapHeights.indexOf(h)]
+                            else -> if (snapHeights == null) h.value else savedHeights[snapHeights.indexOf(h)]
                         }
                         // Back where it was: there's nothing to store, which would end this.
                         if (newWidth == widget.width && newHeight == widget.height) { dragWidth = null; dragHeight = null }
@@ -722,6 +733,23 @@ fun HomeWidget(
             }
         }
     }
+}
+
+/** Which of the [heights] one that was [saved] stands for. It may be from before there were only these. */
+internal fun nearestHeight(saved: Float, heights: List<Float>): Int = heights.indices.minBy { abs(heights[it] - saved) }
+
+/** Those of Sonet's clock, for app names in this [style]. */
+@Composable
+private fun rememberClockSizes(style: RowStyle): ClockSizes {
+    val context = LocalContext.current
+    val line = with(LocalDensity.current) { rowTitleStyle(style).fontSize.toPx() }
+    // It may be changed in Android's settings meanwhile.
+    var is24Hour by remember { mutableStateOf(DateFormat.is24HourFormat(context)) }
+    LifecycleResumeEffect(context) {
+        is24Hour = DateFormat.is24HourFormat(context)
+        onPauseOrDispose {}
+    }
+    return remember(context, LocalConfiguration.current, line, is24Hour) { ClockSizes(context, line, is24Hour) }
 }
 
 private val FrameInset = 6.dp
@@ -886,7 +914,7 @@ private sealed interface WidgetPreview {
 
 /** Can take long, when the system is busy: not for the main thread. */
 private fun loadWidgetPreview(context: Context, host: WidgetHost, info: AppWidgetProviderInfo): WidgetPreview {
-    if (info.provider == ClockWidget.component(context)) return WidgetPreview.Layout(ClockWidget.preview(context))
+    if (info.provider == ClockWidget.component(context)) return WidgetPreview.Layout(ClockWidget.homeViews(context))
     if (host.ownWidget(info) == OwnWidget.Media) return WidgetPreview.Media
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
         info.generatedPreviewCategories and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0
@@ -925,7 +953,6 @@ interface ShelfDrag {
  * Until [showWidgets], only their backgrounds are there, which appear in a ripple from the top
  * left, while the previews load. On the rare phone without any widgets, it isn't shown at all: see
  * [WidgetHost.hasWidgets].
- * [footer], if any, goes below them all, the whole width.
  */
 @Composable
 fun WidgetShelf(
@@ -935,7 +962,6 @@ fun WidgetShelf(
     contentPadding: PaddingValues,
     showWidgets: Boolean,
     modifier: Modifier = Modifier,
-    footer: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     // Null until loaded, in the background: empty cells stand in meanwhile.
@@ -988,7 +1014,6 @@ fun WidgetShelf(
                     if (choice != null && showWidgets) key(choice) { WidgetPreviewItem(choice, drag, cellAlpha = { cellAlpha(index, columns, cellWidth, reach, rippleProgress()) }) { onPick(choice.info) } }
                 }
             }
-            if (footer != null) item(span = { GridItemSpan(maxLineSpan) }) { footer() }
         }
     }
 }
@@ -1051,7 +1076,9 @@ private fun WidgetPreviewItem(choice: WidgetChoice, drag: ShelfDrag?, cellAlpha:
         shown.animateTo(1f)
     }
     val corner = dimensionResource(android.R.dimen.system_app_widget_background_radius)
-    val height = if (info.provider == MediaWidget.component(context)) mediaHeights(density)[DefaultMediaHeight] else defaultWidgetHeight(info)
+    val isClock = info.provider == ClockWidget.component(context)
+    val anyColor = MaterialTheme.colorScheme.onSurface
+    val clockSizes = if (isClock) rememberClockSizes(RowStyle(anyColor, anyColor, anyColor, MainListTitleSize)) else null
     val onLight = MaterialTheme.colorScheme.surfaceContainerHighest.luminance() > 0.5f
     // Widgets on the home screen get the screen's width, less its side margins, at most.
     val screenWidth = LocalWindowInfo.current.containerDpSize.width - WidgetHorizontalPadding * 2
@@ -1086,10 +1113,17 @@ private fun WidgetPreviewItem(choice: WidgetChoice, drag: ShelfDrag?, cellAlpha:
         val columns = if (info.targetCellWidth > 0) info.targetCellWidth else cellsFor(minimumWidth, CellWidth)
         val wanted = maxOf(minimumWidth, cellsSize(columns, CellWidth))
         val homeWidth = if (wanted > 0.dp) wanted.coerceAtMost(screenWidth) else screenWidth
+        val centered = LocalAppListStyle.current == AppListStyle.Centered
+        val clockWidth = with(density) { homeWidth.toPx() }
+        val clockHeight = clockSizes?.heights(clockWidth, centered)?.get(ClockSizes.DEFAULT_HEIGHT) ?: 0f
+        val height = when {
+            isClock -> with(density) { clockHeight.toDp() }
+            info.provider == MediaWidget.component(context) -> mediaHeights(density)[DefaultMediaHeight]
+            else -> defaultWidgetHeight(info)
+        }
         // The widget, made once, and how big its content wants to be at that size: some draw
         // at a fixed size larger than what launchers give them, and would be cut off.
-        val centered = LocalAppListStyle.current == AppListStyle.Centered
-        val hostView = remember(choice, systemPaletteKey(), centered) {
+        val hostView = remember(choice, systemPaletteKey(), centered, clockSizes) {
             if (preview !is WidgetPreview.Layout && preview !is WidgetPreview.InitialLayout) null else {
                 AppWidgetHostView(context).apply {
                     setPadding(0, 0, 0, 0)
@@ -1099,7 +1133,7 @@ private fun WidgetPreviewItem(choice: WidgetChoice, drag: ShelfDrag?, cellAlpha:
                     // the one that fits.
                     updateAppWidgetSize(Bundle(), listOf(SizeF(homeWidth.value, height.value)))
                     updateAppWidget((preview as? WidgetPreview.Layout)?.views)
-                    if (info.provider == ClockWidget.component(context)) ClockWidget.applyLook(this, ClockLook(centered))
+                    if (clockSizes != null) ClockWidget.applyLook(this, ClockLook(clockSizes, clockWidth, clockHeight, centered))
                     // Only a picture: the sheet takes every touch.
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                 }
