@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** How many round buttons there can be, stacked in the bottom right corner. */
-const val BUTTON_SLOTS = 3
+const val BUTTON_SLOTS = 4
 
 /**
  * The apps on the round buttons in the bottom right corner, by [AppEntry.key], from the bottom

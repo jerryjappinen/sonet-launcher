@@ -12,6 +12,11 @@ class ButtonSlotsTest {
     }
 
     @Test
+    fun fourthFitsOnTop() {
+        assertEquals(listOf("camera", "wallet", "phone", "maps"), listOf("camera", "wallet", "phone").withAppInSlot("maps", 3))
+    }
+
+    @Test
     fun occupiedSlotMovesItsAppToTheFreeSlot() {
         assertEquals(listOf("maps", "wallet", "camera"), listOf("camera", "wallet").withAppInSlot("maps", 0))
         assertEquals(listOf("camera", "maps", "wallet"), listOf("camera", "wallet").withAppInSlot("maps", 1))
@@ -20,15 +25,15 @@ class ButtonSlotsTest {
     @Test
     fun occupiedSlotWithAllFullSendsItsAppBack() {
         assertEquals(
-            listOf("camera", "maps", "phone"),
-            listOf("camera", "wallet", "phone").withAppInSlot("maps", 1),
+            listOf("camera", "maps", "phone", "music"),
+            listOf("camera", "wallet", "phone", "music").withAppInSlot("maps", 1),
         )
     }
 
     @Test
     fun noRoomOnTopWhenAllFull() {
-        val full = listOf("camera", "wallet", "phone")
-        assertEquals(full, full.withAppInSlot("maps", 3))
+        val full = listOf("camera", "wallet", "phone", "music")
+        assertEquals(full, full.withAppInSlot("maps", 4))
     }
 
     @Test

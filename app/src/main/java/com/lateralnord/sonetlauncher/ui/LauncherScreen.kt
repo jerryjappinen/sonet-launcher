@@ -96,6 +96,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.lateralnord.sonetlauncher.R
@@ -157,16 +158,17 @@ import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.scale
 
-// Space below the list when it ends with a widget, or with the welcome, which is drawn in it.
-// Otherwise there's less: see listBottom.
-private val TallListBottom = 104.dp
+// Space below the list when it ends with the welcome, which is drawn in it, or with a widget, which has to
+// clear the round buttons. Otherwise there's less: see listBottom.
+private val WelcomeListBottom = 104.dp
+private val WidgetListBottom = 88.dp
+/** How far the last app or folder reaches down beside the lowest round button. */
+private val LastRowOverlap = 16.dp
 private const val ListBottomMillis = 500
 // The round buttons' free slots show while a dragged app is this near them. (Never while a
 // folder is open: an app dragged in a folder only becomes a drag once it leaves the folder,
 // which then fades away.)
 private val SlotRevealDistance = 200.dp
-/** Between the round buttons and search or the trash above them, besides the gap between those: a free slot fits in it. */
-private val AboveButtonsGap = 136.dp
 /** At least this far below the status bar, on a small screen. */
 private val AboveButtonsMinTop = 16.dp
 // How long an app is held over a folder before it opens.
@@ -182,7 +184,7 @@ private val WidgetEdgeDropZone = 20.dp
 // The least space kept above the first app (below the status bar). Small, so a list that
 // fits on the screen doesn't become scrollable just because of padding; a short list sits at
 // the bottom anyway, so this only shows when the list fills the screen.
-private val ListTopGap = 32.dp
+private val ListTopGap = 16.dp
 // On wide screens (tablets, landscape, foldables) the list stays this wide, centered.
 private val MaxListWidth = 600.dp
 // How soft the shadow behind the list's titles is, with "Shadow" on.
@@ -1072,11 +1074,23 @@ fun LauncherScreen(
     val navBarHeight = navBarPadding.calculateBottomPadding()
     val hasNavButtons = WindowInsets.tappableElement.asPaddingValues().calculateBottomPadding() > 0.dp
     val buttonsBottom = if (hasNavButtons) navBarHeight + NavButtonsGap else navBarHeight.coerceAtLeast(ButtonsMargin)
+    val buttonStep = RoundButtonSize + if (appListStyle.showsIcons && coloredIcons) ColoredButtonGap else RoundButtonGap
+    // Where search is, and the trash in its place while dragging.
+    val aboveButtons = placeAboveButtons(
+        buttons = sections.buttons.size,
+        step = buttonStep,
+        buttonsBottom = buttonsBottom,
+        highest = if (screenHeight == 0) Dp.Infinity
+        else with(density) { screenHeight.toDp() } - statusBarPadding.calculateTopPadding() - AboveButtonsMinTop - RoundButtonSize,
+    )
     val bottomWidgets = shownWidgets.any { (w, _) -> effectiveSlot(w, widgetSlots) == WidgetSlot.BOTTOM }
-    // The last app or folder is right above the lowest round button.
+    // The last app or folder is a little above the middle of the lowest round button.
     val listBottom by animateDpAsState(
-        targetValue = if (bottomWidgets || welcomeText != WelcomeText.None) navBarHeight + TallListBottom
-        else buttonsBottom + RoundButtonSize,
+        targetValue = when {
+            welcomeText != WelcomeText.None -> navBarHeight + WelcomeListBottom
+            bottomWidgets -> navBarHeight + WidgetListBottom
+            else -> buttonsBottom + RoundButtonSize - LastRowOverlap
+        },
         // The list only glides down after the welcome; otherwise its rows animate by themselves.
         animationSpec = if (welcomeShown) tween(ListBottomMillis) else snap(),
         label = "listBottom",
@@ -1192,7 +1206,7 @@ fun LauncherScreen(
             WallpaperScrim(scrim, centered = appListStyle == AppListStyle.Centered, Modifier.matchParentSize())
             // How far in from the list's end a widget would be beside the round buttons.
             val buttonsReach = if (sections.buttons.isEmpty() && !search) 0.dp
-            else ButtonsMargin + (RoundButtonSize + roundButtonLook) / 2 - sideInset
+            else ButtonsMargin + (if (search) aboveButtons.fromButtons else 0.dp) + (RoundButtonSize + roundButtonLook) / 2 - sideInset
             // The home screen's list (apps and widgets) and each round button shrink and fade
             // away on their own while a folder is open, and are hidden from screen readers.
             LazyColumn(
@@ -1863,13 +1877,6 @@ fun LauncherScreen(
             )
             }
 
-            // Above the round buttons, within reach: search, and the trash in its place while dragging.
-            // As high up as there's room for, on a small screen.
-            val aboveButtons = (
-                buttonsBottom + AboveButtonsGap +
-                    (RoundButtonSize + if (LocalColoredIcons.current) ColoredButtonGap else RoundButtonGap) * sections.buttons.size
-            ).coerceAtMost(with(density) { screenHeight.toDp() } - statusBarPadding.calculateTopPadding() - AboveButtonsMinTop - RoundButtonSize).coerceAtLeast(0.dp)
-
             val aboveButtonsFill = quietButtonFill(contrast)
 
             // Also over an open folder.
@@ -1895,12 +1902,13 @@ fun LauncherScreen(
                 fill = aboveButtonsFill,
                 scrim = contrast.folderScrim,
                 topInset = statusBarPadding.calculateTopPadding(),
-                buttonBottom = aboveButtons,
+                buttonBottom = aboveButtons.bottom,
+                buttonEnd = ButtonsMargin + aboveButtons.fromButtons,
                 onLaunch = { app -> openFolder = null; launchApp(context, app) },
             )
 
             // Where a dragged app can be dropped to hide or uninstall it: above an open folder
-            // too, and in line with the round buttons.
+            // too, and in line with the round buttons (or beside them, on a low screen).
             EmptySlot(
                 // With search, which side shows is up to the turn.
                 visible = trashShown || search,
@@ -1909,7 +1917,7 @@ fun LauncherScreen(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
-                    .padding(bottom = aboveButtons, end = ButtonsMargin)
+                    .padding(bottom = aboveButtons.bottom, end = ButtonsMargin + aboveButtons.fromButtons)
                     .dropTarget(drag, DropTarget.Trash)
                     .then(if (search) Modifier.coinSide(back = true) { trashTurn.value } else Modifier),
                 size = roundButtonLook,
