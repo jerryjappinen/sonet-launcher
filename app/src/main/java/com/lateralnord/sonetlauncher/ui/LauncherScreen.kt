@@ -1,5 +1,6 @@
 package com.lateralnord.sonetlauncher.ui
 
+import android.os.SystemClock
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.updateTransition
@@ -387,9 +388,20 @@ fun LauncherScreen(
     val pressRipples = rememberPressRipples()
     // A message at the top of the screen (a string resource), while there is one.
     var toast by remember { mutableStateOf<Int?>(null) }
-    // Whether the sheet opens on the preferences, rather than the widgets. While locked, a long press
-    // always does: someone who pressed that long for it is after the preferences.
-    var sheetStartsWithOptions by rememberSaveable { mutableStateOf(false) }
+    // The page the sheet opens on.
+    var sheetStartPage by rememberSaveable { mutableStateOf(SheetPage.Widgets) }
+    // The one it was on when it last closed, and when that was.
+    var lastSheetPage by rememberSaveable { mutableStateOf(SheetPage.Widgets) }
+    var sheetClosedAt by rememberSaveable { mutableStateOf<Long?>(null) }
+    /**
+     * For a long press: the page the user was just on, as when the sheet was only closed to see the whole
+     * list. After a while, the widgets; or while locked, the preferences, as someone who pressed that long
+     * for it is after those.
+     */
+    fun pageForLongPress(): SheetPage {
+        val justClosed = sheetClosedAt?.let { SystemClock.elapsedRealtime() - it in 0..SheetPageKeptMillis } ?: false
+        return if (justClosed) lastSheetPage else if (locked) SheetPage.Options else SheetPage.Widgets
+    }
     // Changes to open the sheet afresh if it's already open.
     var sheetOpenings by rememberSaveable { mutableIntStateOf(0) }
     // The widget showing its resize frame, if any, and where that frame is on screen.
@@ -660,7 +672,7 @@ fun LauncherScreen(
     fun sheetActions(widgetSlot: String = WidgetSlot.BOTTOM) = buildList {
         fun open(label: Int, options: Boolean) = add(a11yAction(resources.getString(label)) {
             openFolder = null
-            sheetStartsWithOptions = options
+            sheetStartPage = if (options) SheetPage.Options else SheetPage.Widgets
             sheetWidgetSlot = widgetSlot
         })
         if (widgetHost.hasWidgets) open(R.string.a11y_widgets, options = false)
@@ -772,13 +784,12 @@ fun LauncherScreen(
         if (!preferencesRequested) return@LaunchedEffect
         resetToTop()
         sheetOpenings++
-        sheetStartsWithOptions = true
+        sheetStartPage = SheetPage.Options
         sheetWidgetSlot = WidgetSlot.BOTTOM
         onPreferencesOpened()
     }
     LaunchedEffect(sheetWidgetSlot) {
         if (sheetWidgetSlot != null) return@LaunchedEffect
-        sheetStartsWithOptions = false
         // Only tried out, and not set.
         previewWallpaper = null
     }
@@ -1086,7 +1097,7 @@ fun LauncherScreen(
                             // outside the widget. One anywhere else has put the frame away already.
                             if (resizingWidget == null) {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                sheetStartsWithOptions = locked
+                                sheetStartPage = pageForLongPress()
                                 sheetWidgetSlot = emptySpaceSlot(it.y, widgetSlots, itemBounds)
                             }
                         },
@@ -1253,7 +1264,7 @@ fun LauncherScreen(
                                     minMillis = sheetPressMillis,
                                     onLongPress = {
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        sheetStartsWithOptions = locked
+                                        sheetStartPage = pageForLongPress()
                                         sheetWidgetSlot = WidgetSlot.beforeDivider(dividerId)
                                     },
                                     onEnd = {},
@@ -1579,7 +1590,7 @@ fun LauncherScreen(
                         // still takes the rest of the touch, so lifting the finger doesn't tap the sheet.
                         onLongPressEmptySpace = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            sheetStartsWithOptions = locked
+                            sheetStartPage = pageForLongPress()
                             sheetWidgetSlot = WidgetSlot.BOTTOM
                             close()
                         },
@@ -1727,7 +1738,11 @@ fun LauncherScreen(
     sheetWidgetSlot?.let { slot ->
         key(sheetOpenings) {
         LauncherPreferencesSheet(
-            startWithOptions = sheetStartsWithOptions,
+            startPage = sheetStartPage,
+            onClosed = { page ->
+                lastSheetPage = page
+                sheetClosedAt = SystemClock.elapsedRealtime()
+            },
             onOpenness = { sheetOpenness = it },
             onHeight = { sheetHeight = it },
             onOpenHeight = { sheetOpenHeight = it },
@@ -1839,6 +1854,9 @@ private const val ButtonsHiddenScale = 0.8f
  * counting from 1 as they press down.
  */
 private const val LockedPressMillis = 4_000L
+
+/** How long the sheet opens on the page it was closed on. */
+private const val SheetPageKeptMillis = 10_000L
 
 /** At most how long setting a wallpaper takes: until then, its preview stays. */
 private const val WallpaperSetMillis = 5_000L

@@ -47,6 +47,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,7 +98,7 @@ import kotlinx.coroutines.launch
  * those is the home screen dimmed, and a tap on it goes back.
  */
 @Composable
-fun LauncherPreferencesSheet(
+internal fun LauncherPreferencesSheet(
     appListStyle: AppListStyle,
     onAppListStyleChange: (AppListStyle) -> Unit,
     strongOverlay: Boolean,
@@ -155,8 +157,10 @@ fun LauncherPreferencesSheet(
     onOpenPrivacyPolicy: () -> Unit,
     onShowLicenses: () -> Unit,
     onDismiss: () -> Unit,
-    // Opens on the preferences, rather than the widgets.
-    startWithOptions: Boolean = false,
+    // The page it opens on: the first one, if this isn't there.
+    startPage: SheetPage = SheetPage.Widgets,
+    // It has closed, on this page.
+    onClosed: (SheetPage) -> Unit = {},
     // See [PeekingSheet].
     onOpenness: (Float) -> Unit = {},
     onHeight: (Float) -> Unit = {},
@@ -212,7 +216,10 @@ fun LauncherPreferencesSheet(
                 // Without the widgets on a phone without any to add.
                 val shownPages = remember(withWidgets) { SheetPage.entries.filter { withWidgets || it != SheetPage.Widgets } }
                 val optionsPage = shownPages.indexOf(SheetPage.Options)
-                val pages = rememberPagerState(initialPage = if (startWithOptions) optionsPage else 0) { shownPages.size }
+                val pages = rememberPagerState(initialPage = shownPages.indexOf(startPage).coerceAtLeast(0)) { shownPages.size }
+                val currentOnClosed by rememberUpdatedState(onClosed)
+                // Where it was going, if it closes on its way there.
+                DisposableEffect(pages) { onDispose { currentOnClosed(shownPages[pages.targetPage]) } }
                 Box(
                     Modifier
                         .height(sheetPageHeight() + navigationBar)
@@ -521,7 +528,7 @@ fun LauncherPreferencesSheet(
 private enum class PreferencesPanel { About, Lock }
 
 /** The sheet's pages, from left to right. */
-private enum class SheetPage { Widgets, Options, More }
+internal enum class SheetPage { Widgets, Options, More }
 
 /** How tall the sheet's pages are: half the screen, so there's room for both the list above it and them. */
 @Composable

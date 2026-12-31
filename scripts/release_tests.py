@@ -188,6 +188,15 @@ def press_empty(seconds=0.9):
     settle(0.8)
 
 
+def open_widgets():
+    """The widgets, also if the sheet was just closed on another page, which it then opens on."""
+    press_empty()
+    now = names()
+    for _ in range(2 if text("about") in now else 1 if text("swipe_down") in now else 0):
+        tap_at(540, 2257)  # The dots.
+        settle(0.6)
+
+
 def home():
     """Closes everything over the home screen, as pressing Home does."""
     sh(f"am start -a android.intent.action.MAIN -c android.intent.category.HOME -n {APP}/.MainActivity")
@@ -229,7 +238,7 @@ def dismiss_welcome():
 def widgets_end():
     """Opens the widgets, scrolled to the end, where Hidden apps is when some are."""
     home()
-    press_empty()
+    open_widgets()
     for _ in range(12):
         if has(text("hidden_apps")):
             break
@@ -814,7 +823,7 @@ def widgets():
     def top(name):
         return element(name).top
 
-    press_empty()
+    open_widgets()
     check("a long press opens the widgets", has(WIDGET))
     picture("widgets")
     tap(WIDGET)
@@ -879,7 +888,7 @@ def widget_snapping():
     tap(text("search_tip_turn_on"))
     home()
     home()
-    press_empty()
+    open_widgets()
     tap(WIDGET)
     time.sleep(2)
     if in_front() != APP:
@@ -941,7 +950,7 @@ def clock_notifications():
         for key in set(re.findall(rf"key=(\S*\|{tag}\|\d+)", sh("dumpsys notification"))):
             sh(f"cmd notification snooze --for 3600000 '{key}'")
 
-    press_empty()
+    open_widgets()
     tap(text("clock_widget"))
     time.sleep(1)
     check("it needs no permission", in_front() == APP)
@@ -1024,7 +1033,7 @@ def clock_widget():
         return sorted((e for e in screen() if e.top < first and e.name and not e.clickable and re.search(r"\d", e.name)), key=lambda e: e.top)
 
     name = text("clock_widget")
-    press_empty()
+    open_widgets()
     check("it's the first one", next(e.name for e in screen() if e.name in (name, WIDGET)) == name and element(name).left < 100)
     tap(name)
     time.sleep(1)
@@ -1404,6 +1413,23 @@ def sheet_buttons():
 
 
 @test
+def sheet_page():
+    """The sheet opens on the page it was just closed on, but only for a while"""
+    more_settings()
+    home()
+    press_empty()
+    check("right after closing, it's the same page", has(text("swipe_down")) and not has(text("about")))
+    preferences()
+    home()
+    press_empty()
+    check("also if that's the preferences", has(text("about")))
+    home()
+    time.sleep(10)
+    press_empty()
+    check("after a while, it's the widgets", has(WIDGET) and not has(text("about")) and not has(text("swipe_down")))
+
+
+@test
 def labels():
     """Everything that can be tapped has a name for a screen reader"""
     def named(where):
@@ -1414,7 +1440,7 @@ def labels():
     tap_at(*folder_at("Google"))
     named("a folder")
     home()
-    press_empty()
+    open_widgets()
     named("the widgets")
     preferences()
     named("the preferences")
@@ -1509,7 +1535,7 @@ def right_to_left():
     check("a folder's name is there while it's swiped", shown)
     home()
 
-    press_empty()
+    open_widgets()
     tap(WIDGET)
     time.sleep(2)
     if in_front() != APP:

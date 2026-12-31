@@ -47,7 +47,7 @@ def arrange():
             print(f"this release has no {text(setting)!r}")
         on.home()
 
-    on.press_empty()
+    on.open_widgets()
     on.tap(on.WIDGET)
     time.sleep(2)
     on.home()
