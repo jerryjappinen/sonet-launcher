@@ -21,10 +21,15 @@ data class PlacedWidget(
     val slot: String,
     val height: Float? = null,
     val width: Float? = null,
+    /** Which of Sonet's own it is. Only means anything if it [isOwn]. */
+    val own: OwnWidget = OwnWidget.Clock,
 ) {
     /** Whether Sonet shows it by itself. */
     val isOwn: Boolean get() = id < 0
 }
+
+/** The widgets Sonet shows by itself. [key] is how it's saved. */
+enum class OwnWidget(val key: String) { Clock("clock"), Media("media") }
 
 /** An id for another widget of Sonet's own. */
 fun List<PlacedWidget>.nextOwnId(): Int = minOf(minOfOrNull { it.id } ?: 0, FIRST_OWN_ID + 1) - 1
@@ -72,6 +77,8 @@ class WidgetStore(context: Context, newUser: Boolean = false) {
                 slot = obj.getString("slot"),
                 height = if (obj.has("height")) obj.getDouble("height").toFloat() else null,
                 width = if (obj.has("width")) obj.getDouble("width").toFloat() else null,
+                // Not there for the clock, which was the only one at first.
+                own = OwnWidget.entries.find { it.key == obj.optString("own") } ?: OwnWidget.Clock,
             )
         }
     }.getOrDefault(emptyList())
@@ -83,6 +90,7 @@ class WidgetStore(context: Context, newUser: Boolean = false) {
                 put("slot", widget.slot)
                 widget.height?.let { put("height", it.toDouble()) }
                 widget.width?.let { put("width", it.toDouble()) }
+                if (widget.own != OwnWidget.Clock) put("own", widget.own.key)
             })
         }
     }.toString()

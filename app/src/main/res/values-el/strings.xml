@@ -101,6 +101,16 @@
         <item quantity="one">%d ειδοποίηση</item>
         <item quantity="other">%d ειδοποιήσεις</item>
     </plurals>
+    <string name="media_widget">Στοιχεία ελέγχου μέσων</string>
+    <string name="media_nothing_playing">Δεν παίζει τίποτα</string>
+    <string name="media_open_app">Άνοιγμα: %1$s</string>
+    <string name="media_set_up">Πατήστε για ρύθμιση</string>
+    <string name="media_access_reason">Το Sonet χρειάζεται πρόσβαση στις ειδοποιήσεις για να δείχνει και να ελέγχει τι παίζει. Το περιεχόμενο των ειδοποιήσεων δεν θα φύγει από τη συσκευή σας.</string>
+    <string name="media_play">Αναπαραγωγή</string>
+    <string name="media_pause">Παύση</string>
+    <string name="media_previous">Προηγούμενο</string>
+    <string name="media_next">Επόμενο</string>
+    <string name="media_position">Θέση</string>
     <string name="a11y_open">Άνοιγμα</string>
     <string name="a11y_folder_name">Όνομα φακέλου</string>
     <string name="a11y_open_folder">Άνοιγμα φακέλου</string>

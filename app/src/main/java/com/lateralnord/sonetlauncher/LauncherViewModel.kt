@@ -23,6 +23,7 @@ import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.GroupStore
 import com.lateralnord.sonetlauncher.data.HiddenAppsStore
 import com.lateralnord.sonetlauncher.data.LauncherPreferencesStore
+import com.lateralnord.sonetlauncher.data.OwnWidget
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.Wallpaper
 import com.lateralnord.sonetlauncher.data.WallpaperStore
@@ -445,12 +446,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * A widget that has been bound (and set up, if it asked to be): it goes first in [slot],
      * e.g. the top of the list, or at [index] among the widgets there.
      */
-    fun placeWidget(id: Int, slot: String, index: Int?) {
+    fun placeWidget(id: Int, slot: String, index: Int?, own: OwnWidget = OwnWidget.Clock) {
         if (index != null) {
             val slots = sections.value.let { widgetSlots(it.main, hasFolders = it.groups.isNotEmpty()) }
-            return widgetStore.save(withNewWidget(widgetStore.widgets.value, id, WidgetDrop(slot, index), slots))
+            val placed = withNewWidget(widgetStore.widgets.value, id, WidgetDrop(slot, index), slots)
+            return widgetStore.save(placed.map { if (it.id == id) it.copy(own = own) else it })
         }
-        val widget = PlacedWidget(id, slot)
+        val widget = PlacedWidget(id, slot, own = own)
         // At the bottom it goes last, at the very end of the list; elsewhere first in its place.
         val all = widgetStore.widgets.value
         widgetStore.save(if (slot == WidgetSlot.BOTTOM) all + widget else listOf(widget) + all)
@@ -460,7 +462,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun discardWidget(id: Int) = widgetHost.host.deleteAppWidgetId(id)
 
     /** Sonet's own needs nothing from the system. Where it goes is as for [placeWidget]. */
-    fun placeOwnWidget(slot: String, index: Int?) = placeWidget(widgets.value.nextOwnId(), slot, index)
+    fun placeOwnWidget(own: OwnWidget, slot: String, index: Int?) = placeWidget(widgets.value.nextOwnId(), slot, index, own)
 
     override fun saveWidgets(widgets: List<PlacedWidget>) = widgetStore.save(widgets)
 

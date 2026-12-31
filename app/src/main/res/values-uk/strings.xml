@@ -103,6 +103,16 @@
         <item quantity="many">%d сповіщень</item>
         <item quantity="other">%d сповіщення</item>
     </plurals>
+    <string name="media_widget">Керування медіа</string>
+    <string name="media_nothing_playing">Нічого не відтворюється</string>
+    <string name="media_open_app">Відкрити %1$s</string>
+    <string name="media_set_up">Натисніть, щоб налаштувати</string>
+    <string name="media_access_reason">Sonet потрібен доступ до сповіщень, щоб показувати, що відтворюється, і керувати цим. Вміст сповіщень не залишить ваш пристрій.</string>
+    <string name="media_play">Відтворити</string>
+    <string name="media_pause">Призупинити</string>
+    <string name="media_previous">Попередній</string>
+    <string name="media_next">Наступний</string>
+    <string name="media_position">Позиція</string>
     <string name="a11y_open">Відкрити</string>
     <string name="a11y_folder_name">Назва папки</string>
     <string name="a11y_open_folder">Відкрити папку</string>

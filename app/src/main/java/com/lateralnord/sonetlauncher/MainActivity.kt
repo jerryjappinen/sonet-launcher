@@ -165,7 +165,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun addWidget(info: AppWidgetProviderInfo, slot: String, index: Int?) {
         cancelPendingWidget()
-        if (info.provider == ClockWidget.component(this)) return viewModel.placeOwnWidget(slot, index)
+        viewModel.widgetHost.ownWidget(info)?.let { return viewModel.placeOwnWidget(it, slot, index) }
         val id = viewModel.widgetHost.host.allocateAppWidgetId()
         pendingWidgetId = id
         pendingWidgetSlot = slot

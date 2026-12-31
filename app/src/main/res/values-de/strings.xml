@@ -101,6 +101,16 @@
         <item quantity="one">%d Benachrichtigung</item>
         <item quantity="other">%d Benachrichtigungen</item>
     </plurals>
+    <string name="media_widget">Mediensteuerung</string>
+    <string name="media_nothing_playing">Keine Wiedergabe</string>
+    <string name="media_open_app">%1$s öffnen</string>
+    <string name="media_set_up">Zum Einrichten tippen</string>
+    <string name="media_access_reason">Sonet braucht Zugriff auf Benachrichtigungen, um die aktuelle Wiedergabe anzuzeigen und zu steuern. Der Inhalt deiner Benachrichtigungen verlässt dein Gerät nicht.</string>
+    <string name="media_play">Wiedergeben</string>
+    <string name="media_pause">Pausieren</string>
+    <string name="media_previous">Zurück</string>
+    <string name="media_next">Weiter</string>
+    <string name="media_position">Position</string>
     <string name="a11y_open">Öffnen</string>
     <string name="a11y_folder_name">Ordnername</string>
     <string name="a11y_open_folder">Ordner öffnen</string>

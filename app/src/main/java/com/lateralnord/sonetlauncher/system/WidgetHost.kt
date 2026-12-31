@@ -15,6 +15,7 @@ import android.view.ViewConfiguration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.lateralnord.sonetlauncher.data.OwnWidget
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import kotlin.math.hypot
 
@@ -36,6 +37,9 @@ class WidgetHost(
 
         override fun onAppWidgetRemoved(appWidgetId: Int) = onRemoved(appWidgetId)
     }
+
+    /** For Sonet's media controls. */
+    val media = MediaPlayback(context)
 
     /** Whether the wallpaper is light, for the widgets created from then on. Only Sonet's own goes by it. */
     var onLightBackground = false
@@ -82,24 +86,37 @@ class WidgetHost(
         host.stopListening()
     }
 
-    /** The details of Sonet's own widget. */
-    private val ownInfo: AppWidgetProviderInfo? by lazy {
-        manager.getInstalledProvidersForPackage(context.packageName, null).firstOrNull { it.provider == ClockWidget.component(context) }
+    /** The details of Sonet's own widgets. */
+    private val ownInfo: Map<OwnWidget, AppWidgetProviderInfo> by lazy {
+        manager.getInstalledProvidersForPackage(context.packageName, null)
+            .mapNotNull { info -> ownWidget(info)?.let { it to info } }.toMap()
+    }
+
+    /** Which of Sonet's own widgets it is, or null for those of other apps. */
+    fun ownWidget(info: AppWidgetProviderInfo): OwnWidget? = when (info.provider) {
+        ClockWidget.component(context) -> OwnWidget.Clock
+        MediaWidget.component(context) -> OwnWidget.Media
+        else -> null
     }
 
     /** The widget's details, or null if its app is gone. */
-    fun info(widget: PlacedWidget): AppWidgetProviderInfo? = if (widget.isOwn) ownInfo else info(widget.id)
+    fun info(widget: PlacedWidget): AppWidgetProviderInfo? = if (widget.isOwn) ownInfo[widget.own] else info(widget.id)
 
     /** Of a widget the system knows. */
     fun info(id: Int): AppWidgetProviderInfo? = manager.getAppWidgetInfo(id)
 
-    /** A new view of the [widget]. Nobody updates Sonet's own but who has it. [context] is the activity. */
-    fun createView(context: Context, widget: PlacedWidget, info: AppWidgetProviderInfo): WidgetView =
-        if (widget.isOwn) newView(context, info).apply {
+    /**
+     * A new view of the [widget]. Nobody updates Sonet's own but who has it. That of the media controls is
+     * empty, for the home screen to fill. [context] is the activity.
+     */
+    fun createView(context: Context, widget: PlacedWidget, info: AppWidgetProviderInfo): WidgetView = when {
+        !widget.isOwn -> host.createView(context, widget.id, info) as WidgetView
+        widget.own == OwnWidget.Media -> WidgetView(context)
+        else -> newView(context, info).apply {
             setAppWidget(widget.id, info)
             updateAppWidget(ClockWidget.views(context))
         }
-        else host.createView(context, widget.id, info) as WidgetView
+    }
 
     private fun newView(context: Context, info: AppWidgetProviderInfo?) = WidgetView(context).apply {
         if (info?.provider == ClockWidget.component(context)) setOnLightBackground(onLightBackground)

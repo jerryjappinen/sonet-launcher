@@ -136,6 +136,25 @@ class SavedDataTest {
     }
 
     @Test
+    fun `Sonet's media controls are saved as that, and widgets saved before there were any are the clock`() {
+        val files = SavedFiles(mapOf("widgets" to mapOf("widgets" to """[{"id":-3,"slot":"top"}]""")))
+        val store = WidgetStore(files)
+        val clock = store.widgets.value.single()
+        assertEquals(OwnWidget.Clock, clock.own)
+        val media = PlacedWidget(store.widgets.value.nextOwnId(), WidgetSlot.BOTTOM, height = 56f, own = OwnWidget.Media)
+        store.save(listOf(clock, media))
+        assertEquals(listOf(clock, media), WidgetStore(files).widgets.value)
+    }
+
+    @Test
+    fun `the last player is remembered`() {
+        val files = SavedFiles()
+        assertEquals(null, LastPlayerStore(files).packageName.value)
+        LastPlayerStore(files).save("com.example.music")
+        assertEquals("com.example.music", LastPlayerStore(files).packageName.value)
+    }
+
+    @Test
     fun `what a new user changes isn't put back`() {
         val files = SavedFiles()
         LauncherPreferencesStore(files, newUser = true).run {

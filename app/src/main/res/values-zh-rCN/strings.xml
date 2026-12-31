@@ -100,6 +100,16 @@
     <plurals name="clock_notifications">
         <item quantity="other">%d 条通知</item>
     </plurals>
+    <string name="media_widget">媒体控件</string>
+    <string name="media_nothing_playing">当前没有播放内容</string>
+    <string name="media_open_app">打开 %1$s</string>
+    <string name="media_set_up">点按即可设置</string>
+    <string name="media_access_reason">Sonet 需要通知访问权限才能显示和控制正在播放的内容。通知内容不会离开您的设备。</string>
+    <string name="media_play">播放</string>
+    <string name="media_pause">暂停</string>
+    <string name="media_previous">上一个</string>
+    <string name="media_next">下一个</string>
+    <string name="media_position">播放位置</string>
     <string name="a11y_open">打开</string>
     <string name="a11y_folder_name">文件夹名称</string>
     <string name="a11y_open_folder">打开文件夹</string>

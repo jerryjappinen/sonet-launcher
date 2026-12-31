@@ -101,6 +101,16 @@
         <item quantity="one">%d ilmoitus</item>
         <item quantity="other">%d ilmoitusta</item>
     </plurals>
+    <string name="media_widget">Median hallinta</string>
+    <string name="media_nothing_playing">Mitään ei toisteta</string>
+    <string name="media_open_app">Avaa %1$s</string>
+    <string name="media_set_up">Ota käyttöön napauttamalla</string>
+    <string name="media_access_reason">Sonet tarvitsee ilmoitusten käyttöoikeuden näyttääkseen, mitä toistetaan, ja ohjatakseen toistoa. Ilmoitusten sisältö ei poistu laitteeltasi.</string>
+    <string name="media_play">Toista</string>
+    <string name="media_pause">Keskeytä</string>
+    <string name="media_previous">Edellinen</string>
+    <string name="media_next">Seuraava</string>
+    <string name="media_position">Toistokohta</string>
     <string name="a11y_open">Avaa</string>
     <string name="a11y_folder_name">Kansion nimi</string>
     <string name="a11y_open_folder">Avaa kansio</string>
