@@ -1,4 +1,4 @@
-# Publishes docs/ on GitHub Pages, with the README as its index and the privacy policy. Both are
+# Publishes docs/ on GitHub Pages, with the README as its guide, and the privacy policy. Both are
 # copied in here, so they're written once, at the top of the repository.
 name: Pages
 
@@ -31,14 +31,14 @@ jobs:
         with:
           persist-credentials: false
 
-      # The site's header has the README's title. The README's pictures are in docs/ itself, and
-      # its license isn't part of the site.
+      # The site's header has the README's title. The README's pictures are in docs/ itself, one level
+      # up from the guide, and its license isn't part of the site.
       - name: Add the README and the privacy policy
         run: |
-          sed -e '1{/^# /d;}' \
-              -e 's#src="docs/#src="#g' \
+          sed -e '1s/^# .*/# Guide/' \
+              -e 's#src="docs/#src="../#g' \
               -e 's#](LICENSE)#](https://github.com/jerryjappinen/sonet-launcher/blob/main/LICENSE)#g' \
-              README.md > docs/index.md
+              README.md > docs/GUIDE.md
           cp PRIVACY.md docs/PRIVACY.md
 
       # Where the site will be, for its links.

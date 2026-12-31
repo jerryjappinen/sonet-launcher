@@ -29,6 +29,6 @@ play-service-account*.json
 /release-notes.md
 
 # The site's copies of the README and privacy policy, made as it's built.
-/docs/index.md
+/docs/GUIDE.md
 /docs/PRIVACY.md
 /docs/_site/

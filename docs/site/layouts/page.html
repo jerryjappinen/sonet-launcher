@@ -1,34 +1,52 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-color="blue">
 
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if page.title and page.title != site.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
   <link rel="icon" type="image/png" href="{{ '/site/favicon.png' | relative_url }}">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ '/site/fonts/google-sans-flex-rounded.woff2' | relative_url }}">
   <link rel="stylesheet" href="{{ '/site/style.css' | relative_url }}">
+  <script>
+    // The colors picked on the home page, before anything is drawn.
+    try {
+      const saved = localStorage.getItem('sonet-color')
+      if (/^(blue|peach|green|violet|ice|amber)$/.test(saved)) document.documentElement.dataset.color = saved
+    } catch { /* Not allowed to save anything: always the first one. */ }
+  </script>
 </head>
 
-<body>
+<body{% if page.url == '/' %} class="home"{% endif %}>
+  <div class="backdrops" aria-hidden="true">
+    <div data-color="blue"></div>
+    <div data-color="peach"></div>
+    <div data-color="green"></div>
+    <div data-color="violet"></div>
+    <div data-color="ice"></div>
+    <div data-color="amber"></div>
+  </div>
   <header>
     <a class="title" href="{{ '/' | relative_url }}"><img src="{{ '/site/favicon.png' | relative_url }}" alt=""
         width="32" height="32">{{ site.title }}</a>
     <nav>
-      <a href="{{ '/' | relative_url }}" {% if page.url == '/' %} aria-current="page" {% endif %}>About</a>
-      <a href="{{ '/privacy/' | relative_url }}" {% if page.url == '/privacy/' %} aria-current="page" {% endif %}>Privacy
-        policy</a>
+      <a href="{{ '/' | relative_url }}" {% if page.url == '/' %} aria-current="page" {% endif %}>Home</a>
+      <a href="{{ '/guide/' | relative_url }}" {% if page.url == '/guide/' %} aria-current="page" {% endif %}>Guide</a>
+      <a href="{{ '/privacy/' | relative_url }}" {% if page.url == '/privacy/' %} aria-current="page" {% endif %}>Privacy</a>
     </nav>
   </header>
   <main>
     {{ content }}
   </main>
 
+  {% if page.url != '/' %}
   <footer>
     <p>
       <a href="{{ '/' | relative_url }}">Sonet Launcher</a> by <a href="https://jerryjappinen.com" target="_blank"
         rel="noopener noreferrer">Jerry Jäppinen</a>
     </p>
   </footer>
+  {% endif %}
 </body>
 
 </html>
