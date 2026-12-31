@@ -309,6 +309,35 @@ footer a {
   text-decoration: none;
 }
 
+/* On the home page and in the footer. */
+.coffee,
+footer .coffee {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  /* Easy to hit, without a background. */
+  padding-block: 0.4em;
+  border-radius: 0.5rem;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.coffee:hover,
+footer .coffee:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* A cup, in the text's color. */
+.coffee::before {
+  content: "";
+  width: 1.2em;
+  height: 1.2em;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 11h1.5a2.5 2.5 0 0 1 0 5H17M8.5 3v3M12.5 3v3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
 /* Home: the title, and beside it (below it on a phone) a reel of phones. */
 
 .home {
@@ -330,7 +359,7 @@ footer a {
 
 .intro h1 {
   margin: 0;
-  font-size: clamp(2.25rem, 9.5vw, 3rem);
+  font-size: clamp(2rem, 8.75vw, 2.75rem);
   /* A little less round than the rest, which would be too much in this size. */
   font-variation-settings: "ROND" 75;
   font-weight: 700;
@@ -403,6 +432,10 @@ footer a {
 .github svg {
   width: 1.5rem;
   height: 1.5rem;
+}
+
+.author {
+  margin: 1.25rem 0 0;
 }
 
 .showcase {
@@ -499,7 +532,7 @@ footer a {
   opacity: 1;
 }
 
-:is(.slide:focus-visible img, .dots button:focus-visible, .get a:focus-visible) {
+:is(.slide:focus-visible img, .dots button:focus-visible, .get a:focus-visible, .coffee:focus-visible) {
   outline: 3px solid var(--link);
   outline-offset: 3px;
 }
@@ -518,7 +551,7 @@ footer a {
   }
 
   .intro h1 {
-    font-size: clamp(2.5rem, 4.7vw, 4.375rem);
+    font-size: clamp(2.25rem, 4.2vw, 3.875rem);
   }
 
   .badges {
@@ -529,6 +562,10 @@ footer a {
   .get {
     justify-content: flex-start;
     margin-top: 2.25rem;
+  }
+
+  .author {
+    margin-top: 1.5rem;
   }
 
   .play img {
@@ -542,6 +579,6 @@ footer a {
 
   /* The phones beside the title fade out before they get to it. */
   .reel {
-    mask-image: linear-gradient(to right, transparent, #000 22%);
+    mask-image: linear-gradient(to right, transparent, #000 32%);
   }
 }
