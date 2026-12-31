@@ -229,6 +229,8 @@ def more_settings():
     """The last page of the preferences."""
     preferences()
     next_page(2)
+    # To its end: until then, the dots are over the last row.
+    swipe(EMPTY_X, 2000, EMPTY_X, 1700)
 
 
 def dismiss_welcome():
@@ -616,6 +618,160 @@ def dragging():
     picture("dragged")
     restart()
     check("all of it is kept after a restart", (saved("app_groups"), saved("dividers")) == layout and names() == now)
+
+
+def folders_now():
+    """By name, each saved folder's own folder, if it's in one, and its apps' packages."""
+    groups = json.loads(saved("app_groups", "groups"))
+    called = {g["id"]: g["name"] for g in groups}
+    return {g["name"]: (called.get(g.get("parent")), {m.split("/")[0] for m in g["members"]}) for g in groups}
+
+
+def drag_through(start, *stops):
+    """As [drag], with a stop at each place, for as many seconds as its third number says. One that isn't a place is run,
+    and gives the finger's new place if it moves it."""
+    x, y = start
+    sh(f"input motionevent DOWN {x} {y}; sleep 0.9; input motionevent MOVE {x} {y + 40}")
+    for stop in stops:
+        if callable(stop):
+            x, y = stop() or (x, y)
+            continue
+        to_x, to_y, seconds = stop
+        sh("; ".join(f"input motionevent MOVE {x + (to_x - x) * i // 4} {y + (to_y - y) * i // 4}" for i in range(1, 5)) + f"; sleep {seconds}")
+        x, y = to_x, to_y
+    sh(f"input motionevent UP {x} {y}")
+    settle(1.2)
+
+
+MAPS, YOUTUBE, GMAIL, DRIVE = "com.google.android.apps.maps", "com.google.android.youtube", "com.google.android.gm", "com.google.android.apps.docs"
+
+
+def start_nested():
+    """Google with Gmail, Drive and a folder Inner in it, which has Maps and YouTube, and a folder Other."""
+    before = start["shared_prefs/app_groups.xml"].decode()
+    groups = json.loads(next(item.text for item in ET.fromstring(before) if item.get("name") == "groups"))
+    keys = {m.split("/")[0]: m for g in groups for m in g["members"]}
+    others = [keys[p] for p in keys if p not in (MAPS, YOUTUBE, GMAIL, DRIVE)]
+    groups = [
+        {"id": "outer", "name": "Outer", "members": [keys[GMAIL], keys[DRIVE]]},
+        {"id": "inner", "name": "Inner", "members": [keys[MAPS], keys[YOUTUBE]], "parent": "outer"},
+        {"id": "other", "name": "Other", "members": others},
+    ]
+    body = re.sub(r'(<string name="groups">).*?(</string>)', lambda m: m[1] + html.escape(json.dumps(groups)) + m[2], before, flags=re.S)
+    start_with(app_groups=body)
+
+
+@test(animated=True)
+def nested_folders():
+    """Making a folder in a folder, opening and closing it one level at a time"""
+    tap_at(*folder_at("Google"))
+    drag(*middle("Maps"), *middle("YouTube"))
+    check("an app dropped on another in a folder makes a folder", has(text("a11y_folder_name"), "Maps", "YouTube"))
+    sh("input text Travel")
+    press("ENTER")
+    check("the new folder has its name", folders_now().get("Travel") == ("Google", {MAPS, YOUTUBE}))
+    picture("nested-folder")
+    drag(*middle("Maps"), *middle("YouTube"))
+    check("no folder can be made in that one", len(folders_now()) == 2 and has("Maps", "YouTube"))
+    back()
+    check("Back goes to the folder it's in", has("Gmail", "Travel") and not has("Maps"))
+    picture("nested-parent")
+    tap("Travel")
+    check("it opens with a tap", has("Maps") and not has("Gmail"))
+    tap_at(EMPTY_X, 400)
+    check("a tap outside goes back to the folder it's in", has("Gmail", "Travel") and not has("Maps"))
+    swipe_up(*middle("Travel"))
+    check("it opens with a swipe up", has("Maps") and not has("Gmail"))
+    x, y = middle("Maps")
+    swipe(EMPTY_X, y - 300, EMPTY_X, y + 300)
+    check("a swipe down goes back to the folder it's in", has("Gmail", "Travel") and not has("Maps"))
+    tap("Travel")
+    home()
+    check("Home closes both", has("Photos", "Google") and not has("Maps", "Gmail") and not has("Gmail"))
+    restart()
+    tap_at(*folder_at("Google"))
+    check("it's still there after a restart", has("Travel", "Gmail"))
+
+
+@test(animated=True)
+def nested_dragging():
+    """Dragging apps between the home screen, folders and the folders in them"""
+    start_nested()
+    tap_at(*folder_at("Outer"))
+    tap("Inner")
+    x, y = middle("Maps")
+    drag_through((x, y), (x, 1300, 0.8), lambda: picture("nested-one-out"))
+    check("out of a folder in a folder, an app goes to the outer one", folders_now()["Outer"][1] == {GMAIL, DRIVE, MAPS, YOUTUBE})
+    check("the outer one stays open", has("Gmail", "Maps"))
+
+    start_nested()
+    tap_at(*folder_at("Outer"))
+    tap("Inner")
+    x, y = middle("Maps")
+    drag_through((x, y), (x, 1300, 0.8), (x, 300, 0.8), lambda: picture("nested-two-out"))
+    check("further out, it goes to the home screen", has("Maps", "Photos") and not any(MAPS in apps for _, apps in folders_now().values()))
+
+    start_nested()
+    x, y = middle("Clock")
+    outer = folder_at("Outer")
+
+    def over(name, seconds):
+        to_x, to_y = middle(name)
+        sh(f"input motionevent MOVE {to_x} {to_y}; input motionevent MOVE {to_x + 2} {to_y}; sleep {seconds}")
+        return to_x + 2, to_y
+
+    drag_through((x, y), (*outer, 1.6), lambda: over("Inner", 1.6), lambda: picture("nested-held-over"), lambda: over("Maps", 0.5))
+    check("held over a folder and then one in it, an app goes there", len(folders_now()["Inner"][1]) == 3 and has("Clock", "Maps"))
+
+    start_nested()
+    tap_at(*folder_at("Outer"))
+    drag(*middle("Gmail"), *middle("Inner"))
+    check("an app goes into a folder next to it", folders_now()["Inner"] == ("Outer", {MAPS, YOUTUBE, GMAIL}))
+    drag(*middle("Drive"), *middle("Inner"))
+    check("with only that left, it's on the home screen", folders_now().get("Inner") == (None, {MAPS, YOUTUBE, GMAIL, DRIVE}) and "Outer" not in folders_now())
+
+
+@test(animated=True)
+def folder_dragging():
+    """Dragging folders into and out of other folders"""
+    start_nested()
+    tap_at(*folder_at("Outer"))
+    x, y = middle("Inner")
+    drag_through((x, y), (x, 300, 0.8), lambda: picture("nested-folder-out"))
+    check("a folder comes out of a folder", folders_now()["Inner"][0] is None and has("Inner", "Outer", "Photos"))
+    drag(*folder_at("Inner"), *folder_at("Other"))
+    check("a folder goes into another", folders_now()["Inner"][0] == "Other")
+
+    start_nested()
+    tap_at(*folder_at("Outer"))
+    x, y = middle("Inner")
+
+    def over_other():
+        to_x, to_y = folder_at("Other")
+        sh(f"input motionevent MOVE {to_x} {to_y}; sleep 0.5")
+        return to_x, to_y
+
+    drag_through((x, y), (x, 300, 0.6), over_other)
+    check("a folder goes straight from one into another", folders_now()["Inner"][0] == "Other")
+
+    start_nested()
+    drag(*folder_at("Outer"), *folder_at("Other"))
+    now = folders_now()
+    check("a folder goes into another with the one in it, side by side", now["Outer"] == ("Other", {GMAIL, DRIVE}) and now["Inner"] == ("Other", {MAPS, YOUTUBE}))
+    tap_at(*folder_at("Other"))
+    picture("nested-side-by-side")
+    check("both are in it", has("Inner", "Outer"))
+    drag(*middle("Inner"), *middle("Outer"))
+    check("neither goes into the other", {folders_now()[name][0] for name in ("Inner", "Outer")} == {"Other"})
+    home()
+
+    start_nested()
+    tap_at(*folder_at("Outer"))
+    drag(*middle("Gmail"), *middle("Drive"))
+    back()
+    home()
+    now = folders_now()
+    check("a folder of two of the apps leaves the one next to it", now.get(text("new_folder")) == ("Outer", {GMAIL, DRIVE}) and now["Inner"][0] == "Outer")
 
 
 @test

@@ -66,13 +66,13 @@ import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -85,10 +85,10 @@ import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.AppEntry
 import com.lateralnord.sonetlauncher.data.AppGroup
 import com.lateralnord.sonetlauncher.data.AppSections
+import com.lateralnord.sonetlauncher.data.GroupSection
 import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.cleanFolderName
 import com.lateralnord.sonetlauncher.data.withAppIn
-import com.lateralnord.sonetlauncher.system.launchApp
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -116,7 +116,8 @@ private const val FolderSqueeze = 0.1f
  * Shows the open group (or the hidden apps) as a popup; closes itself if the folder disappears
  * (e.g. emptied). An app dragged out of it goes to [onDropOut] with its group (null: hidden).
  * Dragged inside it, an app moves between the folder's sections, or starts a new one, as in the
- * main list; but not onto another app, as there are no folders in folders.
+ * main list. Dropped onto another app, the two become a folder inside this one, unless this one is inside
+ * another already. Folders in the folder come after its apps, and can be dragged out of it.
  */
 @Composable
 internal fun FolderPopupHost(
@@ -129,6 +130,13 @@ internal fun FolderPopupHost(
     pull: FolderPull?,
     // Whether swiping down closes it.
     closeOnSwipe: Boolean,
+    // Whether a folder inside it is open over it, how far this one has faded away behind that and how far
+    // it has shrunk, from 0 to 1.
+    covered: Boolean,
+    cover: () -> Float,
+    coverShrink: () -> Float,
+    // Whether its name flies back to its row as it closes. Not if that's out of view.
+    nameFlies: Boolean,
     // A new folder, to be named as soon as it opens; [onNaming] once it is.
     nameFolder: String?,
     onNaming: () -> Unit,
@@ -139,6 +147,11 @@ internal fun FolderPopupHost(
     locked: Boolean,
     onLongPressEmptySpace: () -> Unit,
     onLongPressEnd: () -> Unit,
+    onOpenApp: (AppEntry) -> Unit,
+    // For the folders in it, which a swipe can open too, if [closeOnSwipe].
+    onOpenFolder: (id: String) -> Unit,
+    folderOpening: FolderOpening?,
+    onFolderDropOut: (AppGroup, DropTarget?) -> Unit,
     // The app being held in the folder, until it leaves the panel: from then on it's [drag]'s. Also
     // one that [drag] brought in, when the folder opened under it: then [drag] has the gesture.
     inside: DragState,
@@ -147,15 +160,17 @@ internal fun FolderPopupHost(
     // An app is held, where it is: shows its quick actions, if they're on.
     onHold: (AppEntry, LandingPlace) -> Unit,
     drag: DragState,
+    // An app was dragged out, and the finger is now there: starts dragging it in [drag]. And the system ended that.
+    onDragOut: (app: AppEntry, pressedAt: Offset, at: Offset) -> Unit,
+    onDragCanceled: () -> Unit,
+    // Dropped on another app or a folder in this one, or in a folder that opened over it.
+    onDropInFolder: (app: AppEntry, from: Offset, target: DropTarget.InGroup) -> Unit,
     onDropOut: (app: AppEntry, groupId: String?, target: DropTarget?) -> Unit,
     // Screen-reader actions for an app in the folder (see folderAppActions).
     appActions: (AppEntry) -> List<CustomAccessibilityAction>,
     /** With the Menu key: see [onMenuKey]. */
     onAppMenuKey: (AppEntry) -> Unit,
-    // Whether an app is being dragged and is still inside the folder.
-    onDraggingInside: (Boolean) -> Unit,
 ) {
-    val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
     // The folder shown: the open one, or, while it animates away, the one just closed.
@@ -164,14 +179,16 @@ internal fun FolderPopupHost(
     val isHidden = shownFolder == HIDDEN_APPS
     val group = shownFolder?.takeUnless { isHidden }?.let(sections::group)
     val apps = if (isHidden) sections.hidden else group?.apps.orEmpty()
+    val nested = group?.nested.orEmpty()
+    val isEmpty = apps.isEmpty() && nested.isEmpty()
 
-    LaunchedEffect(openFolder, apps.isEmpty()) {
-        if (openFolder != null && apps.isEmpty()) onClose()
+    LaunchedEffect(openFolder, isEmpty) {
+        if (openFolder != null && isEmpty) onClose()
     }
     val folderId = shownFolder ?: return
     val landing = LocalLanding.current
     val quickMenu = LocalQuickMenu.current
-    if (apps.isEmpty()) return
+    if (isEmpty) return
 
     val occupied = remember(folderId) { OccupiedAreas() }
     var panel by remember { mutableStateOf(Rect.Zero) }
@@ -179,7 +196,8 @@ internal fun FolderPopupHost(
     var pressedAt by remember { mutableStateOf(Offset.Zero) }
     var draggedOut by remember(folderId) { mutableStateOf(false) }
     val heldApp = inside.dragging
-    val draggingInside = heldApp != null && inside.moved
+    val heldFolder = inside.folder
+    val draggingInside = inside.active && inside.moved
     // Just dropped: shown until the saved sections come back, as in the main list.
     val savedSections = if (isHidden) listOf(MainSection(null, apps)) else group!!.sections
     var settling by remember(folderId) { mutableStateOf<List<MainSection>?>(null) }
@@ -199,8 +217,6 @@ internal fun FolderPopupHost(
     LaunchedEffect(inside.hovered, inside.targetSection) {
         if (inside.moved) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
     }
-    LaunchedEffect(draggingInside) { onDraggingInside(draggingInside) }
-    DisposableEffect(Unit) { onDispose { onDraggingInside(false) } }
     val outMargin = with(density) { DragOutMargin.toPx() }
     val endZone = with(density) { FolderEndDropZone.toPx() }
     SideEffect {
@@ -258,7 +274,7 @@ internal fun FolderPopupHost(
     val currentPull by rememberUpdatedState(pull)
     val flight = remember(landing) { landing?.let { TitleFlight(it) { currentPull?.progress ?: 0f } } }
     LaunchedEffect(flight, folderId, openFolder != null) {
-        if (renaming || draggedOut) flight?.stop()
+        if (renaming || draggedOut || (openFolder == null && !nameFlies)) flight?.stop()
         // With a swipe, it's held from the start instead, right below.
         else if (openFolder == null || currentPull?.opening != true) flight?.fly(folderId, open = openFolder != null)
     }
@@ -283,11 +299,11 @@ internal fun FolderPopupHost(
         // Starts on its way out with a swipe back.
         modifier = Modifier.graphicsLayer {
             val progress = back()
-            scaleX = 1f - FolderBackShrink * progress
+            scaleX = (1f - FolderBackShrink * progress) * (1f - HomeListShrink * coverShrink())
             scaleY = scaleX
-            alpha = 1f - FolderBackShare * progress
+            alpha = (1f - FolderBackShare * progress) * (1f - cover())
             transformOrigin = origin
-        },
+        }.then(if (covered) Modifier.clearAndSetSemantics {} else Modifier),
         // In only once the home screen has (almost) gone; away at once on closing.
         // With a swipe, as far as that has gone: see [FolderPull].
         enter = if (pull?.opening == true) EnterTransition.None else fadeIn(tween(FolderFadeInMillis, delayMillis = FolderFadeInDelayMillis)) +
@@ -312,23 +328,26 @@ internal fun FolderPopupHost(
     LaunchedEffect(draggingInside) {
         val edge = with(density) { AutoScrollEdge.toPx() }
         while (isActive && inside.moved) {
-            val speed = edgeScrollSpeed(inside.pointer.y, edge, screenHeight.roundToInt())
+            // A folder that opened over it scrolls by itself.
+            val speed = if (inside.inFolder) 0f else edgeScrollSpeed(inside.pointer.y, edge, screenHeight.roundToInt())
             if (speed != 0f && listState.scrollBy(speed * AutoScrollStep) != 0f) inside.updateHover()
             withFrameNanos { }
         }
     }
     val contents = remember(folderId) { ListContents() }
+    val currentOnOpenFolder by rememberUpdatedState(onOpenFolder)
     CompositionLocalProvider(LocalListContents provides contents) {
     FolderPopup(
         title = title,
         anchorY = anchorY,
         sections = shownSections,
+        folders = nested,
         listState = listState,
         onDismiss = onClose,
         pull = pull,
         closeOrigin = origin,
         gathered = { maxOf(gathered.value, pull?.folderGone ?: 0f) },
-        canPull = closeOnSwipe && openFolder != null && !renaming && heldApp == null,
+        canPull = closeOnSwipe && openFolder != null && !renaming && !inside.active && !covered,
         hidden = draggedOut,
         atTop = renaming,
         onBounds = { panel = it },
@@ -357,6 +376,14 @@ internal fun FolderPopupHost(
                 minMillis = sheetPressMillis(locked),
                 onLongPress = { onLongPressEmptySpace() },
                 onEnd = onLongPressEnd,
+            ).then(
+                if (folderOpening != null && closeOnSwipe && nested.isNotEmpty()) Modifier.pointerInput(folderOpening, occupied) {
+                    detectSwipeUpFromFolder(
+                        folderOpening,
+                        folderAt = { at -> (occupied.at(at) as? String)?.takeIf { it.startsWith(NESTED_KEY_PREFIX) }?.removePrefix(NESTED_KEY_PREFIX) },
+                        onOpen = { currentOnOpenFolder(it) },
+                    )
+                } else Modifier
             )
         },
         header = {
@@ -398,7 +425,15 @@ internal fun FolderPopupHost(
             )
         },
         endGap = {
-            if (group != null) EndGapRow(
+            // Folders are set apart from the apps, as in the main list.
+            if (nested.isNotEmpty()) {
+                if (shownSections.isNotEmpty()) GapRow(
+                    height = FoldersGap,
+                    active = inside.hovered == DropTarget.NewSection(null),
+                    linePadding = FolderRowPadding,
+                    modifier = Modifier.dropTarget(inside, DropTarget.NewSection(null)),
+                )
+            } else if (group != null) EndGapRow(
                 active = inside.hovered == DropTarget.NewSection(null),
                 lineOffset = FoldersGap / 2,
                 linePadding = FolderRowPadding,
@@ -407,6 +442,66 @@ internal fun FolderPopupHost(
                     DropTarget.NewSection(null),
                     extendBelowPx = with(density) { FolderEndDropZone.toPx() },
                 ),
+            )
+        },
+        folderRow = { section ->
+            val folder = section.group
+            val isHeld = heldFolder?.id == folder.id
+            val pinnable = LocalPinnableContainer.current
+            DisposableEffect(isHeld || draggedOut) {
+                val handle = if (isHeld || draggedOut) pinnable?.pin() else null
+                onDispose { handle?.release() }
+            }
+            FolderRow(
+                section = section,
+                style = style,
+                onOpen = { onOpenFolder(folder.id) },
+                // Hold, then drag clearly out of this folder, for the main list or another folder there.
+                gestures = if (renaming) Modifier else Modifier.longPressDrag(
+                    key = folder.id,
+                    enabled = !locked,
+                    onLongPress = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        pressedAt = it
+                        landing?.cancel()
+                        inside.start(folder, it)
+                    },
+                    onDrag = {
+                        if (!draggedOut) {
+                            inside.move(it)
+                            if (inside.moved && inside.isOut()) {
+                                inside.cancel()
+                                draggedOut = true
+                                haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                drag.start(folder, pressedAt)
+                            }
+                        }
+                        if (draggedOut) drag.move(it)
+                    },
+                    onRelease = {
+                        if (!draggedOut) {
+                            // Only held, it's a tap that took long.
+                            if (inside.finishFolder() == null) onOpenFolder(folder.id)
+                            else landing?.landOn(folder, inside.pointer, LandingPlace.Folder(folder.id))
+                        } else {
+                            val dropped = drag.finishFolder()
+                            onClose()
+                            dropped?.let { (dropped, target) -> onFolderDropOut(dropped, target) }
+                        }
+                    },
+                    onCancel = {
+                        if (inside.moved) landing?.landOn(folder, inside.pointer, LandingPlace.Folder(folder.id))
+                        inside.cancel()
+                        if (draggedOut) drag.cancel()
+                        draggedOut = false
+                    },
+                ),
+                highlighted = inside.hovered == DropTarget.Group(folder.id),
+                pressed = isHeld && !inside.moved,
+                dimmed = isHeld && inside.moved,
+                horizontalPadding = FolderRowPadding,
+                modifier = Modifier.dropTarget(inside, DropTarget.Group(folder.id)),
+                contentModifier = Modifier.occupies(occupied, NESTED_KEY_PREFIX + folder.id),
             )
         },
     ) { app, section ->
@@ -428,7 +523,7 @@ internal fun FolderPopupHost(
                 dot = hasDot(app),
                 trailing = { AppMark(app, style) },
                 style = style,
-                onClick = { onClose(); launchApp(context, app) },
+                onClick = { onOpenApp(app) },
                 // Hold, then drag to another section, or clearly out of the panel (or onto the trash, which may be over
                 // it) to take the app out of the folder. The panel then fades away and the drag carries on in the main list,
                 // dropping just as a main-list app would. A hidden app is unhidden by the drop.
@@ -448,11 +543,11 @@ internal fun FolderPopupHost(
                                 inside.move(it)
                                 if (inside.moved) quickMenu?.close(dragged = true)
                                 val overTrash = inside.moved && drag.boundsOf(DropTarget.Trash)?.contains(it) == true
-                                if (overTrash || !inside.area.contains(it)) {
+                                if (overTrash || inside.isOut()) {
                                     inside.cancel()
                                     draggedOut = true
                                     haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                    drag.start(app, pressedAt, section = null)
+                                    onDragOut(app, pressedAt, it)
                                 }
                             }
                             if (draggedOut) drag.move(it)
@@ -460,6 +555,12 @@ internal fun FolderPopupHost(
                         onRelease = {
                             if (!draggedOut) {
                                 inside.finish()?.let { (dropped, target) ->
+                                    val into = when (target) {
+                                        is DropTarget.InGroup -> target
+                                        is DropTarget.App, is DropTarget.Group -> DropTarget.InGroup(folderId, target)
+                                        else -> null
+                                    }
+                                    if (into != null) return@let onDropInFolder(dropped, inside.pointer, into)
                                     landing?.landOn(dropped, inside.pointer, LandingPlace.InFolder(folderId, dropped.key))
                                     onDropInside(dropped, target)
                                 }
@@ -474,7 +575,10 @@ internal fun FolderPopupHost(
                             if (draggingInside && !draggedOut) landing?.landOn(app, inside.pointer, LandingPlace.InFolder(folderId, app.key))
                             inside.cancel()
                             quickMenu?.close()
-                            if (draggedOut) drag.cancel()
+                            if (draggedOut) {
+                                drag.cancel()
+                                onDragCanceled()
+                            }
                             draggedOut = false
                         },
                     )
@@ -484,6 +588,7 @@ internal fun FolderPopupHost(
                 onClickLabel = stringResource(R.string.a11y_open),
                 accessibilityActions = appActions(app),
                 onMenuKey = { onAppMenuKey(app) },
+                highlighted = inside.hovered == DropTarget.App(app.key),
                 // Like the main list: shrinks and fades a little while held, fades more once dragged.
                 pressed = isHeld && !inside.moved,
                 dimmed = isHeld && inside.moved,
@@ -500,20 +605,17 @@ internal fun FolderPopupHost(
     }
 
     if (flight != null) FlyingTitle(flight, title, style.forFolder(LocalAppListStyle.current))
-
-    // The held app follows the finger inside the folder too. Once it's dragged out, the main
-    // list's drag takes over drawing it.
-    if (heldApp != null && draggingInside && drag.dragging == null) {
-        DragGhost(heldApp, pointer = { inside.pointer }, style = style, iconSize = DragIconSize)
-    }
 }
+
+/** Before a folder's id, for its row inside another folder. */
+private const val NESTED_KEY_PREFIX = "folder:"
 
 /**
  * A group (or the hidden apps) opened over the home screen. Not a panel: the apps sit straight
  * on the wallpaper, in a column narrower than the home screen's list. The home screen's own
  * content fades away behind it (see LauncherScreen). [row] draws each app, and [header] what's
  * above them. Between its [sections] is [divider], and [startGap] and [endGap] (which take no space)
- * are above the first app and below the last.
+ * are above the first app and below the last. After those are the [folders] in it, drawn by [folderRow].
  *
  * The apps appear around [anchorY] (where the folder's row was on screen; mid-screen if null),
  * moved up or down as needed to stay on screen. A list too long for the screen fills its whole
@@ -535,6 +637,7 @@ fun FolderPopup(
     title: String,
     anchorY: Float?,
     sections: List<MainSection>,
+    folders: List<GroupSection>,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     pull: FolderPull? = null,
@@ -549,6 +652,7 @@ fun FolderPopup(
     startGap: @Composable () -> Unit,
     divider: @Composable LazyItemScope.(MainSection, sectionIndex: Int) -> Unit,
     endGap: @Composable () -> Unit,
+    folderRow: @Composable LazyItemScope.(GroupSection) -> Unit,
     row: @Composable LazyItemScope.(AppEntry, MainSection) -> Unit,
 ) {
     // Where each row on screen is, and the area they cover together.
@@ -661,6 +765,13 @@ fun FolderPopup(
                 }
             }
             item(key = END_GAP_KEY) { endGap() }
+            items(folders, key = { NESTED_KEY_PREFIX + it.group.id }) { folder ->
+                val key = NESTED_KEY_PREFIX + folder.group.id
+                Box(Modifier.animateItem().onGloballyPositioned { rowBounds[key] = it.boundsInRoot() }) {
+                    Box(Modifier.graphicsLayer { translationY = gatherBy(key) }) { folderRow(folder) }
+                }
+                DisposableEffect(key) { onDispose { rowBounds.remove(key) } }
+            }
         }
     }
 }

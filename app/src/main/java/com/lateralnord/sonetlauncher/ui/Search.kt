@@ -111,7 +111,7 @@ fun KeyEvent.typedText(): String? {
 
 /** Every app on the home screen and in its folders, but not hidden ones. */
 internal fun searchable(sections: AppSections): List<SearchHit> =
-    (sections.mainApps + sections.groups.flatMap { it.apps } + sections.buttons).map(::SearchHit)
+    (sections.mainApps + sections.groups.flatMap { it.allApps } + sections.buttons).map(::SearchHit)
 
 /** With this many apps or fewer, folders and sections are better than search. */
 private const val FewApps = 30

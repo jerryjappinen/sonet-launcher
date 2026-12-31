@@ -10,8 +10,10 @@ import com.lateralnord.sonetlauncher.data.Wallpaper
 
 /** Everything the home screen can change. Implemented by the ViewModel. */
 interface LauncherActions {
-    /** Returns the new group's id. */
-    fun createGroup(name: String, apps: List<AppEntry>): String
+    /** Returns the new group's id. It's inside the group [parent], if there is one. */
+    fun createGroup(name: String, apps: List<AppEntry>, parent: String? = null): String
+    /** Into another group, [parent], or to the main level. */
+    fun moveGroup(groupId: String, parent: String?)
     /** To the folder's last section, or to its place in [sections], the folder's sections with it. */
     fun addToGroup(groupId: String, app: AppEntry, sections: List<MainSection>? = null)
     fun removeFromGroup(app: AppEntry)

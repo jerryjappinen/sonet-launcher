@@ -324,11 +324,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (next != layout) dividerStore.save(next)
     }
 
-    override fun createGroup(name: String, apps: List<AppEntry>): String {
-        val id = groupStore.create(cleanFolderName(name), apps.map { it.key })
+    override fun createGroup(name: String, apps: List<AppEntry>, parent: String?): String {
+        val id = groupStore.create(cleanFolderName(name), apps.map { it.key }, parent = parent)
         apps.forEach(::unhide)
         return id
     }
+
+    override fun moveGroup(groupId: String, parent: String?) = groupStore.move(groupId, parent)
 
     override fun addToGroup(groupId: String, app: AppEntry, sections: List<MainSection>?) {
         if (sections != null) {

@@ -1,5 +1,6 @@
 package com.lateralnord.sonetlauncher.ui
 
+import android.os.SystemClock
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
@@ -26,6 +27,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.dp
 import com.lateralnord.sonetlauncher.data.AppEntry
+import com.lateralnord.sonetlauncher.data.AppGroup
 import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.withAppIn
 import com.lateralnord.sonetlauncher.data.withNewFirstSection
@@ -39,8 +41,8 @@ sealed interface DropTarget {
     data class App(val key: String) : DropTarget
     data class Group(val id: String) : DropTarget
     /**
-     * A [place] (a section, or the space for a new one) in folder [id], which opened during the drag.
-     * Null: nowhere in particular.
+     * A [place] in folder [id], which opened during the drag: a section, the space for a new one, or an app
+     * or a folder there. Null: nowhere in particular.
      */
     data class InGroup(val id: String, val place: DropTarget?) : DropTarget
     /** A section of the main list or the open folder, by the id of the divider above it (null for the first section). */
@@ -61,15 +63,21 @@ sealed interface DropTarget {
 }
 
 /**
- * Drag-and-drop state for the main list, or inside an open folder, while an app is being dragged.
+ * Drag-and-drop state for the main list, or inside an open folder, while an app or a folder is being dragged.
  * Rows register their on-screen bounds with [dropTarget]; while an app is dragged,
- * [hovered] is the target under the finger. [canGroup]: whether an app can be dropped onto
- * another to group the two. Not inside a folder, as there are no folders in folders.
+ * [hovered] is the target under the finger. [level] is 0 for the main list, 1 for a folder, and 2 for a folder
+ * in a folder. An app can be dropped onto another to group the two, except in the last, as folders
+ * don't go any deeper. A folder can only be dropped onto those in the main list.
  */
 @Stable
-class DragState(private val moveThresholdPx: Float, private val canGroup: Boolean = true) {
+class DragState(private val moveThresholdPx: Float, private val level: Int = 0) {
     var dragging by mutableStateOf<AppEntry?>(null)
         private set
+    /** The folder being dragged, instead of an app. */
+    var folder by mutableStateOf<AppGroup?>(null)
+        private set
+    /** Something is held, if not dragged yet. */
+    val active: Boolean get() = dragging != null || folder != null
     /** Finger position in root (screen) coordinates. */
     var pointer by mutableStateOf(Offset.Zero)
         private set
@@ -93,6 +101,18 @@ class DragState(private val moveThresholdPx: Float, private val canGroup: Boolea
     /** The folder that opened under the finger during this drag, if any: see [enter]. */
     private var entered by mutableStateOf<EnteredFolder?>(null)
     val inFolder: Boolean get() = entered != null
+    /** How many folders it's in: another can have opened in that one. */
+    val depth: Int get() = entered?.let { 1 + it.drag.depth } ?: 0
+    /** Another state has the gesture: this is for the folder it has entered. */
+    var visiting by mutableStateOf(false)
+        private set
+    /** Where the finger was once this folder was back after one inside it, until it has been over this one's apps. */
+    private var returnedAt: Offset? = null
+    private var returnedTime = 0L
+    private fun onReturned() {
+        returnedAt = pointer
+        returnedTime = SystemClock.uptimeMillis()
+    }
 
     private class EnteredFolder(val id: String, val drag: DragState, val onLeave: () -> Unit) {
         /** The finger has been over the folder's apps: they may not be right under it at first. */
@@ -114,30 +134,65 @@ class DragState(private val moveThresholdPx: Float, private val canGroup: Boolea
         pointer = position
     }
 
+    /** The same for a folder. */
+    fun start(folder: AppGroup, position: Offset) {
+        cancel()
+        this.folder = folder
+        start = position
+        pointer = position
+    }
+
+    /**
+     * Whether the finger has left the folder this is for. If it has just left one inside it, this one is
+     * the next stop, however fast it goes. It may not be over this one's apps either, so once this
+     * one has had time to show, it has to go on for a while.
+     */
+    fun isOut(): Boolean {
+        if (inFolder) return false
+        if (returnedAt != null && SystemClock.uptimeMillis() - returnedTime < ReturnMillis) {
+            returnedAt = pointer
+            return false
+        }
+        if (area.contains(pointer)) {
+            returnedAt = null
+            return false
+        }
+        return returnedAt?.let { (pointer - it).getDistance() > moveThresholdPx * LeaveThresholds } ?: true
+    }
+
     fun move(position: Offset) {
         pointer = position
         if (!moved && (position - start).getDistance() > moveThresholdPx) moved = true
         updateHover()
         val folder = entered ?: return
         if (hovered == DropTarget.Trash) {
-            folder.drag.hovered = null
+            folder.drag.clearHover()
             return
         }
         folder.drag.move(position)
-        if (folder.drag.area.contains(position)) folder.reached = true else if (folder.reached) leave()
+        if (!folder.drag.isOut()) folder.reached = folder.reached || folder.drag.area.contains(position)
+        else if (folder.reached) leave()
+    }
+
+    private fun clearHover() {
+        hovered = null
+        entered?.drag?.clearHover()
     }
 
     /**
      * Carries on in folder [id], which has just opened over the list: until the finger leaves the
      * folder again, what's under it is up to [folder], the state for drags inside it. The app is in
      * [section] of it (null: it's not in this folder yet). [onLeave] is to close the folder, also
-     * if the drag is canceled.
+     * if the drag is canceled. [returned]: from a folder inside it.
      */
-    fun enter(id: String, folder: DragState, section: DropTarget.Section?, onLeave: () -> Unit) {
+    fun enter(id: String, folder: DragState, section: DropTarget.Section?, returned: Boolean = false, onLeave: () -> Unit) {
         val app = dragging ?: return
+        moved = true
         folder.start(app, pointer, section)
         folder.moved = true
-        entered = EnteredFolder(id, folder, onLeave)
+        folder.visiting = true
+        if (returned) folder.onReturned()
+        entered = EnteredFolder(id, folder, onLeave).also { it.reached = returned }
         hovered = null
     }
 
@@ -146,6 +201,7 @@ class DragState(private val moveThresholdPx: Float, private val canGroup: Boolea
         entered = null
         folder.drag.cancel()
         folder.onLeave()
+        onReturned()
     }
 
     /**
@@ -163,8 +219,12 @@ class DragState(private val moveThresholdPx: Float, private val canGroup: Boolea
     }
 
     private fun targetAtPointer(): DropTarget? {
-        val app = dragging
-        if (!moved || app == null) return null
+        if (!moved) return null
+        folder?.let { held ->
+            if (level > 0) return null
+            return bounds.entries.firstOrNull { (target, rect) -> target is DropTarget.Group && target.id != held.id && rect.contains(pointer) }?.key
+        }
+        val app = dragging ?: return null
         // Everything else is behind the folder.
         if (inFolder) return DropTarget.Trash.takeIf { bounds[it]?.contains(pointer) == true }
         val self = DropTarget.App(app.key)
@@ -176,7 +236,7 @@ class DragState(private val moveThresholdPx: Float, private val canGroup: Boolea
         val margin = rect.height / 4
         val nearEdge = pointer.y < rect.top + margin || pointer.y > rect.bottom - margin
         return when {
-            edge != null && (!canGroup || nearEdge || target == self) -> edge
+            edge != null && (level == 2 || nearEdge || target == self) -> edge
             target == self -> null
             else -> target
         }
@@ -191,7 +251,7 @@ class DragState(private val moveThresholdPx: Float, private val canGroup: Boolea
         val folder = entered
         if (folder != null && hovered == null) {
             entered = null
-            val result = folder.drag.finish()?.let { (app, place) -> app to DropTarget.InGroup(folder.id, place) }
+            val result = folder.drag.finish()?.let { (app, place) -> app to (place as? DropTarget.InGroup ?: DropTarget.InGroup(folder.id, place)) }
             cancel()
             return result
         }
@@ -200,9 +260,19 @@ class DragState(private val moveThresholdPx: Float, private val canGroup: Boolea
         return result
     }
 
+    /** The same for a folder: where it was dropped, if that's on another one. */
+    fun finishFolder(): Pair<AppGroup, DropTarget?>? {
+        val result = folder?.takeIf { moved }?.let { it to hovered }
+        cancel()
+        return result
+    }
+
     fun cancel() {
         leave()
         dragging = null
+        folder = null
+        visiting = false
+        returnedAt = null
         ownSection = null
         targetSection = null
         moved = false
@@ -223,6 +293,11 @@ class DragState(private val moveThresholdPx: Float, private val canGroup: Boolea
         edgeTargets.remove(target)
     }
 }
+
+/** How far to go on to leave a folder too, right after leaving one inside it: this many times what counts as moving. */
+private const val LeaveThresholds = 6
+/** How long a folder stays at least, after one inside it. */
+private const val ReturnMillis = 400L
 
 /**
  * Marks a row as a drop target, tracking its position as the list scrolls. [edge], if given,

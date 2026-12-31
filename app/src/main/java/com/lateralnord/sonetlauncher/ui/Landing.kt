@@ -22,7 +22,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.dp
-import com.lateralnord.sonetlauncher.data.AppEntry
+import com.lateralnord.sonetlauncher.data.Draggable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -37,7 +37,7 @@ sealed interface LandingPlace {
     data class OnButton(val app: String) : LandingPlace
     /** In the open [folder], or the hidden apps. */
     data class InFolder(val folder: String, val app: String) : LandingPlace
-    /** A folder's row in the main list. */
+    /** A folder's row in the main list, or in the folder it's in. */
     data class Folder(val id: String) : LandingPlace
     /** The name at the top of the open folder: see [TitleFlight]. */
     data class FolderTitle(val id: String) : LandingPlace
@@ -48,14 +48,14 @@ sealed interface LandingPlace {
 }
 
 /**
- * An app that was just dropped, on its way from the finger to its place. Its icon there stays unseen
+ * An app (or a folder) that was just dropped, on its way from the finger to its place. Its icon there stays unseen
  * until this one has landed on it. [onLanded] is for when it has. [nudgeVelocity], in pixels per second,
  * is how hard it pushes a folder that it disappears into.
  */
 @Stable
 class Landing(private val scope: CoroutineScope, private val nudgeVelocity: Float, private val onLanded: () -> Unit) {
     /** The app on its way, if there is one. */
-    var app by mutableStateOf<AppEntry?>(null)
+    var app by mutableStateOf<Draggable?>(null)
         private set
     /** Where the finger let go of it. */
     var from = Offset.Zero
@@ -77,7 +77,7 @@ class Landing(private val scope: CoroutineScope, private val nudgeVelocity: Floa
     private val nudge = Animatable(Offset.Zero, Offset.VectorConverter)
 
     /** [app] lands on [place], wherever that is by then. If it isn't on screen, the app fades away. */
-    fun landOn(app: AppEntry, from: Offset, place: LandingPlace) = start(app, from, place, null) {
+    fun landOn(app: Draggable, from: Offset, place: LandingPlace) = start(app, from, place, null) {
         // It may only get there once the change is saved.
         val there = withTimeoutOrNull(PlaceTimeout) { while (boundsOf(place) == null) withFrameNanos { } } != null
         if (there) {
@@ -89,12 +89,12 @@ class Landing(private val scope: CoroutineScope, private val nudgeVelocity: Floa
     }
 
     /** [app] disappears into what's at [bounds], such as the trash. */
-    fun landIn(app: AppEntry, from: Offset, bounds: Rect?) = start(app, from, null, bounds) {
+    fun landIn(app: Draggable, from: Offset, bounds: Rect?) = start(app, from, null, bounds) {
         if (bounds != null) progress.animateTo(1f, tween(IntoMillis)) else fade.animateTo(0f, tween(IntoMillis))
     }
 
     /** [app] disappears into [folder], which gives way a little, in the direction the app came in, and springs back. */
-    fun landIn(app: AppEntry, from: Offset, folder: LandingPlace.Folder) {
+    fun landIn(app: Draggable, from: Offset, folder: LandingPlace.Folder) {
         val bounds = boundsOf(folder)
         landIn(app, from, bounds)
         if (bounds == null) return
@@ -117,7 +117,7 @@ class Landing(private val scope: CoroutineScope, private val nudgeVelocity: Floa
     /** How far [place] is pushed from where it belongs. */
     internal fun nudgeOf(place: LandingPlace): Offset = if (nudged == place) nudge.value else Offset.Zero
 
-    private fun start(app: AppEntry, from: Offset, to: LandingPlace?, into: Rect?, fly: suspend () -> Unit) {
+    private fun start(app: Draggable, from: Offset, to: LandingPlace?, into: Rect?, fly: suspend () -> Unit) {
         job?.cancel()
         this.app = app
         this.from = from
@@ -184,7 +184,10 @@ class Landing(private val scope: CoroutineScope, private val nudgeVelocity: Floa
     }
 
     internal fun register(place: LandingPlace, coordinates: LayoutCoordinates) { places[place] = coordinates }
-    internal fun unregister(place: LandingPlace) { places.remove(place) }
+    /** Not if it's somewhere else by now, as a folder that was moved to another level. */
+    internal fun unregister(place: LandingPlace, coordinates: LayoutCoordinates?) {
+        if (places[place] === coordinates) places.remove(place)
+    }
 }
 
 internal data class LandingFrame(val topLeft: Offset, val scale: Float, val alpha: Float)
@@ -196,8 +199,9 @@ val LocalLanding = staticCompositionLocalOf<Landing?> { null }
 fun Modifier.landingPlace(place: LandingPlace?): Modifier {
     val landing = LocalLanding.current
     if (landing == null || place == null) return this
-    DisposableEffect(landing, place) { onDispose { landing.unregister(place) } }
-    return onPlaced { landing.register(place, it) }.graphicsLayer {
+    val mine = remember(landing, place) { CoordinatesHolder() }
+    DisposableEffect(landing, place) { onDispose { landing.unregister(place, mine.coordinates) } }
+    return onPlaced { mine.coordinates = it; landing.register(place, it) }.graphicsLayer {
         alpha = landing.alphaOf(place)
         val nudge = landing.nudgeOf(place)
         translationX = nudge.x
