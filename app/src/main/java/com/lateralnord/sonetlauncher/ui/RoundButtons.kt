@@ -239,7 +239,7 @@ private val ButtonDotRim = 1.5.dp
 private val IconShape.diagonalEdge: Float
     get() = when (this) {
         IconShape.Circle -> 0.707f
-        IconShape.Square -> 0.824f
+        IconShape.Square -> 0.772f
         IconShape.FourSided -> 0.85f
         IconShape.SevenSided -> 0.7f
     }
