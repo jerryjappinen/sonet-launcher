@@ -161,7 +161,8 @@ class MainActivity : ComponentActivity() {
     /**
      * Adds a widget picked in the home screen's sheet: gets an id for it, binds it (asking the user
      * for permission the first time, if needed), runs its setup screen if it has one, then
-     * places it in [slot] (see [WidgetSlot]), at [index] among the widgets there if given.
+     * places it in [slot] (see [WidgetSlot]), at [index] among the widgets there if given. Sonet's own
+     * go to the top instead, unless there's an [index].
      */
     private fun addWidget(info: AppWidgetProviderInfo, slot: String, index: Int?) {
         cancelPendingWidget()
