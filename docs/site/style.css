@@ -386,6 +386,12 @@ footer a {
   height: 3.5rem;
 }
 
+.soon {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
 .get .github {
   width: 3rem;
   height: 3rem;
