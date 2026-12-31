@@ -31,7 +31,7 @@ enum class AppListStyle {
 enum class IconShape {
     /** What it is if nothing is saved. */
     Circle,
-    /** A squircle, with very round corners. What new users start with. */
+    /** A squircle, as on Samsung's phones. What new users start with. */
     Square,
     /** A soft square with its sides curving in. */
     FourSided,

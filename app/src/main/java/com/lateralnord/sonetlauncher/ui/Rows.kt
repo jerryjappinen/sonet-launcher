@@ -19,6 +19,8 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.graphics.shapes.Cubic
+import androidx.graphics.shapes.Feature
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -704,7 +706,7 @@ val LocalLocked = compositionLocalOf { false }
 /** The shape of colored app icons and the round buttons. */
 val LocalIconShape = compositionLocalOf { IconShape.Circle }
 
-/** This shape to clip to or draw: Material's own, as in the Pixel launcher's settings. */
+/** This shape to clip to or draw: Material's own, as in the Pixel launcher's settings, but for the squircle. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IconShape.toShape(): Shape = when (this) {
@@ -717,10 +719,34 @@ fun IconShape.toShape(): Shape = when (this) {
 internal val IconShape.polygon: RoundedPolygon
     get() = when (this) {
         IconShape.Circle -> MaterialShapes.Circle
-        IconShape.Square -> MaterialShapes.Square
+        IconShape.Square -> Squircle
         IconShape.FourSided -> MaterialShapes.Cookie4Sided
         IconShape.SevenSided -> MaterialShapes.Cookie7Sided
     }
+
+/**
+ * The shape of icons on Samsung's phones (One UI 9), measured from a screenshot: a single curve for each
+ * quarter, from the middle of one side to the middle of the next, so that no side is quite straight.
+ */
+private val Squircle: RoundedPolygon by lazy {
+    val sides = listOf(Offset(1f, 0f), Offset(0f, 1f), Offset(-1f, 0f), Offset(0f, -1f))
+    fun Offset.inBox() = Offset(0.5f + x / 2, 0.5f + y / 2)
+    RoundedPolygon(
+        features = sides.indices.map { i ->
+            val side = sides[i]
+            val next = sides[(i + 1) % sides.size]
+            val (from, to) = side.inBox() to next.inBox()
+            val control0 = (side + next * SquirclePull).inBox()
+            val control1 = (next + side * SquirclePull).inBox()
+            Feature.buildConvexCorner(listOf(Cubic(from.x, from.y, control0.x, control0.y, control1.x, control1.y, to.x, to.y)))
+        },
+        centerX = 0.5f,
+        centerY = 0.5f,
+    )
+}
+
+/** How far towards the corner each curve is pulled: 0.55 would make a circle, and 1 nearly a square. */
+private const val SquirclePull = 0.725f
 
 /** Whether app icons show in their own colors ("Color icons", with "Left with icons"). */
 val LocalColoredIcons = compositionLocalOf { false }
