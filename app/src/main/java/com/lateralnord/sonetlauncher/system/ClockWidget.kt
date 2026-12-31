@@ -121,6 +121,8 @@ class ClockWidget : AppWidgetProvider() {
             }
             val timeSize = sizes.time(width, height - below, look.textHeight, centered)
             time.setTextSize(TypedValue.COMPLEX_UNIT_PX, timeSize)
+            // Never on two lines: as wide as the text is, large text can still be a hair too wide, and AM or PM would be gone.
+            time.setHorizontallyScrolling(true)
             // Not over what's below it, which a screen reader could then read first.
             time.setPlace(top = -sizes.spaceAbove(timeSize).roundToInt(), height = sizes.viewHeight(timeSize).roundToInt())
             // As it comes and goes, the text has less room than it needs: it's then partly over what's below.
