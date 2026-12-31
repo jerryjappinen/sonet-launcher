@@ -98,6 +98,11 @@
     <string name="lock_down">Blocca</string>
     <string name="remove_widget">Rimuovi widget</string>
     <string name="clock_widget">Ora e data</string>
+    <plurals name="clock_notifications">
+        <item quantity="one">%d notifica</item>
+        <item quantity="many">%d di notifiche</item>
+        <item quantity="other">%d notifiche</item>
+    </plurals>
     <string name="a11y_open">Apri</string>
     <string name="a11y_folder_name">Nome della cartella</string>
     <string name="a11y_open_folder">Apri cartella</string>

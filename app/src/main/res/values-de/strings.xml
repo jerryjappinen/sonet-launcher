@@ -98,6 +98,10 @@
     <string name="lock_down">Sperren</string>
     <string name="remove_widget">Widget entfernen</string>
     <string name="clock_widget">Uhrzeit und Datum</string>
+    <plurals name="clock_notifications">
+        <item quantity="one">%d Benachrichtigung</item>
+        <item quantity="other">%d Benachrichtigungen</item>
+    </plurals>
     <string name="a11y_open">Öffnen</string>
     <string name="a11y_folder_name">Ordnername</string>
     <string name="a11y_open_folder">Ordner öffnen</string>

@@ -98,6 +98,10 @@
     <string name="lock_down">Κλείδωμα</string>
     <string name="remove_widget">Κατάργηση γραφικού στοιχείου</string>
     <string name="clock_widget">Ώρα και ημερομηνία</string>
+    <plurals name="clock_notifications">
+        <item quantity="one">%d ειδοποίηση</item>
+        <item quantity="other">%d ειδοποιήσεις</item>
+    </plurals>
     <string name="a11y_open">Άνοιγμα</string>
     <string name="a11y_folder_name">Όνομα φακέλου</string>
     <string name="a11y_open_folder">Άνοιγμα φακέλου</string>

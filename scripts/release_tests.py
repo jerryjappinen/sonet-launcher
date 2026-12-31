@@ -293,6 +293,9 @@ def saved(file, key=None):
 NONE_HIDDEN = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="defaults_seeded" value="true" /></map>'
 
 
+NO_WIDGETS = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="widgets">[]</string></map>'
+
+
 def start_with(**files):
     """Opens Sonet with the settings from the start, but with these files in place of its own."""
     sh(f"am force-stop {APP}")
@@ -332,7 +335,9 @@ def welcome():
     wait_for("the greeting goes", lambda: not has(text("welcome_greeting")) and not has(text("welcome_hint")), 12)
     wait_for("it's over for good", lambda: saved("welcome", "step") == "Done")
     now = names()
-    check("the first apps are Contacts, Messages and Phone", now[:1] == ["Contacts"] and now.index("Contacts") < now.index("Messages") < now.index("Phone") < now.index("Calendar"))
+    clock = [e for e in screen() if re.match(r"\d+:\d\d", e.name or "") and not e.clickable and 200 < e.top < element("Contacts").top]
+    check("the time is above the apps", len(clock) == 1)
+    check("the first apps are Contacts, Messages and Phone", now.index("Contacts") < now.index("Messages") < now.index("Phone") < now.index("Calendar"))
     check("Google's apps are in a folder", "Google" in now and "Gmail" not in now)
     check("the camera is a round button", "Camera" in now)
     look = {key: saved("launcher_preferences", key) for key in ("app_list_style", "icon_shape", "strong_overlay", "hide_status_bar")}
@@ -340,6 +345,11 @@ def welcome():
     picture("home")
     restart()
     check("it isn't shown again", at_home() and not has(text("welcome_hint")))
+    long_press_widget(clock[0].top + 40)
+    tap(text("remove_widget"))
+    home()
+    restart()
+    check("the time stays away once it's removed", not any(re.match(r"\d+:\d\d", e.name or "") and 200 < e.top for e in screen()))
 
 
 @test
@@ -893,6 +903,70 @@ def widget_snapping():
 
 
 @test
+def clock_notifications():
+    """The clock widget says how many notifications there are, and a tap on that opens them"""
+    if device.AVD != "Big_phone":
+        raise Skipped("Sonet only gets notification access on Big_phone")
+    # Only until Sonet's data is cleared for the next test: Android takes it away then.
+    sh(f"cmd notification allow_listener {APP}/{APP}.system.NotificationDotsService")
+    wait_for("Sonet gets notification access", lambda: f"{APP}/" in sh("settings get secure enabled_notification_listeners"), 3)
+    # It checks when it's opened.
+    restart()
+
+    def lines():
+        """What the widget says below the time."""
+        first = element("Contacts").top
+        found = [e for e in screen() if 200 < e.top < first and e.name and re.search(r"\d", e.name) and ":" not in e.name]
+        return [e.name for e in found]
+
+    def count():
+        said = next((re.match(r"(\d+) notifications?$", line) for line in lines() if "notification" in line), None)
+        return int(said[1]) if said else 0
+
+    def post(tag):
+        sh(f"cmd notification post -t Test {tag} Hello")
+
+    def put_away(tag):
+        """Those from here can't be removed, only snoozed."""
+        for key in set(re.findall(rf"key=(\S*\|{tag}\|\d+)", sh("dumpsys notification"))):
+            sh(f"cmd notification snooze --for 3600000 '{key}'")
+
+    press_empty()
+    tap(text("clock_widget"))
+    time.sleep(1)
+    check("it needs no permission", in_front() == APP)
+    home()
+    day = sh("date +%-d").strip()
+    check("with Notifications off, there's the date", count() == 0 and any(day in line for line in lines()))
+    preferences()
+    tap(text("notification_dots"))
+    home()
+    time.sleep(1)
+    before = count()
+    # New each time, as snoozed ones stay away.
+    tags = [f"sonet{int(time.time())}{n}" for n in "ab"]
+    try:
+        for n, tag in enumerate(tags, 1):
+            post(tag)
+            wait_for(f"it says there's {n} more", lambda: count() == before + n, 5)
+        check("not the date too", len(lines()) == 1)
+        picture("clock-notifications")
+        tap(lines()[0])
+        wait_for("a tap opens the notifications", shade_open, 3)
+        sh("cmd statusbar collapse")
+        settle(1)
+        put_away(tags[0])
+        wait_for("it counts down as one goes", lambda: count() == before + 1, 5)
+    finally:
+        for tag in tags:
+            put_away(tag)
+    preferences()
+    tap(text("notification_dots"))
+    home()
+    wait_for("the date is back with Notifications off", lambda: count() == 0 and any(day in line for line in lines()), 5)
+
+
+@test
 def clock_widget():
     """Sonet's own widget: first in the list, with the time and date as the language has them"""
     def texts():
@@ -905,18 +979,21 @@ def clock_widget():
     press_empty()
     check("it's the first one", next(e.name for e in screen() if e.name in (name, WIDGET)) == name and element(name).left < 100)
     tap(name)
-    time.sleep(2)
-    if in_front() != APP:
-        back()
-        raise Skipped("Android asks whether Sonet may add widgets. Add one by hand once, with Always allow ticked")
+    time.sleep(1)
+    check("it needs no permission", in_front() == APP)
     home()
     day = sh("date +%-d").strip()
     clock, date = texts()
     check("the time is on the left", ":" in clock.name and clock.left < 200)
     check("the date is below it", date.name.endswith(f" {day}") and date.top >= clock.bottom - 10 and abs(date.left - clock.left) < 30)
     picture("clock-widget")
+    # It opens where it was last, if it's not asked for anything else.
+    sh("am start -a android.intent.action.SHOW_TIMERS -p com.google.android.deskclock")
+    time.sleep(1.5)
+    home()
     tap(clock.name)
     wait_for("a tap opens the clock app", lambda: "deskclock" in in_front(), 5)
+    wait_for("where it has the time", lambda: any(n.get("selected") == "true" and "World Clock" in (n.get("text"), n.get("content-desc")) for n in device.read_screen().iter("node")), 5)
     home()
 
     device.language("fi")
@@ -1505,6 +1582,8 @@ def finish_welcome():
     wait_for("the welcome ends", lambda: saved("welcome", "step") == "Done", 12)
     time.sleep(3)
     start.update(device.settings())
+    # Without the widget that new users have, so that each test has the list as it needs it. See [welcome].
+    start["shared_prefs/widgets.xml"] = NO_WIDGETS.encode()
 
 
 def write_gallery():

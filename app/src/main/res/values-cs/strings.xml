@@ -98,6 +98,12 @@
     <string name="lock_down">Zamknout</string>
     <string name="remove_widget">Odstranit widget</string>
     <string name="clock_widget">Čas a datum</string>
+    <plurals name="clock_notifications">
+        <item quantity="one">%d oznámení</item>
+        <item quantity="few">%d oznámení</item>
+        <item quantity="many">%d oznámení</item>
+        <item quantity="other">%d oznámení</item>
+    </plurals>
     <string name="a11y_open">Otevřít</string>
     <string name="a11y_folder_name">Název složky</string>
     <string name="a11y_open_folder">Otevřít složku</string>

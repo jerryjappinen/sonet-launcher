@@ -98,6 +98,11 @@
     <string name="lock_down">Verrouiller</string>
     <string name="remove_widget">Supprimer le widget</string>
     <string name="clock_widget">Heure et date</string>
+    <plurals name="clock_notifications">
+        <item quantity="one">%d notification</item>
+        <item quantity="many">%d de notifications</item>
+        <item quantity="other">%d notifications</item>
+    </plurals>
     <string name="a11y_open">Ouvrir</string>
     <string name="a11y_folder_name">Nom du dossier</string>
     <string name="a11y_open_folder">Ouvrir le dossier</string>

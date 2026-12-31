@@ -30,6 +30,7 @@ import com.lateralnord.sonetlauncher.data.WelcomeStep
 import com.lateralnord.sonetlauncher.data.WelcomeStore
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.data.WidgetStore
+import com.lateralnord.sonetlauncher.data.nextOwnId
 import com.lateralnord.sonetlauncher.system.NotificationDots
 import com.lateralnord.sonetlauncher.system.currentWallpaperId
 import com.lateralnord.sonetlauncher.system.isDefaultHome
@@ -80,7 +81,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val dividerStore = DividerStore(application)
     private val hiddenStore = HiddenAppsStore(application)
     private val preferencesStore = LauncherPreferencesStore(application, newUser = !groupStore.defaultsSeeded)
-    private val widgetStore = WidgetStore(application)
+    private val widgetStore = WidgetStore(application, newUser = !groupStore.defaultsSeeded)
     private val slotsStore = ButtonSlotsStore(application)
     val widgetHost = WidgetHost(application, onRemoved = ::removeWidget)
 
@@ -157,7 +158,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         // (Not while a profile is locked or switched off: its widgets can't be found then, but
         // they come back.)
         val saved = widgetStore.widgets.value
-        val placed = if (repository.allProfilesUnlocked()) saved.filter { widgetHost.info(it.id) != null } else saved
+        val placed = if (repository.allProfilesUnlocked()) saved.filter { widgetHost.info(it) != null } else saved
         if (placed != saved) widgetStore.save(placed)
         widgetHost.deleteAllExcept(placed.mapTo(HashSet()) { it.id })
 
@@ -259,7 +260,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         // Nor are its widgets any use. Android doesn't say so, and lists them until it restarts.
         val users = installed.profiles.mapTo(HashSet()) { it.user }
         widgetStore.widgets.value
-            .filter { widget -> widgetHost.info(widget.id)?.let { it.profile !in users } ?: false }
+            .filter { widget -> widgetHost.info(widget)?.let { it.profile !in users } ?: false }
             .forEach { removeWidget(it.id) }
 
         val placed = profileApps.placed
@@ -452,11 +453,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** A widget whose add was canceled, or that's being removed: the system can forget it. */
     fun discardWidget(id: Int) = widgetHost.host.deleteAppWidgetId(id)
 
+    /** Sonet's own needs nothing from the system. Where it goes is as for [placeWidget]. */
+    fun placeOwnWidget(slot: String, index: Int?) = placeWidget(widgets.value.nextOwnId(), slot, index)
+
     override fun saveWidgets(widgets: List<PlacedWidget>) = widgetStore.save(widgets)
 
     override fun removeWidget(id: Int) {
-        widgetStore.save(widgetStore.widgets.value.filterNot { it.id == id })
-        discardWidget(id)
+        val (removed, kept) = widgetStore.widgets.value.partition { it.id == id }
+        widgetStore.save(kept)
+        if (removed.none { it.isOwn }) discardWidget(id)
     }
 
     override fun renameGroup(groupId: String, name: String) = groupStore.rename(groupId, cleanFolderName(name))

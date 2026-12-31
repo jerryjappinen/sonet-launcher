@@ -29,6 +29,24 @@
         android:format12Hour="EEEE"
         android:format24Hour="EEEE"
         android:maxLines="1"
-        android:textColor="@color/clock_date_on_light"
+        android:textColor="@android:color/system_accent1_900"
         android:textSize="18sp" />
+
+    <!-- In place of the date. Its padding makes it easier to tap, without moving anything. -->
+    <TextView
+        android:id="@+id/clock_notifications"
+        style="@style/ClockWidgetText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="-20dp"
+        android:layout_marginEnd="-20dp"
+        android:layout_marginBottom="-12dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="12dp"
+        android:textColor="@android:color/system_accent1_600"
+        android:textSize="18sp"
+        android:visibility="gone" />
 </LinearLayout>

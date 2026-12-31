@@ -98,6 +98,9 @@
     <string name="lock_down">ロック</string>
     <string name="remove_widget">ウィジェットを削除</string>
     <string name="clock_widget">時刻と日付</string>
+    <plurals name="clock_notifications">
+        <item quantity="other">%d 件の通知</item>
+    </plurals>
     <string name="a11y_open">開く</string>
     <string name="a11y_folder_name">フォルダ名</string>
     <string name="a11y_open_folder">フォルダを開く</string>

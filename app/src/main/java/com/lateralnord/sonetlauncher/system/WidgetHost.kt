@@ -15,6 +15,7 @@ import android.view.ViewConfiguration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.lateralnord.sonetlauncher.data.PlacedWidget
 import kotlin.math.hypot
 
 /**
@@ -31,7 +32,7 @@ class WidgetHost(
 
     val host: AppWidgetHost = object : AppWidgetHost(context.applicationContext, HOST_ID) {
         override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo?): AppWidgetHostView =
-            WidgetView(context).apply { if (appWidget?.provider == ClockWidget.component(context)) setOnLightBackground(onLightBackground) }
+            newView(context, appWidget)
 
         override fun onAppWidgetRemoved(appWidgetId: Int) = onRemoved(appWidgetId)
     }
@@ -63,8 +64,46 @@ class WidgetHost(
             .also { hasWidgets = it.isNotEmpty() }
     }
 
+    private val token = Any()
+
+    /** Widgets update from then on, until [stopListening]. */
+    fun startListening() {
+        listening = token
+        host.startListening()
+    }
+
+    /**
+     * Not if another home screen has started since, as when Sonet was opened like any other app and then
+     * with Home. To Android they're the same, so its widgets would stop too.
+     */
+    fun stopListening() {
+        if (listening !== token) return
+        listening = null
+        host.stopListening()
+    }
+
+    /** The details of Sonet's own widget. */
+    private val ownInfo: AppWidgetProviderInfo? by lazy {
+        manager.getInstalledProvidersForPackage(context.packageName, null).firstOrNull { it.provider == ClockWidget.component(context) }
+    }
+
     /** The widget's details, or null if its app is gone. */
+    fun info(widget: PlacedWidget): AppWidgetProviderInfo? = if (widget.isOwn) ownInfo else info(widget.id)
+
+    /** Of a widget the system knows. */
     fun info(id: Int): AppWidgetProviderInfo? = manager.getAppWidgetInfo(id)
+
+    /** A new view of the [widget]. Nobody updates Sonet's own but who has it. [context] is the activity. */
+    fun createView(context: Context, widget: PlacedWidget, info: AppWidgetProviderInfo): WidgetView =
+        if (widget.isOwn) newView(context, info).apply {
+            setAppWidget(widget.id, info)
+            updateAppWidget(ClockWidget.views(context))
+        }
+        else host.createView(context, widget.id, info) as WidgetView
+
+    private fun newView(context: Context, info: AppWidgetProviderInfo?) = WidgetView(context).apply {
+        if (info?.provider == ClockWidget.component(context)) setOnLightBackground(onLightBackground)
+    }
 
     /** Whether the widget asks to be set up before it's placed (e.g. "which city?"). */
     fun needsConfiguration(info: AppWidgetProviderInfo): Boolean =
@@ -78,6 +117,9 @@ class WidgetHost(
 
     private companion object {
         const val HOST_ID = 1024
+
+        /** The [token] of the one that is. */
+        var listening: Any? = null
     }
 }
 
@@ -88,18 +130,18 @@ class WidgetHost(
  * coordinates, which are also the home screen's root coordinates.
  */
 class WidgetView(context: Context) : AppWidgetHostView(context) {
-    /** For Sonet's own widget only: whether its texts are centered, like the names of apps. Null for the others. */
-    var centered: Boolean? = null
+    /** For Sonet's own widget only. Null for the others. */
+    var clockLook: ClockLook? = null
         set(value) {
             if (value == field) return
             field = value
-            value?.let { ClockWidget.center(this, it) }
+            value?.let { ClockWidget.applyLook(this, it) }
         }
 
     // Its content is made again when a size needs another layout.
     override fun onViewAdded(child: View) {
         super.onViewAdded(child)
-        centered?.let { ClockWidget.center(this, it) }
+        clockLook?.let { ClockWidget.applyLook(this, it) }
     }
 
     /** Null: no long press for the launcher, so the whole touch is the widget's. */

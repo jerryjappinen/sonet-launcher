@@ -9,7 +9,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * A widget on the home screen: its system widget id and where in the list it sits. Widgets
+ * A widget on the home screen: its system widget id and where in the list it sits. Sonet's own has a
+ * negative [id], unknown to the system: it needs no permission to be there. (Up to 0.18.0, it had a system id
+ * like the others, and those still do.) Widgets
  * in the same [slot] are shown in the order they're stored. [height] is in dp, if the user
  * resized it; otherwise the widget's own default applies. Likewise [width], in dp; if not set,
  * the widget is full width.
@@ -19,7 +21,16 @@ data class PlacedWidget(
     val slot: String,
     val height: Float? = null,
     val width: Float? = null,
-)
+) {
+    /** Whether Sonet shows it by itself. */
+    val isOwn: Boolean get() = id < 0
+}
+
+/** An id for another widget of Sonet's own. */
+fun List<PlacedWidget>.nextOwnId(): Int = minOf(minOfOrNull { it.id } ?: 0, FIRST_OWN_ID + 1) - 1
+
+/** Not -1, which Android has for no id. */
+private const val FIRST_OWN_ID = -2
 
 /**
  * Places a widget can sit: above the first app, between two sections (above the divider of
@@ -34,9 +45,15 @@ object WidgetSlot {
     fun dividerId(slot: String): String? = slot.removePrefix("before:").takeIf { it != slot }
 }
 
-/** Persists the home screen's widgets, in order. */
-class WidgetStore(context: Context) {
+/** Persists the home screen's widgets, in order. A [newUser] starts with Sonet's own at the top. */
+class WidgetStore(context: Context, newUser: Boolean = false) {
     private val prefs = context.getSharedPreferences("widgets", Context.MODE_PRIVATE)
+
+    init {
+        if (newUser && !prefs.contains(KEY)) {
+            prefs.edit { putString(KEY, write(listOf(PlacedWidget(emptyList<PlacedWidget>().nextOwnId(), WidgetSlot.TOP)))) }
+        }
+    }
 
     private val _widgets = MutableStateFlow(read())
     val widgets: StateFlow<List<PlacedWidget>> = _widgets.asStateFlow()

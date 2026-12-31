@@ -5,6 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.os.UserHandle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -33,10 +35,23 @@ object NotificationDots {
     /** Whether there's any notification in the shade, with or without a dot. */
     val shadeHasNotifications: StateFlow<Boolean> = _shadeHasNotifications.asStateFlow()
 
-    internal fun show(apps: Set<DottedApp>, shadeHasNotifications: Boolean) {
+    /** How many notifications [ClockWidget] tells of: see [countedNotifications]. */
+    val count: StateFlow<Int> get() = _count.asStateFlow()
+    private val _count = MutableStateFlow(0)
+
+    internal fun show(context: Context, apps: Set<DottedApp>, shadeHasNotifications: Boolean, count: Int) {
         _apps.value = apps
         _shadeHasNotifications.value = shadeHasNotifications
+        if (count == _count.value) return
+        _count.value = count
+        // For those the system knows, up to 0.18.0 or on other home screens. Many can come or go right after
+        // each other, as when they're all cleared.
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed({ ClockWidget.update(context.applicationContext) }, WIDGET_DELAY_MILLIS)
     }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private const val WIDGET_DELAY_MILLIS = 100L
 
     internal fun component(context: Context) = ComponentName(context, NotificationDotsService::class.java)
 
@@ -63,7 +78,7 @@ class NotificationDotsService : NotificationListenerService() {
     /** The current notifications, by key. All callbacks are on the main thread. */
     private val current = HashMap<String, Current>()
 
-    private class Current(val app: DottedApp, val ongoing: Boolean, val groupSummary: Boolean, val media: Boolean)
+    private class Current(val app: DottedApp, val group: String, val ongoing: Boolean, val groupSummary: Boolean, val media: Boolean)
 
     override fun onListenerConnected() {
         // Android connects whenever access is given, also with the preference off.
@@ -108,6 +123,7 @@ class NotificationDotsService : NotificationListenerService() {
         val flags = sbn.notification.flags
         current[sbn.key] = Current(
             app = DottedApp(sbn.packageName, sbn.user),
+            group = sbn.groupKey,
             ongoing = flags and Notification.FLAG_ONGOING_EVENT != 0,
             groupSummary = flags and Notification.FLAG_GROUP_SUMMARY != 0,
             media = sbn.notification.extras.containsKey(Notification.EXTRA_MEDIA_SESSION),
@@ -117,10 +133,12 @@ class NotificationDotsService : NotificationListenerService() {
     private fun update(rankingMap: RankingMap?) {
         val ranking = Ranking()
         val dotted = HashSet<DottedApp>()
-        var anyInShade = false
+        val inShade = ArrayList<InShade>()
         current.forEach { (key, notification) ->
             if (rankingMap?.getRanking(key, ranking) != true) return@forEach
-            if (isInShade(ranking.isSuspended, ranking.suppressedVisualEffects, notification.media)) anyInShade = true
+            if (isInShade(ranking.isSuspended, ranking.suppressedVisualEffects, notification.media)) {
+                inShade += InShade(notification.group, notification.ongoing, notification.groupSummary)
+            }
             // A group's summary only repeats what's in the group.
             val dot = !notification.groupSummary && showsDot(
                 canShowBadge = ranking.canShowBadge(),
@@ -131,7 +149,7 @@ class NotificationDotsService : NotificationListenerService() {
             )
             if (dot) dotted += notification.app
         }
-        NotificationDots.show(dotted, anyInShade)
+        NotificationDots.show(this, dotted, inShade.isNotEmpty(), countedNotifications(inShade))
     }
 
     private fun clear() {
@@ -139,7 +157,7 @@ class NotificationDotsService : NotificationListenerService() {
         if (connected != null && connected !== this) return
         connected = null
         current.clear()
-        NotificationDots.show(emptySet(), shadeHasNotifications = false)
+        NotificationDots.show(this, emptySet(), shadeHasNotifications = false, count = 0)
     }
 
     companion object {
@@ -160,6 +178,18 @@ class NotificationDotsService : NotificationListenerService() {
  */
 internal fun isInShade(suspended: Boolean, suppressedEffects: Int, media: Boolean): Boolean =
     !media && !suspended && suppressedEffects and NotificationManager.Policy.SUPPRESSED_EFFECT_NOTIFICATION_LIST == 0
+
+/** A notification in the shade. Those with the same [group] are shown together, and one of them may be their [summary]. */
+internal class InShade(val group: String, val ongoing: Boolean, val summary: Boolean)
+
+/**
+ * How many of the notifications in the shade are news to the user. Not ongoing ones, such as a timer's, some
+ * of which are always there. A group's summary only counts if there's nothing else in the group.
+ */
+internal fun countedNotifications(inShade: List<InShade>): Int {
+    val groups = inShade.filterNot { it.summary }.mapTo(HashSet()) { it.group }
+    return inShade.count { !it.ongoing && !(it.summary && it.group in groups) }
+}
 
 /**
  * Whether a notification puts a dot on its app, by the same rules as Android's own launcher.
