@@ -1137,6 +1137,44 @@ def hiding():
     check("without hidden apps, there's no button for them", not has(text("hidden_apps")))
 
 
+@test(animated=True)
+def hiding_in_folder():
+    """A folder stays open as an app in it is dragged to the trash, whatever is picked there"""
+    trash = 940, 1723
+
+    def to_trash(name):
+        drag(*middle(name), *trash)
+        wait_for("it asks what to do", lambda: has(text("hide_app")))
+
+    start_nested()
+    tap_at(*folder_at("Other"))
+    shown = set(names())
+    app = next(name for name in names() if name != "Other")
+    to_trash(app)
+    picture("trash-from-folder")
+    back()
+    check("Back leaves the folder open, with the app", set(names()) == shown)
+    to_trash(app)
+    tap(text("hide_app"))
+    check("once it's hidden, the folder is still open", set(names()) == shown - {app})
+    picture("hidden-in-folder")
+    back()
+    check("Back closes it", has("Contacts"))
+
+    tap_at(*folder_at("Outer"))
+    tap("Inner")
+    to_trash("Maps")
+    back()
+    check("so does one in a folder", has("Maps", "YouTube") and not has("Gmail"))
+    to_trash("Maps")
+    tap(text("hide_app"))
+    check("with one app left, it unfolds, and the outer one is open", has("Gmail", "YouTube") and not has("Maps", "Inner"))
+    picture("hidden-in-nested-folder")
+    to_trash("Gmail")
+    home()
+    check("Home closes it all", has("Contacts") and not has("Gmail") and not has(text("hide_app")))
+
+
 @test
 def widgets():
     """Adding, resizing, moving and removing a widget"""

@@ -98,7 +98,7 @@ class HeldText(
  */
 @Stable
 class QuickMenu(private val scope: CoroutineScope, private val load: suspend (AppEntry) -> List<MenuItem>) {
-    internal class Shown(val app: AppEntry?, val place: LandingPlace, val bounds: Rect, val actions: List<MenuItem>, val held: HeldText? = null)
+    internal class Shown(val app: AppEntry?, val place: LandingPlace, val bounds: Rect, val actions: List<MenuItem>, val held: HeldText? = null, val inFolder: Boolean = place is LandingPlace.InFolder)
 
     /** What's on the screen, also as it goes away. */
     internal var shown by mutableStateOf<Shown?>(null)
@@ -135,10 +135,10 @@ class QuickMenu(private val scope: CoroutineScope, private val load: suspend (Ap
     }
 
     /** Opens above the trash, which is at [bounds], with what to do with [app] that was just dropped there. */
-    fun openOnTrash(app: AppEntry, bounds: Rect, actions: List<MenuItem>) {
+    fun openOnTrash(app: AppEntry, bounds: Rect, actions: List<MenuItem>, inFolder: Boolean) {
         job?.cancel()
         // At once, so that the trash doesn't start to go away first.
-        shown = Shown(app, LandingPlace.Trash, bounds, actions)
+        shown = Shown(app, LandingPlace.Trash, bounds, actions, inFolder = inFolder)
         isOpen = true
         hasApp = false
         job = scope.launch { spreadOut() }
@@ -175,8 +175,8 @@ class QuickMenu(private val scope: CoroutineScope, private val load: suspend (Ap
     internal fun draws(place: LandingPlace) = hasApp && shown?.place == place
     internal val drawsApp get() = hasApp
     val isOnTrash get() = isOpen && shown?.place == LandingPlace.Trash
-    /** Whether it's for an app in a folder, or else on the home screen. Null if it isn't there. */
-    internal val inFolder get() = shown?.let { it.place is LandingPlace.InFolder }
+    /** Whether it's over an open folder, or else the home screen. Null if it isn't there. */
+    internal val inFolder get() = shown?.inFolder
 
     private fun boundsOf(place: LandingPlace): Rect? = places[place]?.takeIf { it.isAttached }
         ?.let { it.findRootCoordinates().localBoundingBoxOf(it, clipBounds = false) }

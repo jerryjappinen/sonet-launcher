@@ -573,7 +573,11 @@ internal fun FolderPopupHost(
                             } else {
                                 // Stays [draggedOut], so unseen, until it has closed.
                                 val dropped = drag.finish()
-                                onClose()
+                                // On the trash, it's back right away: the app is still in it, and so are the others after that.
+                                if (dropped?.second == DropTarget.Trash) {
+                                    onDragCanceled()
+                                    draggedOut = false
+                                } else onClose()
                                 dropped?.let { (dropped, target) -> onDropOut(dropped, group?.group?.id, target) }
                             }
                         },
