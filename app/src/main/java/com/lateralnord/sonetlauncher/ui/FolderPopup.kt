@@ -151,6 +151,8 @@ internal fun FolderPopupHost(
     // For the folders in it, which a swipe can open too, if [closeOnSwipe].
     onOpenFolder: (id: String) -> Unit,
     folderOpening: FolderOpening?,
+    // Whether a swipe up from anywhere else opens the last of them, once this one is scrolled to its end.
+    lastFolderSwipe: Boolean,
     onFolderDropOut: (AppGroup, DropTarget?) -> Unit,
     // The app being held in the folder, until it leaves the panel: from then on it's [drag]'s. Also
     // one that [drag] brought in, when the folder opened under it: then [drag] has the gesture.
@@ -336,6 +338,7 @@ internal fun FolderPopupHost(
     }
     val contents = remember(folderId) { ListContents() }
     val currentOnOpenFolder by rememberUpdatedState(onOpenFolder)
+    val currentLastFolder by rememberUpdatedState(nested.lastOrNull()?.group?.id?.takeIf { lastFolderSwipe })
     CompositionLocalProvider(LocalListContents provides contents) {
     FolderPopup(
         title = title,
@@ -380,7 +383,10 @@ internal fun FolderPopupHost(
                 if (folderOpening != null && closeOnSwipe && nested.isNotEmpty()) Modifier.pointerInput(folderOpening, occupied) {
                     detectSwipeUpFromFolder(
                         folderOpening,
-                        folderAt = { at -> (occupied.at(at) as? String)?.takeIf { it.startsWith(NESTED_KEY_PREFIX) }?.removePrefix(NESTED_KEY_PREFIX) },
+                        folderAt = { at ->
+                            (occupied.at(at) as? String)?.takeIf { it.startsWith(NESTED_KEY_PREFIX) }?.removePrefix(NESTED_KEY_PREFIX)
+                                ?: currentLastFolder?.takeIf { !listState.canScrollForward }
+                        },
                         onOpen = { currentOnOpenFolder(it) },
                     )
                 } else Modifier

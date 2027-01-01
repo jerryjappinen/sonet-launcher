@@ -645,8 +645,8 @@ def drag_through(start, *stops):
 MAPS, YOUTUBE, GMAIL, DRIVE = "com.google.android.apps.maps", "com.google.android.youtube", "com.google.android.gm", "com.google.android.apps.docs"
 
 
-def start_nested():
-    """Google with Gmail, Drive and a folder Inner in it, which has Maps and YouTube, and a folder Other."""
+def start_nested(long=False):
+    """Google with Gmail, Drive and a folder Inner in it, which has Maps and YouTube, and a folder Other. Or, if it's [long], with every other app."""
     before = start["shared_prefs/app_groups.xml"].decode()
     groups = json.loads(next(item.text for item in ET.fromstring(before) if item.get("name") == "groups"))
     keys = {m.split("/")[0]: m for g in groups for m in g["members"]}
@@ -656,8 +656,11 @@ def start_nested():
         {"id": "inner", "name": "Inner", "members": [keys[MAPS], keys[YOUTUBE]], "parent": "outer"},
         {"id": "other", "name": "Other", "members": others},
     ]
+    if long:
+        every = re.findall(r"<string>(.*?)</string>", saved("known_apps"))
+        groups = [{**groups[0], "members": [a for a in every if a not in groups[1]["members"]]}, groups[1]]
     body = re.sub(r'(<string name="groups">).*?(</string>)', lambda m: m[1] + html.escape(json.dumps(groups)) + m[2], before, flags=re.S)
-    start_with(app_groups=body)
+    start_with(app_groups=body, **({"hidden_apps": NONE_HIDDEN} if long else {}))
 
 
 @test(animated=True)
@@ -690,6 +693,60 @@ def nested_folders():
     restart()
     tap_at(*folder_at("Google"))
     check("it's still there after a restart", has("Travel", "Gmail"))
+
+
+@test(animated=True)
+def nested_last_folder():
+    """In a folder, a swipe up from anywhere opens the last folder in it, with Last folder swipe on"""
+    def opened():
+        return has("Maps") and not has("Gmail")
+
+    def open_outer():
+        home()
+        tap_at(*folder_at("Outer"))
+
+    start_nested()
+    open_outer()
+    swipe_up(EMPTY_X, 1200)
+    check("with it off, it doesn't open", not opened())
+    more_settings()
+    tap(text("last_folder_swipe"))
+    open_outer()
+    swipe_up(EMPTY_X, 1200)
+    check("beside the apps, it opens", opened())
+    swipe(EMPTY_X, 1000, EMPTY_X, 1600)
+    check("a swipe down goes back to the folder it's in", has("Gmail", "Inner") and not opened())
+    swipe_up(*middle("Gmail"))
+    check("from an app, it opens too", opened())
+    open_outer()
+    swipe(EMPTY_X, 1000, EMPTY_X, 1600)
+    check("a swipe down still closes a folder", at_home())
+    open_outer()
+    x, y = middle("Gmail")
+    sh(f"input motionevent DOWN {x} {y}; input motionevent MOVE {x} {y - 40}; input motionevent MOVE {x} {y - 330}; input motionevent MOVE {x} {y - 330}; sleep .3; "
+       f"input motionevent MOVE {x} {y - 60}; input motionevent MOVE {x} {y - 60}; sleep .2; input motionevent UP {x} {y - 60}")
+    time.sleep(1)
+    check("a swipe that goes back down doesn't open it", has("Gmail", "Inner") and not opened())
+    drag_through((x, y), (x, y - 60, 0.8), lambda: picture("nested-app-held"))
+    check("dragging an app up doesn't open it", has("Gmail", "Drive", "Inner") and not opened())
+
+    start_nested(long=True)
+    more_settings()
+    tap(text("last_folder_swipe"))
+    home()
+    tap_at(*folder_at("Outer"))
+    check("the folder is too long for the screen", has("Calendar") and not has("Inner"))
+    for _ in range(4):
+        if has("Inner"):
+            break
+        swipe(540, 1500, 540, 1100, 0.4)
+        check("a swipe up scrolls it first", not has("YouTube"))
+    swipe(540, 1500, 540, 1000, 0.4)
+    time.sleep(0.5)
+    if not has("YouTube"):
+        swipe_up(540, 1400)
+    check("at its end, the last folder opens", has("Maps", "YouTube") and not has("Settings"))
+    picture("nested-long")
 
 
 @test(animated=True)

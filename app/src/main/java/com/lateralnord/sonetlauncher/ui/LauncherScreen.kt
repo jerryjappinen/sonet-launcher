@@ -1824,6 +1824,7 @@ fun LauncherScreen(
                         onOpenApp = { app -> openFolder = null; launchApp(context, app) },
                         onOpenFolder = ::openNestedFolder,
                         folderOpening = nestedOpening.takeUnless { isNested },
+                        lastFolderSwipe = lastFolderSwipe,
                         onFolderDropOut = { group, target -> onFolderDrop(group, drag.pointer, target, parent = folder) },
                         inside = level.drags[place],
                         droppedSections = settlingFolder?.takeIf { it.first == folder }?.second,
