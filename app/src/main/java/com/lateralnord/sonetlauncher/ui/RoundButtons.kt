@@ -203,10 +203,10 @@ private const val CoinCameraDistance = 12f
 internal val roundButtonLook: Dp
     @Composable get() = if (LocalColoredIcons.current) ColoredButtonSize else RoundButtonSize
 
-/** A trash can, whose lid lifts on the left while it's [open]. As big as an app's icon on a round button that [looks][roundButtonLook] as big. */
+/** A trash can, whose lid lifts on the left while it's [open]. In proportion to how big the round buttons [look][roundButtonLook]. */
 @Composable
 internal fun TrashIcon(open: Boolean, color: Color) {
-    val size = RoundButtonIconSize * (roundButtonLook / RoundButtonSize)
+    val size = TrashIconSize * (roundButtonLook / RoundButtonSize)
     val lid by animateFloatAsState(if (open) 1f else 0f, if (open) Motion.Release else Motion.Small, label = "trashLid")
     val tint = ColorFilter.tint(color)
     Box {
@@ -229,7 +229,9 @@ private val TrashLidHinge = TransformOrigin(20f / 24f, 6f / 24f)
 
 // How much a slot grows while a dragged app is over it.
 private const val SlotHoverScale = 1.12f
-private val RoundButtonIconSize = 30.dp
+private val RoundButtonIconSize = 36.dp
+/** About as big as the search button's icon, which it takes turns with. */
+private val TrashIconSize = 30.dp
 // A colored icon on its own, as a button (still a comfortable touch target).
 internal val ColoredButtonSize = AppRepository.COLORED_ICON_SIZE_DP.dp
 
