@@ -1,6 +1,12 @@
 package com.lateralnord.sonetlauncher.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,16 +15,17 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
@@ -33,16 +40,27 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.AppFont
 import com.lateralnord.sonetlauncher.data.GoogleSansLook
@@ -51,8 +69,8 @@ import com.lateralnord.sonetlauncher.ui.theme.fontFamilyOf
 import kotlin.math.roundToInt
 
 /**
- * Opens a menu of the fonts that support the language, each name in its own font, and sliders for Google Sans Flex while
- * that's the one. There's no button if there's nothing to choose.
+ * Opens a menu of the fonts that support the language, each name in its own font. Google Sans Flex can be adjusted:
+ * picking it, or tapping it again, opens its sliders next to it. There's no button if there's nothing to choose.
  */
 @Composable
 internal fun FontButton(onPick: (AppFont) -> Unit, onLookChange: (GoogleSansLook) -> Unit) {
@@ -60,52 +78,113 @@ internal fun FontButton(onPick: (AppFont) -> Unit, onLookChange: (GoogleSansLook
     val fonts = remember(script, systemIsGoogleSans) { AppFont.offeredFor(script, systemIsGoogleSans) }
     if (fonts.size == 1) return
     var open by remember { mutableStateOf(false) }
+    var adjusting by remember { mutableStateOf(false) }
+    fun close() {
+        open = false
+        adjusting = false
+    }
     Box {
         SymbolPill(stringResource(R.string.font), onClick = { open = true }) { color -> PillIcon(R.drawable.ic_font_size, color) }
         DropdownMenu(
             expanded = open,
-            onDismissRequest = { open = false },
+            onDismissRequest = ::close,
             offset = DpOffset(0.dp, MenuGap),
             shape = RoundedCornerShape(MenuCornerRadius),
             // As the menu of plain colors.
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         ) {
             // In a window of its own, over the sheet.
-            CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(open)) {
-                // As wide whatever the font looks like, so the sliders stay under the finger.
-                Column(Modifier.padding(horizontal = MenuPadding).width(MenuWidth)) {
-                    Column(Modifier.selectableGroup()) {
-                        fonts.forEach { font ->
+            CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(open && !adjusting)) {
+                Column(Modifier.padding(horizontal = MenuPadding).width(MenuWidth).selectableGroup()) {
+                    fonts.forEach { font ->
+                        val adjustable = font.hasLook(script, systemIsGoogleSans)
+                        val picked = font == current
+                        Box {
                             FontMenuRow(
-                                Modifier.selectable(selected = font == current, role = Role.RadioButton) {
-                                    // Stays open for the sliders, which then come in.
-                                    if (font == current || !font.hasLook(script, systemIsGoogleSans)) open = false
-                                    onPick(font)
-                                },
+                                Modifier
+                                    .selectable(selected = picked, role = Role.RadioButton) {
+                                        if (adjustable) adjusting = true else close()
+                                        onPick(font)
+                                    }
+                                    // Said for a screen reader, in place of the icon.
+                                    .semantics {
+                                        if (picked && adjustable) {
+                                            if (adjusting) collapse { adjusting = false; true } else expand { adjusting = true; true }
+                                        }
+                                    },
                             ) {
                                 val context = LocalContext.current
+                                // In its usual width, so that the menu doesn't change as that's adjusted.
+                                val shownLook = look.copy(width = GoogleSansLook().width)
+                                Box(Modifier.size(MenuIconSize)) {
+                                    if (picked) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                }
                                 Text(
                                     // By its name where that's known, though what's picked is still the phone's own, whichever that is.
-                                    stringResource(if (font == AppFont.System && font.hasLook(script, systemIsGoogleSans)) R.string.font_google_sans else font.label),
+                                    stringResource(if (font == AppFont.System && adjustable) R.string.font_google_sans else font.label),
                                     Modifier.weight(1f),
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontFamily = remember(font, look, context) { fontFamilyOf(font, look, context) }),
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontFamily = remember(font, shownLook, context) { fontFamilyOf(font, shownLook, context) }),
                                 )
-                                if (font == current) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                if (picked && adjustable) {
+                                    val tint = if (adjusting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    Icon(painterResource(R.drawable.ic_adjust), contentDescription = null, Modifier.size(MenuIconSize), tint = tint)
+                                }
                             }
-                        }
-                    }
-                    AnimatedVisibility(current.hasLook(script, systemIsGoogleSans)) {
-                        val usual = remember { GoogleSansLook() }
-                        Column {
-                            HorizontalDivider(Modifier.padding(horizontal = RowPadding, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                            LookSlider(R.string.font_roundness, look.roundness, usual.roundness, GoogleSansLook.ROUNDNESS, step = 10) { onLookChange(look.copy(roundness = it)) }
-                            LookSlider(R.string.font_width, look.width, usual.width, GoogleSansLook.WIDTH, step = 5) { onLookChange(look.copy(width = it)) }
+                            if (adjustable) LookPopup(shown = picked && adjusting, title = stringResource(R.string.font), onDismiss = { adjusting = false }) {
+                                val usual = remember { GoogleSansLook() }
+                                LookSlider(R.string.font_roundness, look.roundness, usual.roundness, GoogleSansLook.ROUNDNESS, step = 10) { onLookChange(look.copy(roundness = it)) }
+                                LookSlider(R.string.font_width, look.width, usual.width, GoogleSansLook.WIDTH, step = 5) { onLookChange(look.copy(width = it)) }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * Sliders for the font in the row this is in, just above it, where it covers the fewest of the other fonts. A tap
+ * anywhere else, also on the menu, closes only this, as Back does.
+ */
+@Composable
+private fun LookPopup(shown: Boolean, title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    val visible = remember { MutableTransitionState(false) }
+    visible.targetState = shown
+    if (!visible.currentState && !visible.targetState) return
+    val gap = with(LocalDensity.current) { LookPopupGap.roundToPx() }
+    val margin = with(LocalDensity.current) { LookPopupShadow.roundToPx() }
+    Popup(
+        popupPositionProvider = remember(gap, margin) { AboveRow(gap, margin) },
+        onDismissRequest = onDismiss,
+        properties = PopupProperties(focusable = true),
+    ) {
+        AnimatedVisibility(
+            visible,
+            enter = fadeIn(tween(durationMillis = 100)) + scaleIn(Motion.Grow, initialScale = 0.8f, transformOrigin = TransformOrigin(0.9f, 1f)),
+            exit = fadeOut(tween(durationMillis = 75)),
+        ) {
+            Surface(
+                Modifier.padding(LookPopupShadow).semantics { paneTitle = title },
+                shape = RoundedCornerShape(MenuCornerRadius),
+                // As the menu it's over, so it has an outline.
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = 6.dp,
+            ) {
+                Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp).width(LookPopupWidth)) { content() }
+            }
+        }
+    }
+}
+
+/** In line with the row's end, above it, or below if there's no room. */
+private class AboveRow(private val gap: Int, private val margin: Int) : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+        val x = if (layoutDirection == LayoutDirection.Ltr) anchorBounds.right - popupContentSize.width + margin else anchorBounds.left - margin
+        val above = anchorBounds.top - gap - popupContentSize.height + margin
+        return IntOffset(x, if (above >= 0) above else anchorBounds.bottom + gap - margin)
     }
 }
 
@@ -160,7 +239,7 @@ private fun FontMenuRow(modifier: Modifier, content: @Composable RowScope.() -> 
         .then(modifier)
         .heightIn(min = 48.dp)
         .padding(horizontal = RowPadding, vertical = 8.dp),
-    horizontalArrangement = Arrangement.spacedBy(16.dp),
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalAlignment = Alignment.CenterVertically,
     content = content,
 )
@@ -177,7 +256,12 @@ private val AppFont.label: Int
 private val MenuGap = 8.dp
 private val MenuCornerRadius = 28.dp
 private val MenuPadding = 8.dp
-/** Enough for the longest name at its widest, and no wider than what fits above the button, in line with its end. */
+/** Enough for the longest name between the icons, and no wider than what fits above the button, in line with its end. */
 private val MenuWidth = 280.dp
+private val MenuIconSize = 24.dp
+private val LookPopupWidth = 272.dp
+private val LookPopupGap = 4.dp
+/** Around it in its window, for its shadow. */
+private val LookPopupShadow = 16.dp
 private val RowCornerRadius = 20.dp
 private val RowPadding = 16.dp

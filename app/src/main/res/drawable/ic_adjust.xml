@@ -1,0 +1,13 @@
+<!-- Adjustment knobs: two lines with a knob on each, in lines like the other icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M4,8H12.5M18.5,8H20M4,16H5.5M11.5,16H20M12.5,8a3,3 0,1 0,6 0a3,3 0,1 0,-6 0M5.5,16a3,3 0,1 0,6 0a3,3 0,1 0,-6 0"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+</vector>
