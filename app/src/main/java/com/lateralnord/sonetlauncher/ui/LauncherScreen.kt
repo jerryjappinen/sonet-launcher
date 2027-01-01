@@ -141,6 +141,7 @@ import com.lateralnord.sonetlauncher.system.uninstallApp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -150,6 +151,7 @@ import kotlinx.coroutines.flow.collectLatest
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
@@ -268,9 +270,6 @@ fun LauncherScreen(
     tasksDone: Set<TutorialTask>,
     // Whether the apps are loaded and in their places, so the entrance can start.
     setUp: Boolean,
-    // Apps are being organized, or were and haven't been moved since.
-    organizing: Boolean,
-    canUndoOrganizing: Boolean,
     // Opened from Android's settings: show the preferences, then call [onPreferencesOpened].
     preferencesRequested: Boolean,
     onPreferencesOpened: () -> Unit,
@@ -915,11 +914,23 @@ fun LauncherScreen(
 
     val entrance = remember { Entrance(play = welcomeStep == WelcomeStep.Entrance) }
     val entranceReady by rememberUpdatedState(setUp to sections)
+    var settingUp by remember { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(entrance) {
         if (entrance.finished) return@LaunchedEffect
         // Once the first-run setup has moved apps into their folders and sections, and it shows.
-        snapshotFlow { entranceReady }.debounce(EntranceSettleTime).first { (ready, _) -> ready }
+        suspend fun setUpDone() = snapshotFlow { entranceReady }.debounce(EntranceSettleTime).first { (ready, _) -> ready }
+        // That takes a while if on-device AI sorts the apps, or there are a lot of them.
+        if (withTimeoutOrNull(SettingUpDelay) { setUpDone() } == null) {
+            settingUp = true
+            // Long enough to read, however soon it's done.
+            coroutineScope {
+                launch { delay(SettingUpTime) }
+                setUpDone()
+            }
+            settingUp = false
+            delay(SettingUpFadeMillis.toLong())
+        }
         lifecycle.withResumed {}
         // The apps arrived after the end of the list, which stayed in view: a list longer than the
         // screen would start scrolled down. Still unseen, it goes to the top, and is laid out there.
@@ -1263,7 +1274,7 @@ fun LauncherScreen(
                         } else Modifier
                     )
                     // A subtler shrink than the round buttons': the list is much bigger.
-                    .homeContent(folderShown, homeFade, homeShrink, shrink = HomeListShrink)
+                    .homeContent(folderShown || settingUp, homeFade, homeShrink, shrink = HomeListShrink)
                     .behindQuickMenu(inFolder = false, shrink = HomeListShrink)
                     .behindSearch(searchOpen || greeting, backdropFade)
                     .graphicsLayer {
@@ -1730,7 +1741,7 @@ fun LauncherScreen(
                     key(app?.key ?: "free-slot-$slot") {
                     val target = DropTarget.Slot(slot)
                     val slotModifier = Modifier
-                        .homeContent(folderShown, homeFade, homeShrink)
+                        .homeContent(folderShown || settingUp, homeFade, homeShrink)
                         .behindQuickMenu(inFolder = false, shrink = HomeButtonShrink)
                         .quickMenuPlace(app?.let { LandingPlace.OnButton(it.key) })
                         .then(if (app == null) Modifier else Modifier.entrance(entrance, "button:" + app.key))
@@ -2059,6 +2070,8 @@ fun LauncherScreen(
                 completeTutorial()
             }
 
+            SettingUp(settingUp, wallpaperStyle, Modifier.matchParentSize())
+
             // Nothing can be touched until the entrance is over.
             if (!entrance.finished) Box(Modifier.matchParentSize().pointerInput(Unit) {})
         }
@@ -2134,18 +2147,6 @@ fun LauncherScreen(
             onPickWidget = { sheetWidgetSlot = null; addWidget(it, slot, null) },
             widgetDrag = shelfDrag.takeUnless { locked },
             away = newWidget?.moved == true,
-            organizing = organizing,
-            canUndoOrganizing = canUndoOrganizing,
-            // It moves apps, which can't be done while locked.
-            onOrganize = if (locked) null else {
-                {
-                    scope.launch {
-                        val withAi = actions.organizeApps() ?: return@launch
-                        toast = if (withAi) R.string.organized_with_ai else R.string.organized_without_ai
-                    }
-                }
-            },
-            onUndoOrganizing = actions::undoOrganizing,
             onShowHiddenApps = if (sections.hidden.isEmpty()) null else {
                 { sheetWidgetSlot = null; folderAnchorY = null; openFolder = HIDDEN_APPS }
             },

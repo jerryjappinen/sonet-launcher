@@ -94,11 +94,7 @@
     <string name="delete_shortcut">מחיקת קיצור הדרך</string>
     <string name="shortcut_added">נוסף למסך הבית</string>
     <string name="hidden_apps">אפליקציות מוסתרות</string>
-    <string name="organize_apps">ארגון האפליקציות</string>
-    <string name="organizing_apps">האפליקציות בתהליך ארגון…</string>
-    <string name="undo_organizing">ביטול הארגון</string>
-    <string name="organized_with_ai">האפליקציות אורגנו בעזרת AI במכשיר</string>
-    <string name="organized_without_ai">האפליקציות אורגנו ללא AI</string>
+    <string name="setting_up">מסך הבית החדש שלך בהכנה…</string>
     <string name="search_apps">חיפוש אפליקציות</string>
     <string name="no_apps_found">לא נמצאו אפליקציות</string>
     <string name="search_tip_title">להפעיל את החיפוש?</string>

@@ -58,13 +58,15 @@ object OnDeviceAi {
                 maxOutputTokens = 256
             },
         ).candidates.firstOrNull()?.text.orEmpty()
-        return try {
-            ask()
-        } catch (e: GenAiException) {
-            // It only takes so many requests at a time. Any other failure won't go away by itself.
-            if (e.errorCode != GenAiException.ErrorCode.BUSY) throw e
-            delay(BUSY_MILLIS)
-            ask()
+        while (true) {
+            try {
+                return ask()
+            } catch (e: GenAiException) {
+                // It only takes so many requests at a time, and only while Sonet is open. Any other failure won't
+                // go away by itself. It's given up on with everything else, after [MAX_MILLIS].
+                if (e.errorCode != GenAiException.ErrorCode.BUSY && e.errorCode != GenAiException.ErrorCode.BACKGROUND_USE_BLOCKED) throw e
+                delay(RETRY_MILLIS)
+            }
         }
     }
 
@@ -80,8 +82,9 @@ object OnDeviceAi {
     }
 
     private const val TAG = "SonetAi"
-    private const val MAX_MILLIS = 120_000L
-    private const val BUSY_MILLIS = 3_000L
+    /** New users wait for this, with nothing to do meanwhile. */
+    private const val MAX_MILLIS = 60_000L
+    private const val RETRY_MILLIS = 3_000L
     /** How many of the apps it has to answer for. */
     private const val ENOUGH = 0.5f
 }

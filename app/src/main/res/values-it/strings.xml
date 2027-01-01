@@ -94,11 +94,7 @@
     <string name="delete_shortcut">Elimina scorciatoia</string>
     <string name="shortcut_added">Aggiunta alla schermata Home</string>
     <string name="hidden_apps">App nascoste</string>
-    <string name="organize_apps">Organizza app</string>
-    <string name="organizing_apps">Organizzazione delle app…</string>
-    <string name="undo_organizing">Annulla organizzazione</string>
-    <string name="organized_with_ai">App organizzate con l\'IA sul dispositivo</string>
-    <string name="organized_without_ai">App organizzate senza IA</string>
+    <string name="setting_up">Configurazione della nuova schermata Home…</string>
     <string name="search_apps">Cerca app</string>
     <string name="no_apps_found">Nessuna app trovata</string>
     <string name="search_tip_title">Attivare la ricerca?</string>

@@ -149,12 +149,6 @@ internal fun LauncherPreferencesSheet(
     widgetDrag: ShelfDrag?,
     // A widget is being dragged out of the sheet, which is out of the way meanwhile.
     away: Boolean,
-    // Apps are being organized, or were and it can be undone: then the button is for that.
-    organizing: Boolean,
-    canUndoOrganizing: Boolean,
-    // Null while locked: then there's no button for it.
-    onOrganize: (() -> Unit)?,
-    onUndoOrganizing: () -> Unit,
     // Null when no apps are hidden: then there's no button for them.
     onShowHiddenApps: (() -> Unit)?,
     version: String,
@@ -469,28 +463,6 @@ internal fun LauncherPreferencesSheet(
                                         checked = quickActions,
                                         onCheckedChange = onQuickActionsChange,
                                     )
-                                }
-                                // It stays open, for the home screen above it to show what changed, and to undo it.
-                                onOrganize?.let { organize ->
-                                    Box(Modifier.fillMaxWidth().padding(top = OptionGap), contentAlignment = Alignment.Center) {
-                                        BigButton(
-                                            stringResource(
-                                                when {
-                                                    organizing -> R.string.organizing_apps
-                                                    canUndoOrganizing -> R.string.undo_organizing
-                                                    else -> R.string.organize_apps
-                                                },
-                                            ),
-                                            accented = false,
-                                            smallText = true,
-                                        ) {
-                                            when {
-                                                organizing -> {}
-                                                canUndoOrganizing -> onUndoOrganizing()
-                                                else -> organize()
-                                            }
-                                        }
-                                    }
                                 }
                                 // Not there without any.
                                 onShowHiddenApps?.let { show ->

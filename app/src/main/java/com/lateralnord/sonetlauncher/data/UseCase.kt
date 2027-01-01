@@ -5,7 +5,7 @@ import androidx.annotation.StringRes
 import com.lateralnord.sonetlauncher.R
 
 /**
- * What an app is used for, which decides its folder when apps are organized by on-device AI. The AI picks one
+ * What an app is used for, which decides its folder for a new user whose phone has on-device AI. The AI picks one
  * of these for each app, by its name here and the [hint] in the prompt; those without a hint it can't pick.
  * [title] is the folder's name. None of this is saved.
  */

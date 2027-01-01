@@ -20,13 +20,6 @@ interface LauncherActions {
     /** To the folder's last section, or to its place in [sections], the folder's sections with it. */
     fun addToGroup(groupId: String, app: AppEntry, sections: List<MainSection>? = null)
     fun removeFromGroup(app: AppEntry)
-    /**
-     * Sorts all apps into new folders, in place of the ones there are. Returns whether on-device AI sorted them, or null if
-     * they're being organized already.
-     */
-    suspend fun organizeApps(): Boolean?
-    /** Puts folders and sections back as they were before that. */
-    fun undoOrganizing()
     fun renameGroup(groupId: String, name: String)
     fun setHidden(app: AppEntry, hidden: Boolean)
     /** Saves the main list's sections as given, e.g. after dragging an app. */

@@ -94,11 +94,7 @@
     <string name="delete_shortcut">删除快捷方式</string>
     <string name="shortcut_added">已添加到主屏幕</string>
     <string name="hidden_apps">已隐藏的应用</string>
-    <string name="organize_apps">整理应用</string>
-    <string name="organizing_apps">正在整理应用…</string>
-    <string name="undo_organizing">撤消整理</string>
-    <string name="organized_with_ai">已使用设备端 AI 整理</string>
-    <string name="organized_without_ai">已整理（未使用 AI）</string>
+    <string name="setting_up">正在设置您的新主屏幕…</string>
     <string name="search_apps">搜索应用</string>
     <string name="no_apps_found">未找到应用</string>
     <string name="search_tip_title">要开启搜索吗？</string>

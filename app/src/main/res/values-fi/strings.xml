@@ -94,11 +94,7 @@
     <string name="delete_shortcut">Poista pikakuvake</string>
     <string name="shortcut_added">Lisätty aloitusnäytölle</string>
     <string name="hidden_apps">Piilotetut sovellukset</string>
-    <string name="organize_apps">Järjestä sovellukset</string>
-    <string name="organizing_apps">Järjestetään sovelluksia…</string>
-    <string name="undo_organizing">Kumoa järjestäminen</string>
-    <string name="organized_with_ai">Järjestetty laitteen tekoälyllä</string>
-    <string name="organized_without_ai">Järjestetty ilman tekoälyä</string>
+    <string name="setting_up">Valmistellaan uutta aloitusnäyttöäsi…</string>
     <string name="search_apps">Hae sovelluksia</string>
     <string name="no_apps_found">Sovelluksia ei löytynyt</string>
     <string name="search_tip_title">Otetaanko haku käyttöön?</string>

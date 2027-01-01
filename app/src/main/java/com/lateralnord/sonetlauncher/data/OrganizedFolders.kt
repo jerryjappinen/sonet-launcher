@@ -3,7 +3,7 @@ package com.lateralnord.sonetlauncher.data
 import androidx.annotation.StringRes
 import kotlin.math.roundToInt
 
-/** A folder that "Organize apps" makes, with its apps in [sections]. */
+/** A folder that new users start with, with its apps in [sections]. */
 data class OrganizedFolder<T>(@param:StringRes val title: Int, val sections: List<List<T>>) {
     val apps: List<T> get() = sections.flatten()
 }
@@ -34,12 +34,6 @@ fun <T> foldersByUseCase(apps: List<T>, useCaseOf: (T) -> UseCase): List<Organiz
             OrganizedFolder(folder.title, sectionsByUseCase(inOrder))
         }
 }
-
-/** The folders new users start with, for when there's no AI to ask: see [sortIntoFolders]. */
-fun <T> foldersByDefault(apps: List<T>, fallbackOf: (T) -> DefaultFolder, folderOf: (T) -> DefaultFolder?): List<OrganizedFolder<T>> =
-    sortIntoFolders(apps, fallbackOf, folderOf).map { (folder, members) ->
-        OrganizedFolder(folder.title, if (members.size <= SHORT_FOLDER) listOf(members) else fewSections(members))
-    }
 
 private fun <T> splitIfBig(folder: UseCase, members: List<Pair<T, UseCase>>): List<Pair<UseCase, List<Pair<T, UseCase>>>> {
     var rest = members

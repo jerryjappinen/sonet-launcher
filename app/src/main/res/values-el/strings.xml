@@ -94,11 +94,7 @@
     <string name="delete_shortcut">Διαγραφή συντόμευσης</string>
     <string name="shortcut_added">Προστέθηκε στην αρχική οθόνη</string>
     <string name="hidden_apps">Κρυφές εφαρμογές</string>
-    <string name="organize_apps">Οργάνωση εφαρμογών</string>
-    <string name="organizing_apps">Οργάνωση εφαρμογών…</string>
-    <string name="undo_organizing">Αναίρεση οργάνωσης</string>
-    <string name="organized_with_ai">Οργανώθηκαν με AI στη συσκευή</string>
-    <string name="organized_without_ai">Οργανώθηκαν χωρίς AI</string>
+    <string name="setting_up">Ρύθμιση της νέας αρχικής οθόνης…</string>
     <string name="search_apps">Αναζήτηση εφαρμογών</string>
     <string name="no_apps_found">Δεν βρέθηκαν εφαρμογές</string>
     <string name="search_tip_title">Ενεργοποίηση αναζήτησης;</string>

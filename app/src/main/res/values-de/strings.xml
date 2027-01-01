@@ -94,11 +94,7 @@
     <string name="delete_shortcut">Verknüpfung löschen</string>
     <string name="shortcut_added">Zum Startbildschirm hinzugefügt</string>
     <string name="hidden_apps">Ausgeblendete Apps</string>
-    <string name="organize_apps">Apps ordnen</string>
-    <string name="organizing_apps">Apps werden geordnet…</string>
-    <string name="undo_organizing">Ordnen rückgängig machen</string>
-    <string name="organized_with_ai">Mit KI auf dem Gerät geordnet</string>
-    <string name="organized_without_ai">Ohne KI geordnet</string>
+    <string name="setting_up">Dein neuer Startbildschirm wird eingerichtet…</string>
     <string name="search_apps">Apps suchen</string>
     <string name="no_apps_found">Keine Apps gefunden</string>
     <string name="search_tip_title">Suche einschalten?</string>

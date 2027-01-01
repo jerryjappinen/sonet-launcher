@@ -94,11 +94,7 @@
     <string name="delete_shortcut">Slet genvej</string>
     <string name="shortcut_added">Føjet til startskærmen</string>
     <string name="hidden_apps">Skjulte apps</string>
-    <string name="organize_apps">Ordn apps</string>
-    <string name="organizing_apps">Ordner apps…</string>
-    <string name="undo_organizing">Fortryd ordning</string>
-    <string name="organized_with_ai">Ordnet med AI på enheden</string>
-    <string name="organized_without_ai">Ordnet uden AI</string>
+    <string name="setting_up">Gør din nye startskærm klar…</string>
     <string name="search_apps">Søg efter apps</string>
     <string name="no_apps_found">Ingen apps fundet</string>
     <string name="search_tip_title">Slå søgning til?</string>

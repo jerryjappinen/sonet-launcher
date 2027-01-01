@@ -28,10 +28,11 @@ internal val FolderPullDistance = 240.dp
 internal const val FolderBackShare = 0.4f
 /**
  * A part of the home screen (its list, or one round button) while a folder is open over it
- * ([folderShown]): scaled down towards its own center by up to [shrink], as far as [shrunk] (0 to 1),
- * blurred and faded by [fade] (0 to 1) to a faint trace of itself, and hidden from screen readers.
+ * ([covered]): scaled down towards its own center by up to [shrink], as far as [shrunk] (0 to 1),
+ * blurred and faded by [fade] (0 to 1) to a faint trace of itself, and hidden from screen readers. Only that
+ * while a new user's home screen is being set up, still unseen.
  */
-internal fun Modifier.homeContent(folderShown: Boolean, fade: Float, shrunk: () -> Float, shrink: Float = HomeButtonShrink): Modifier = this
+internal fun Modifier.homeContent(covered: Boolean, fade: Float, shrunk: () -> Float, shrink: Float = HomeButtonShrink): Modifier = this
     .graphicsLayer {
         val scale = 1f - shrink * shrunk()
         scaleX = scale
@@ -41,7 +42,7 @@ internal fun Modifier.homeContent(folderShown: Boolean, fade: Float, shrunk: () 
         val blur = HomeBlur.toPx() * fade
         renderEffect = if (blur > 0f) BlurEffect(blur, blur, TileMode.Decal) else null
     }
-    .then(if (folderShown) Modifier.clearAndSetSemantics { } else Modifier)
+    .then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)
 
 /** What's behind search, blurred and faded by [fade] (0 to 1) as [homeContent] is, and hidden from screen readers while it's [open]. */
 internal fun Modifier.behindSearch(open: Boolean, fade: () -> Float): Modifier = this

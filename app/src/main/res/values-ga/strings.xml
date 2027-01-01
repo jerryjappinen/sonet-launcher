@@ -94,11 +94,7 @@
     <string name="delete_shortcut">Scrios an t-aicearra</string>
     <string name="shortcut_added">Curtha leis an scáileán baile</string>
     <string name="hidden_apps">Aipeanna folaithe</string>
-    <string name="organize_apps">Eagraigh aipeanna</string>
-    <string name="organizing_apps">Aipeanna á n-eagrú…</string>
-    <string name="undo_organizing">Cealaigh an t-eagrú</string>
-    <string name="organized_with_ai">Eagraithe le hintleacht shaorga ar an ngléas</string>
-    <string name="organized_without_ai">Eagraithe gan intleacht shaorga</string>
+    <string name="setting_up">Do scáileán baile nua á shocrú…</string>
     <string name="search_apps">Cuardaigh aipeanna</string>
     <string name="no_apps_found">Níor aimsíodh aon aip</string>
     <string name="search_tip_title">Cuardach a chur ar siúl?</string>

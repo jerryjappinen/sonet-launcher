@@ -8,9 +8,4 @@
     <string name="search_tip_text">You don\'t have that many apps. It\'s usually easier to organise them into folders and sections.</string>
     <string name="licenses">Open-source licences</string>
     <string name="solid_colors">Solid colours</string>
-    <string name="organize_apps">Organise apps</string>
-    <string name="organizing_apps">Organising apps…</string>
-    <string name="undo_organizing">Undo organising</string>
-    <string name="organized_with_ai">Organised with on-device AI</string>
-    <string name="organized_without_ai">Organised without AI</string>
 </resources>

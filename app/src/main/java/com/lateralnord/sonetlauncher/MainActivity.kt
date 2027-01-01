@@ -124,8 +124,6 @@ class MainActivity : ComponentActivity() {
                 val preferencesRequested by PreferencesActivity.requested.collectAsStateWithLifecycle()
                 val welcomeStep by viewModel.welcomeStep.collectAsStateWithLifecycle()
                 val tasksDone by viewModel.tasksDone.collectAsStateWithLifecycle()
-                val organizing by viewModel.organizing.collectAsStateWithLifecycle()
-                val canUndoOrganizing by viewModel.canUndoOrganizing.collectAsStateWithLifecycle()
                 val setUp by viewModel.setUp.collectAsStateWithLifecycle()
                 LaunchedEffect(hideStatusBar) { applyStatusBarVisibility() }
                 val widgets by viewModel.widgets.collectAsStateWithLifecycle()
@@ -161,8 +159,6 @@ class MainActivity : ComponentActivity() {
                     welcomeStep = welcomeStep,
                     tasksDone = tasksDone,
                     setUp = setUp,
-                    organizing = organizing,
-                    canUndoOrganizing = canUndoOrganizing,
                     preferencesRequested = preferencesRequested,
                     onPreferencesOpened = PreferencesActivity::handled,
                     defaultHome = defaultHome,

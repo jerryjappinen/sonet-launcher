@@ -94,11 +94,7 @@
     <string name="delete_shortcut">शॉर्टकट मिटाएं</string>
     <string name="shortcut_added">होम स्क्रीन पर जोड़ा गया</string>
     <string name="hidden_apps">छिपे हुए ऐप्लिकेशन</string>
-    <string name="organize_apps">ऐप्लिकेशन व्यवस्थित करें</string>
-    <string name="organizing_apps">ऐप्लिकेशन व्यवस्थित किए जा रहे हैं…</string>
-    <string name="undo_organizing">व्यवस्थित करना पहले जैसा करें</string>
-    <string name="organized_with_ai">डिवाइस पर मौजूद एआई से व्यवस्थित किए गए</string>
-    <string name="organized_without_ai">एआई के बिना व्यवस्थित किए गए</string>
+    <string name="setting_up">आपकी नई होम स्क्रीन सेट अप की जा रही है…</string>
     <string name="search_apps">ऐप्लिकेशन खोजें</string>
     <string name="no_apps_found">कोई ऐप्लिकेशन नहीं मिला</string>
     <string name="search_tip_title">खोज चालू करें?</string>

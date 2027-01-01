@@ -1217,31 +1217,6 @@ def hiding():
     check("without hidden apps, there's no button for them", not has(text("hidden_apps")))
 
 
-@test
-def organizing():
-    """Organizing all apps into folders, and undoing it. The emulator has no on-device AI, so it's done without"""
-    def to_button():
-        more_settings()
-        swipe(EMPTY_X, 2000, EMPTY_X, 1400)
-
-    start_nested()
-    before = folders_now()
-    to_button()
-    tap(text("organize_apps"))
-    wait_for("apps are organized", lambda: has(text("undo_organizing")), 20)
-    picture("organized")
-    after = folders_now()
-    check("the folders are new", after != before and "Outer" not in after)
-    check("none is in another", all(parent is None for parent, _ in after.values()))
-    home()
-    check("the phone apps are still in the list", has("Contacts"))
-    picture("organized-home")
-    to_button()
-    tap(text("undo_organizing"))
-    wait_for("it can be organized again", lambda: has(text("organize_apps")))
-    check("undoing puts the folders back", folders_now() == before)
-
-
 @test(animated=True)
 def hiding_in_folder():
     """A folder stays open as an app in it is dragged to the trash, whatever is picked there"""

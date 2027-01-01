@@ -94,11 +94,7 @@
     <string name="delete_shortcut">Eliminar atalho</string>
     <string name="shortcut_added">Adicionado ao ecrã principal</string>
     <string name="hidden_apps">Apps ocultas</string>
-    <string name="organize_apps">Organizar apps</string>
-    <string name="organizing_apps">A organizar apps…</string>
-    <string name="undo_organizing">Anular organização</string>
-    <string name="organized_with_ai">Organizadas com IA no dispositivo</string>
-    <string name="organized_without_ai">Organizadas sem IA</string>
+    <string name="setting_up">A preparar o seu novo ecrã principal…</string>
     <string name="search_apps">Pesquisar apps</string>
     <string name="no_apps_found">Nenhuma app encontrada</string>
     <string name="search_tip_title">Ativar a pesquisa?</string>

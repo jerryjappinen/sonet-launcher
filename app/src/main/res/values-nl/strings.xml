@@ -94,11 +94,7 @@
     <string name="delete_shortcut">Snelkoppeling verwijderen</string>
     <string name="shortcut_added">Toegevoegd aan startscherm</string>
     <string name="hidden_apps">Verborgen apps</string>
-    <string name="organize_apps">Apps ordenen</string>
-    <string name="organizing_apps">Apps ordenen…</string>
-    <string name="undo_organizing">Ordenen ongedaan maken</string>
-    <string name="organized_with_ai">Geordend met AI op het apparaat</string>
-    <string name="organized_without_ai">Geordend zonder AI</string>
+    <string name="setting_up">Je nieuwe startscherm instellen…</string>
     <string name="search_apps">Apps zoeken</string>
     <string name="no_apps_found">Geen apps gevonden</string>
     <string name="search_tip_title">Zoeken aanzetten?</string>

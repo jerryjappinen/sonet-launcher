@@ -94,11 +94,7 @@
     <string name="delete_shortcut">Eliminar acceso directo</string>
     <string name="shortcut_added">Añadido a la pantalla de inicio</string>
     <string name="hidden_apps">Aplicaciones ocultas</string>
-    <string name="organize_apps">Organizar aplicaciones</string>
-    <string name="organizing_apps">Organizando aplicaciones…</string>
-    <string name="undo_organizing">Deshacer organización</string>
-    <string name="organized_with_ai">Organizadas con IA en el dispositivo</string>
-    <string name="organized_without_ai">Organizadas sin IA</string>
+    <string name="setting_up">Preparando tu nueva pantalla de inicio…</string>
     <string name="search_apps">Buscar aplicaciones</string>
     <string name="no_apps_found">No se encontraron aplicaciones</string>
     <string name="search_tip_title">¿Activar la búsqueda?</string>
