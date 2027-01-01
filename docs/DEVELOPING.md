@@ -63,6 +63,28 @@ When a change alters what's saved:
 
 Before a release, `scripts/release_tests.py` also updates from the last one on the emulator.
 
+## Fonts
+
+People can pick a font for Sonet's text from those that have every letter of their language: `AppFont` says which scripts
+each is for. In a language that the picked one isn't for, the phone's own is used, and the choice is kept. The weight is
+always Android's own, with its "Bold text" setting.
+
+Google Sans Flex also has sliders, for its roundness and width (`GoogleSansLook`). On Pixels it's the phone's own font, so
+it's not offered there again, and the sliders are for System instead. The emulator doesn't have it as its own. Sonet's file is
+made from [the original](https://fonts.google.com/specimen/Google+Sans+Flex) with [fonttools](https://github.com/fonttools/fonttools),
+with only what Sonet uses, at a ninth of the size:
+
+```bash
+fonttools varLib.instancer "GoogleSansFlex[ROND,opsz,slnt,wdth,wght].ttf" opsz=20 slnt=0 wdth=75:125 wght=400:800 -o app/src/main/res/font/google_sans_flex.ttf
+```
+
+To add one:
+
+1. Put its file in `app/src/main/res/font`: one with every weight (`[wght]`) if there is one. Its license has to allow it.
+2. Add it to `AppFont` with its scripts, and to `fontFamilyOf`, `typefaceOf` and the menu's names.
+3. Add its name and copyright to `licensed_fonts` in `strings.xml`, and its license to `LicensesSheet` if it's not the same.
+4. Add it to `fonts` in `scripts/release_tests.py`.
+
 ## Right to left
 
 The layout is mirrored in languages written from right to left, also before Sonet is translated to them.

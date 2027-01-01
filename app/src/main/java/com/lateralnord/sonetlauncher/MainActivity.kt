@@ -96,7 +96,9 @@ class MainActivity : ComponentActivity() {
         // The language may have changed, which starts this over.
         ClockWidget.update(this)
         setContent {
-            SonetTheme {
+            val font by viewModel.font.collectAsStateWithLifecycle()
+            val googleSansLook by viewModel.googleSansLook.collectAsStateWithLifecycle()
+            SonetTheme(font, googleSansLook) {
                 val sections by viewModel.sections.collectAsStateWithLifecycle()
                 val appListStyle by viewModel.appListStyle.collectAsStateWithLifecycle()
                 val strongOverlay by viewModel.strongOverlay.collectAsStateWithLifecycle()

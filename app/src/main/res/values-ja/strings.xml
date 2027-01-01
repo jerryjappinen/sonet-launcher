@@ -69,7 +69,11 @@
     <string name="color_sky">スカイブルー</string>
     <string name="color_lavender">ラベンダー</string>
     <string name="color_white">ホワイト</string>
-    <string name="change_font_size">フォントサイズ</string>
+    <string name="font">フォント</string>
+    <string name="font_system">システム</string>
+    <string name="font_serif">明朝体</string>
+    <string name="font_roundness">丸み</string>
+    <string name="font_width">幅</string>
     <string name="hide_app">アプリを非表示</string>
     <string name="unhide_app">アプリを再表示</string>
     <string name="hide_shortcut">ショートカットを非表示</string>
@@ -88,7 +92,6 @@
     <string name="version">バージョン %1$s</string>
     <string name="privacy_policy">プライバシー ポリシー</string>
     <string name="licenses">オープンソース ライセンス</string>
-    <string name="licenses_intro">Sonet Launcher は、以下の Apache License 2.0 に基づいて次のライブラリを使用しています。</string>
     <string name="set_as_default">ホームアプリに設定</string>
     <string name="lock">ロック</string>
     <string name="unlock">ロック解除</string>

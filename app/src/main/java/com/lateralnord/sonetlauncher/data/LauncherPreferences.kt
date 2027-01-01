@@ -118,6 +118,38 @@ class LauncherPreferencesStore(context: Context, newUser: Boolean = false) {
         _iconShape.value = shape
     }
 
+    /** As it was picked. Another may be used: see [AppFont.usedFor]. */
+    private val _font = MutableStateFlow(
+        prefs.getString(KEY_FONT, null)
+            ?.let { saved -> AppFont.entries.firstOrNull { it.name == saved } }
+            ?: AppFont.System
+    )
+    val font: StateFlow<AppFont> = _font.asStateFlow()
+
+    fun setFont(font: AppFont) {
+        prefs.edit { putString(KEY_FONT, font.name) }
+        _font.value = font
+    }
+
+    /** Kept also while another font is picked. */
+    private val _googleSansLook = MutableStateFlow(
+        GoogleSansLook().let { usual ->
+            GoogleSansLook(
+                roundness = prefs.getInt(KEY_GOOGLE_SANS_ROUNDNESS, usual.roundness).coerceIn(GoogleSansLook.ROUNDNESS),
+                width = prefs.getInt(KEY_GOOGLE_SANS_WIDTH, usual.width).coerceIn(GoogleSansLook.WIDTH),
+            )
+        }
+    )
+    val googleSansLook: StateFlow<GoogleSansLook> = _googleSansLook.asStateFlow()
+
+    fun setGoogleSansLook(look: GoogleSansLook) {
+        prefs.edit {
+            putInt(KEY_GOOGLE_SANS_ROUNDNESS, look.roundness)
+            putInt(KEY_GOOGLE_SANS_WIDTH, look.width)
+        }
+        _googleSansLook.value = look
+    }
+
     /**
      * Whether notifications are shown, such as how many there are in the clock. Also needs the user's
      * notification access. Up to 0.18.0, this was for dots on the apps, hence the key.
@@ -244,6 +276,9 @@ class LauncherPreferencesStore(context: Context, newUser: Boolean = false) {
         const val KEY_LOCKED = "locked"
         const val KEY_MEDIA_SET_UP_DECLINED = "media_set_up_declined"
         const val KEY_ICON_SHAPE = "icon_shape"
+        const val KEY_FONT = "font"
+        const val KEY_GOOGLE_SANS_ROUNDNESS = "google_sans_roundness"
+        const val KEY_GOOGLE_SANS_WIDTH = "google_sans_width"
         const val KEY_HIGH_CONTRAST_TEXT = "high_contrast_text"
         const val KEY_SWIPE_DOWN = "swipe_down"
         const val KEY_LAST_FOLDER_SWIPE = "last_folder_swipe"

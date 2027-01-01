@@ -69,7 +69,11 @@
     <string name="color_sky">天蓝色</string>
     <string name="color_lavender">薰衣草紫</string>
     <string name="color_white">白色</string>
-    <string name="change_font_size">字体大小</string>
+    <string name="font">字体</string>
+    <string name="font_system">系统</string>
+    <string name="font_serif">衬线体</string>
+    <string name="font_roundness">圆度</string>
+    <string name="font_width">宽度</string>
     <string name="hide_app">隐藏应用</string>
     <string name="unhide_app">取消隐藏应用</string>
     <string name="hide_shortcut">隐藏快捷方式</string>
@@ -88,7 +92,6 @@
     <string name="version">版本 %1$s</string>
     <string name="privacy_policy">隐私权政策</string>
     <string name="licenses">开源许可</string>
-    <string name="licenses_intro">Sonet Launcher 根据下方的 Apache License 2.0 使用以下库：</string>
     <string name="set_as_default">设为主屏幕应用</string>
     <string name="lock">锁定</string>
     <string name="unlock">解锁</string>

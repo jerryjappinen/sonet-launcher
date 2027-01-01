@@ -69,7 +69,11 @@
     <string name="color_sky">Himmelblau</string>
     <string name="color_lavender">Lavendel</string>
     <string name="color_white">Weiß</string>
-    <string name="change_font_size">Schriftgröße</string>
+    <string name="font">Schriftart</string>
+    <string name="font_system">System</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_roundness">Rundung</string>
+    <string name="font_width">Breite</string>
     <string name="hide_app">App ausblenden</string>
     <string name="unhide_app">App einblenden</string>
     <string name="hide_shortcut">Verknüpfung ausblenden</string>
@@ -88,7 +92,6 @@
     <string name="version">Version %1$s</string>
     <string name="privacy_policy">Datenschutzerklärung</string>
     <string name="licenses">Open-Source-Lizenzen</string>
-    <string name="licenses_intro">Sonet Launcher verwendet diese Bibliotheken unter der unten stehenden Apache License 2.0:</string>
     <string name="set_as_default">Als Start-App festlegen</string>
     <string name="lock">Sperren</string>
     <string name="unlock">Entsperren</string>

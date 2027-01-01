@@ -2,30 +2,17 @@ package com.lateralnord.sonetlauncher.ui
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.stringArrayResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.height
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.heading
@@ -65,50 +52,6 @@ fun SearchTipDialog(onTurnOn: () -> Unit, onKeepOff: () -> Unit) {
         BigButton(stringResource(R.string.search_tip_keep_off), Modifier.fillMaxWidth(), accented = false, onClick = onKeepOff)
     }
 }
-
-/** The open-source libraries in Sonet, and their license. Closing it goes back to [AboutPanel]. */
-@Composable
-fun LicensesDialog(onDismiss: () -> Unit) {
-    val resources = LocalResources.current
-    val libraries = stringArrayResource(R.array.licensed_libraries)
-    val license = remember(resources) {
-        reflow(resources.openRawResource(R.raw.apache_license_2_0).bufferedReader().use { it.readText() })
-    }
-    BasicAlertDialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = AlertDialogDefaults.shape,
-            color = MaterialTheme.colorScheme.popupContainer,
-            // Room above and below to tap outside it.
-            modifier = Modifier.heightIn(max = LocalWindowInfo.current.containerDpSize.height * 0.75f),
-        ) {
-            LazyColumn(contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item {
-                    Text(
-                        stringResource(R.string.licenses),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = AlertDialogDefaults.titleContentColor,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                }
-                item { LicenseText(stringResource(R.string.licenses_intro), MaterialTheme.typography.bodyLarge) }
-                items(libraries) { LicenseText(it, MaterialTheme.typography.bodyMedium.inEnglish()) }
-                item { Spacer(Modifier.height(12.dp)) }
-                items(license) { LicenseText(it, MaterialTheme.typography.bodySmall.inEnglish()) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LicenseText(text: String, style: TextStyle) =
-    Text(text, style = style, color = AlertDialogDefaults.textContentColor, modifier = Modifier.fillMaxWidth())
-
-/** For what's in English in every language: left to right also where the rest isn't. */
-private fun TextStyle.inEnglish() = copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left)
-
-/** The paragraphs of a [text] with lines of a fixed length, each as one line, to wrap to the screen. */
-internal fun reflow(text: String): List<String> =
-    text.trim().split(Regex("\\n\\s*\\n")).map { paragraph -> paragraph.lines().joinToString(" ") { it.trim() } }
 
 /**
  * A dialog with a [title] and some [text], and [options] below them: [BigButton]s, as wide as the

@@ -77,7 +77,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.AppListStyle
+import com.lateralnord.sonetlauncher.data.AppFont
 import com.lateralnord.sonetlauncher.data.IconShape
+import com.lateralnord.sonetlauncher.data.GoogleSansLook
 import com.lateralnord.sonetlauncher.data.Wallpaper
 import com.lateralnord.sonetlauncher.system.WidgetHost
 import com.lateralnord.sonetlauncher.ui.theme.popupContainer
@@ -139,8 +141,8 @@ internal fun LauncherPreferencesSheet(
     onSetWallpaper: (Wallpaper) -> Unit,
     // Opens the system's own wallpaper picker.
     onMoreWallpapers: () -> Unit,
-    // Opens the system's own settings for it.
-    onChangeFontSize: () -> Unit,
+    onFontChange: (AppFont) -> Unit,
+    onGoogleSansLookChange: (GoogleSansLook) -> Unit,
     widgetHost: WidgetHost,
     onPickWidget: (AppWidgetProviderInfo) -> Unit,
     // Holding a widget, to drag it to its place. Null: they can't be dragged.
@@ -155,6 +157,8 @@ internal fun LauncherPreferencesSheet(
     onOpenGitHub: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
     onShowLicenses: () -> Unit,
+    // Another sheet is over this one.
+    covered: Boolean,
     onDismiss: () -> Unit,
     // The page it opens on: the first one, if this isn't there.
     startPage: SheetPage = SheetPage.Options,
@@ -203,12 +207,12 @@ internal fun LauncherPreferencesSheet(
         var shownPanel by remember { mutableStateOf(openPanel) }
         fun open(panel: PreferencesPanel) { shownPanel = panel; openPanel = panel }
         Box {
-            CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(openPanel == null)) {
+            CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(openPanel == null && !covered)) {
             // Still laid out while a panel is there, so the sheet stays as tall.
             Column(
                 Modifier
                     .graphicsLayer { alpha = (1f - 2f * panel).coerceAtLeast(0f) }
-                    .then(if (openPanel != null) Modifier.clearAndSetSemantics {} else Modifier),
+                    .then(if (openPanel != null || covered) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
                 // Pages side by side: the preferences, the widgets, and the preferences that are less often needed. As
                 // tall as each other, so the sheet doesn't change height between them.
@@ -355,9 +359,7 @@ internal fun LauncherPreferencesSheet(
                                                         )
                                                         Padlock(open, color, size = 22.dp)
                                                     }
-                                                    SymbolPill(stringResource(R.string.change_font_size), onClick = onChangeFontSize) { color ->
-                                                        PillIcon(R.drawable.ic_font_size, color)
-                                                    }
+                                                    FontButton(onFontChange, onGoogleSansLookChange)
                                                 }
                                             }
                                             val shown = Modifier
@@ -500,12 +502,12 @@ internal fun LauncherPreferencesSheet(
                 }
             }
             }
-            if (openPanel != null || panel > 0f) CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(openPanel != null)) {
+            if (openPanel != null || panel > 0f) CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(openPanel != null && !covered)) {
                 val panelModifier = Modifier.matchParentSize().padding(bottom = navigationBar).graphicsLayer {
                     alpha = (2f * panel - 1f).coerceAtLeast(0f) * (1f - BackFade * panelBack.progress)
                     scaleX = 1f - BackShrink * panelBack.progress
                     scaleY = scaleX
-                }
+                }.then(if (covered) Modifier.clearAndSetSemantics {} else Modifier)
                 when (shownPanel) {
                     PreferencesPanel.About -> AboutPanel(
                         version = version,

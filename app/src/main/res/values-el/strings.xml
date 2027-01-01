@@ -69,7 +69,11 @@
     <string name="color_sky">Γαλάζιο</string>
     <string name="color_lavender">Λεβάντα</string>
     <string name="color_white">Λευκό</string>
-    <string name="change_font_size">Μέγεθος γραμματοσειράς</string>
+    <string name="font">Γραμματοσειρά</string>
+    <string name="font_system">Συστήματος</string>
+    <string name="font_serif">Με πατούρες</string>
+    <string name="font_roundness">Στρογγυλότητα</string>
+    <string name="font_width">Πλάτος</string>
     <string name="hide_app">Απόκρυψη εφαρμογής</string>
     <string name="unhide_app">Εμφάνιση εφαρμογής</string>
     <string name="hide_shortcut">Απόκρυψη συντόμευσης</string>
@@ -88,7 +92,6 @@
     <string name="version">Έκδοση %1$s</string>
     <string name="privacy_policy">Πολιτική απορρήτου</string>
     <string name="licenses">Άδειες ανοικτού κώδικα</string>
-    <string name="licenses_intro">Το Sonet Launcher χρησιμοποιεί αυτές τις βιβλιοθήκες, με την παρακάτω άδεια Apache License 2.0:</string>
     <string name="set_as_default">Ορισμός ως αρχική οθόνη</string>
     <string name="lock">Κλείδωμα</string>
     <string name="unlock">Ξεκλείδωμα</string>

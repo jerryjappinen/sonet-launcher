@@ -69,7 +69,11 @@
     <string name="color_sky">Biru langit</string>
     <string name="color_lavender">Lavender</string>
     <string name="color_white">Putih</string>
-    <string name="change_font_size">Ukuran font</string>
+    <string name="font">Font</string>
+    <string name="font_system">Sistem</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_roundness">Kebulatan</string>
+    <string name="font_width">Lebar</string>
     <string name="hide_app">Sembunyikan aplikasi</string>
     <string name="unhide_app">Tampilkan aplikasi</string>
     <string name="hide_shortcut">Sembunyikan pintasan</string>
@@ -88,7 +92,6 @@
     <string name="version">Versi %1$s</string>
     <string name="privacy_policy">Kebijakan privasi</string>
     <string name="licenses">Lisensi open source</string>
-    <string name="licenses_intro">Sonet Launcher menggunakan library berikut, berdasarkan Apache License 2.0 di bawah:</string>
     <string name="set_as_default">Jadikan aplikasi layar utama</string>
     <string name="lock">Kunci</string>
     <string name="unlock">Buka kunci</string>

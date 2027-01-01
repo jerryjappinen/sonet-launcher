@@ -2,7 +2,9 @@ package com.lateralnord.sonetlauncher.ui
 
 import com.lateralnord.sonetlauncher.data.AppEntry
 import com.lateralnord.sonetlauncher.data.AppListStyle
+import com.lateralnord.sonetlauncher.data.AppFont
 import com.lateralnord.sonetlauncher.data.IconShape
+import com.lateralnord.sonetlauncher.data.GoogleSansLook
 import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.QuickAction
@@ -36,6 +38,8 @@ interface LauncherActions {
     fun setLocked(on: Boolean)
     fun setHideStatusBar(hide: Boolean)
     fun setIconShape(shape: IconShape)
+    fun setFont(font: AppFont)
+    fun setGoogleSansLook(look: GoogleSansLook)
     /** For both the home and the lock screen. */
     fun setWallpaper(wallpaper: Wallpaper)
     /** Notifications on or off; on does nothing until the user gives notification access. */

@@ -7,7 +7,6 @@ import android.text.Layout
 import android.text.TextPaint
 import android.text.format.DateFormat
 import android.util.TypedValue
-import com.lateralnord.sonetlauncher.ui.theme.systemTypeface
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
@@ -17,9 +16,14 @@ import java.util.Calendar
  * fills what's left of that, up to what fits in its width. [line] is the size of the text below it, as that of app names.
  * What's in it starts [indent] further in than usual, to line up with them.
  */
-class ClockSizes(context: Context, private val line: Float, private val is24Hour: Boolean, private val indent: Float = 0f) {
+class ClockSizes(
+    context: Context,
     /** The font of app names. */
-    val typeface: Typeface = systemTypeface(context)
+    val typeface: Typeface,
+    private val line: Float,
+    private val is24Hour: Boolean,
+    private val indent: Float = 0f,
+) {
     private val metrics = context.resources.displayMetrics
     private val locale = context.resources.configuration.locales[0]
     private val paint = TextPaint().also { it.typeface = typeface }

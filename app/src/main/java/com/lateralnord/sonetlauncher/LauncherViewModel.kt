@@ -19,7 +19,9 @@ import com.lateralnord.sonetlauncher.data.DefaultApps
 import com.lateralnord.sonetlauncher.data.Divider
 import com.lateralnord.sonetlauncher.data.SectionLayout
 import com.lateralnord.sonetlauncher.data.DividerStore
+import com.lateralnord.sonetlauncher.data.AppFont
 import com.lateralnord.sonetlauncher.data.IconShape
+import com.lateralnord.sonetlauncher.data.GoogleSansLook
 import com.lateralnord.sonetlauncher.data.InstalledApps
 import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.GroupStore
@@ -115,6 +117,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val hideStatusBar: StateFlow<Boolean> = preferencesStore.hideStatusBar
     val coloredIcons: StateFlow<Boolean> = preferencesStore.coloredIcons
     val iconShape: StateFlow<IconShape> = preferencesStore.iconShape
+    val font: StateFlow<AppFont> = preferencesStore.font
+    val googleSansLook: StateFlow<GoogleSansLook> = preferencesStore.googleSansLook
 
     private val notificationAccess = MutableStateFlow(NotificationDots.hasAccess(application))
     /** Whether Sonet has access to notifications, as of the last [checkNotificationAccess]. */
@@ -421,6 +425,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     override fun setNotificationsPerApp(on: Boolean) = preferencesStore.setNotificationsPerApp(on)
 
     override fun setIconShape(shape: IconShape) = preferencesStore.setIconShape(shape)
+
+    override fun setFont(font: AppFont) = preferencesStore.setFont(font)
+
+    override fun setGoogleSansLook(look: GoogleSansLook) = preferencesStore.setGoogleSansLook(look)
 
     private val settingWallpaper = Mutex()
     private var chosenWallpaper: Wallpaper? = null

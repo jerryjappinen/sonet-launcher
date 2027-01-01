@@ -69,7 +69,11 @@
     <string name="color_sky">Spéirghorm</string>
     <string name="color_lavender">Labhandar</string>
     <string name="color_white">Bán</string>
-    <string name="change_font_size">Clómhéid</string>
+    <string name="font">Cló</string>
+    <string name="font_system">Córas</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_roundness">Cruinne</string>
+    <string name="font_width">Leithead</string>
     <string name="hide_app">Folaigh an aip</string>
     <string name="unhide_app">Taispeáin an aip</string>
     <string name="hide_shortcut">Folaigh an t-aicearra</string>
@@ -88,7 +92,6 @@
     <string name="version">Leagan %1$s</string>
     <string name="privacy_policy">Beartas príobháideachais</string>
     <string name="licenses">Ceadúnais foinse oscailte</string>
-    <string name="licenses_intro">Úsáideann Sonet Launcher na leabharlanna seo, faoin Apache License 2.0 thíos:</string>
     <string name="set_as_default">Socraigh mar aip bhaile</string>
     <string name="lock">Glasáil</string>
     <string name="unlock">Díghlasáil</string>
