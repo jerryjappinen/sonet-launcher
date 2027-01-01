@@ -1594,6 +1594,14 @@ def clock_widget():
 
     check("it's not centered with the apps at the side", not is_centered())
     preferences()
+    tap(text("app_list_style_left"))
+    settle(0.5)
+    home()
+    # Those have more space beside them without icons.
+    name = next(e for e in screen() if e.name == "Contacts" and not e.clickable)
+    check("without icons, it's in line with the app names", all(abs(e.left - name.left) <= 2 for e in texts()))
+    picture("clock-widget-left")
+    preferences()
     tap(text("app_list_style_centered"))
     settle(0.5)
     home()

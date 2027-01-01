@@ -126,6 +126,15 @@ internal fun sideMargin(base: Dp, style: AppListStyle): Dp =
     if (style == AppListStyle.Left) base + LeftStyleExtraMargin else base
 
 /**
+ * How much further in app names are on the home screen without icons than with them. Sonet's own widgets line up with the
+ * icons, so what's in them starts this much further in without.
+ */
+internal fun ownWidgetIndent(style: AppListStyle): Dp {
+    fun margin(style: AppListStyle) = sideMargin(homeListPadding(style), style)
+    return if (style == AppListStyle.Left) margin(style) - margin(AppListStyle.LeftWithIcons) else 0.dp
+}
+
+/**
  * App names are larger than Material's bodyLarge (16sp) so they read comfortably at a glance.
  * In sp, so the OS font-size setting still scales them.
  */

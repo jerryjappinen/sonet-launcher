@@ -567,7 +567,9 @@ fun HomeWidget(
     var dragWidth by remember(widget.id) { mutableStateOf<Dp?>(null) }
     val width = pair?.width ?: (dragWidth ?: widget.width?.dp ?: available).coerceIn(widths.start, widths.endInclusive)
     // Sonet's own is as tall as a number of lines, which depend on the font size.
-    val clockSizes = if (isClock) rememberClockSizes(style) else null
+    // Beside another, only the first is in line with the app names.
+    val indent = if (pair?.first == false) 0.dp else ownWidgetIndent(LocalAppListStyle.current)
+    val clockSizes = if (isClock) rememberClockSizes(style, indent) else null
     val snapHeights = clockSizes?.heights?.map { with(density) { it.toDp() } }
     val heights = snapHeights?.let { it.first()..it.last() } ?: widgetHeightRange(info)
     // The size while a handle is being dragged; saved, and cleared, once the new size is stored.
@@ -617,11 +619,12 @@ fun HomeWidget(
             if (own == OwnWidget.ClockMedia) {
                 val currentShown by rememberUpdatedState(mediaShown)
                 val currentLines by rememberUpdatedState(content.mediaLines)
+                val currentIndent by rememberUpdatedState(indent)
                 val appear by animateFloatAsState(if (content.mediaLines > 0) 1f else 0f, Motion.Large, label = "mediaAppears")
                 val controls = remember(view) {
                     ComposeView(context).apply {
                         setContent {
-                            Box(Modifier.graphicsLayer { alpha = appear.coerceIn(0f, 1f) }) { MediaControls(currentShown, currentLines, currentMedia, currentStyle) }
+                            Box(Modifier.padding(start = currentIndent).graphicsLayer { alpha = appear.coerceIn(0f, 1f) }) { MediaControls(currentShown, currentLines, currentMedia, currentStyle) }
                         }
                     }
                 }
@@ -755,9 +758,9 @@ fun HomeWidget(
     }
 }
 
-/** Those of Sonet's clock, for app names in this [style]. */
+/** Those of Sonet's clock, for app names in this [style], with what's in it [indent] further in than usual. */
 @Composable
-private fun rememberClockSizes(style: RowStyle): ClockSizes {
+private fun rememberClockSizes(style: RowStyle, indent: Dp = 0.dp): ClockSizes {
     val context = LocalContext.current
     val line = with(LocalDensity.current) { rowTitleStyle(style).fontSize.toPx() }
     // It may be changed in Android's settings meanwhile.
@@ -766,7 +769,8 @@ private fun rememberClockSizes(style: RowStyle): ClockSizes {
         is24Hour = DateFormat.is24HourFormat(context)
         onPauseOrDispose {}
     }
-    return remember(context, LocalConfiguration.current, line, is24Hour) { ClockSizes(context, line, is24Hour) }
+    val indentPx = with(LocalDensity.current) { indent.toPx() }
+    return remember(context, LocalConfiguration.current, line, is24Hour, indentPx) { ClockSizes(context, line, is24Hour, indentPx) }
 }
 
 private val FrameInset = 6.dp
