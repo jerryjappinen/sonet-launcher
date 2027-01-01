@@ -1566,12 +1566,13 @@ def media_controls():
         return placed_widgets()[0]["lines"]
 
     def with_date():
-        return any(re.search(rf"\D{day}$", n) for n in names())
+        return any(n.endswith(today) for n in names())
 
     def count():
         return any(re.match(r"\d+ notification", n) for n in names())
 
-    day = sh("date +%-d").strip()
+    # With the month: on the 2nd, "Section 2" ends the same way.
+    today = sh("date '+%B %-d'").strip()
     start_with(widgets=own_clock("clock_media", 4))
     play("gone")
     wait_for("nothing about media as nothing plays", lambda: with_date() and not has(text("media_play")), 5)
