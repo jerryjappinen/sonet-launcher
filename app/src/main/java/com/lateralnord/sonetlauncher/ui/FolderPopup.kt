@@ -640,7 +640,7 @@ internal fun FolderPopupHost(
 
     }
 
-    if (flight != null) FlyingTitle(flight, title, style.forFolder(LocalAppListStyle.current))
+    if (flight != null) FlyingTitle(flight, title, style.forFolder(LocalAppListStyle.current), cover)
 }
 
 /**

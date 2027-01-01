@@ -216,8 +216,11 @@ def preferences():
     for _ in range(3):
         sh(f"am start -n {APP}/.PreferencesActivity")
         settle(1.2)
-        if has(text("about")):
-            return
+        # Later on a slow emulator. Starting it again at once would only make it later.
+        for _ in range(4):
+            if has(text("about")):
+                return
+            settle(0.6)
     raise Failed("the launcher preferences open")
 
 
@@ -2371,6 +2374,8 @@ def font_sliders():
     if not has(text("font_google_sans_flex")):
         raise Skipped("it's the phone's own font")
     check("there are no sliders for the phone's own font", not has(text("font_width")))
+    # Only what's in the window on top can be found, and the sliders have their own.
+    flex, serif = middle(text("font_google_sans_flex")), middle(text("font_serif"))
     tap(text("font_google_sans_flex"))
     wait_for("picking it brings in its sliders", lambda: has(text("font_roundness")) and has(text("font_width")), 3)
     picture("font-sliders")
@@ -2378,13 +2383,31 @@ def font_sliders():
     slide("font_width", "end")
     wait_for("they're saved", lambda: look() == ("0", "125"), 3)
     picture("font-sliders-wide")
+    sh("input keyevent BACK")
+    wait_for("Back closes them, and not the menu", lambda: not has(text("font_width")) and has(text("font_serif")), 3)
+    tap(text("font_google_sans_flex"))
+    wait_for("tapping the font opens them again", lambda: has(text("font_width")), 3)
+    for where, at in (("on the font", flex), ("on another font", serif), ("outside the menu", (540, 300))):
+        tap_at(*at)
+        wait_for(f"a tap {where} closes only the sliders", lambda: not has(text("font_width")) and has(text("font_serif")), 3)
+        check("the font stays picked", saved("launcher_preferences", "font") == "GoogleSansFlex")
+        tap_at(*flex)
+        wait_for("the sliders are open again", lambda: has(text("font_width")), 3)
+    sh("input keyevent BACK")
+    wait_for("the sliders are closed", lambda: has(text("font_serif")), 3)
     tap(text("font_serif"))
-    time.sleep(0.5)
-    tap(text("font"))
-    time.sleep(0.5)
-    check("other fonts have none", not has(text("font_width")))
+    wait_for("another font is picked", lambda: saved("launcher_preferences", "font") == "Serif", 3)
+    check("the menu stays open, without sliders", has(text("font_manrope")) and not has(text("font_width")))
     tap(text("font_google_sans_flex"))
     wait_for("they come back with it", lambda: has(text("font_width")), 3)
+    sh("input keyevent BACK; sleep 0.5; input keyevent BACK")
+    wait_for("Back twice closes both, and not the preferences", lambda: not has(text("font_manrope")) and has(text("font")), 3)
+    tap(text("font"))
+    time.sleep(0.5)
+    check("they aren't there when the menu opens", not has(text("font_width")) and has(text("font_serif")))
+    picture("font-menu-adjustable")
+    tap(text("font_google_sans_flex"))
+    wait_for("until the font is tapped", lambda: has(text("font_width")), 3)
     slide("font_width", "start")
     home()
     restart()
@@ -2413,7 +2436,9 @@ def fonts():
         tap(text(name))
         wait_for(f"{font} is saved", lambda: saved("launcher_preferences", "font") == font, 3)
         if font != "GoogleSansFlex":
-            check("the menu closes, and the preferences stay open", not has(text("font_jetbrains_mono")) and has(text("font")))
+            check("the menu stays open, to try another", has(text("font_jetbrains_mono")))
+            sh("input keyevent BACK")
+            wait_for("Back closes it, and the preferences stay open", lambda: not has(text("font_jetbrains_mono")) and has(text("font")), 3)
         home()
         picture(f"font-{font.lower()}")
     open_menu()
