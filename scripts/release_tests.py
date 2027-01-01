@@ -2294,6 +2294,10 @@ def right_to_left():
 @test
 def updating():
     """Updating from the last release, with everything kept"""
+    def layout_now():
+        """What's on the home screen, but not the clock's time: a minute may pass meanwhile."""
+        return [name for name in names() if not re.fullmatch(r"\d{1,2}:\d{2}(\s[AP]M)?", name)]
+
     tag = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     check("there's a release before this one", tag)
     old = build_release(tag)
@@ -2310,13 +2314,13 @@ def updating():
         changed = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="app_list_style">Left</string><boolean name="close_folder_swipe" value="false" /><boolean name="last_folder_swipe" value="true" /></map>'
         device.write_settings({"shared_prefs/launcher_preferences.xml": changed.encode()})
         restart()
-        before, layout = device.settings(), names()
+        before, layout = device.settings(), layout_now()
     finally:
         device.install()
     restart()
     now = device.settings()
     check(f"the settings from {tag} are kept; not {[f for f in before if now.get(f) != before[f]]}", all(now.get(f) == before[f] for f in before))
-    check(f"the home screen from {tag} is the same", names() == layout)
+    check(f"the home screen from {tag} is the same", layout_now() == layout)
     check("it's still without icons", element("Contacts").left < 200)
     picture("updated")
     # In effect too, not only still in the file.
