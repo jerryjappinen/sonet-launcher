@@ -31,7 +31,9 @@ import sys
 import time
 import traceback
 import xml.etree.ElementTree as ET
+import zlib
 from collections import namedtuple
+from concurrent.futures import ThreadPoolExecutor
 
 import device
 from device import APP, ROOT, adb, back, settle, sh, text
@@ -44,6 +46,8 @@ WIDGET = "Calendar schedule"
 tests = {}
 animated_tests = set()  # The ones that always run with animations.
 pictures = []
+saver = ThreadPoolExecutor(2)
+saving = []  # Pictures that may not be files yet.
 start = {}  # Sonet's settings after the welcome: what each test starts from.
 
 
@@ -111,7 +115,7 @@ def wait_for(what, so, seconds=8):
             return result
         if time.time() > end:
             raise Failed(what)
-        time.sleep(0.2)
+        time.sleep(0.05)
 
 
 def element(name):
@@ -164,7 +168,7 @@ def press(*keys, source="keyboard"):
     """One after another, as from a keyboard or a "gamepad"."""
     for key in keys:
         sh(f"input {source} keyevent KEYCODE_{key}")
-        time.sleep(0.25)
+        time.sleep(0.1)
     settle(0.5)
 
 
@@ -239,12 +243,6 @@ def dismiss_welcome():
     tap(text("tutorial_complete"))
 
 
-def dismiss_old_welcome():
-    """The same in 0.23.0 and before, where it's a message with a button."""
-    wait_for("the welcome shows", lambda: saved("welcome", "step") == "Message" and has("Got it"), 12)
-    tap("Got it")
-
-
 def hidden_apps():
     """Opens the hidden apps, from the end of the last page of the preferences, clear of the dots."""
     more_settings()
@@ -277,7 +275,7 @@ def resize_widget(inside=250, by=200):
 def restart():
     sh(f"am force-stop {APP}")
     sh(f"am start -W -n {APP}/.MainActivity")
-    time.sleep(1)
+    device.wait_until_open()
 
 
 def in_front():
@@ -340,8 +338,23 @@ def with_folder(members):
 def picture(name):
     """A screenshot to look at afterwards."""
     path = OUT / f"{name}.png"
-    path.write_bytes(adb("exec-out", "screencap", "-p"))
+    # Made into a PNG here, meanwhile: the emulator would take three times as long.
+    saving.append(saver.submit(save_png, path, adb("exec-out", "screencap")))
     pictures.append(path.name)
+
+
+def save_png(path, raw):
+    """What "screencap" gives: its width and height, something more, and then four bytes for each pixel."""
+    width, height = (int.from_bytes(raw[i:i + 4], "little") for i in (0, 4))
+    row = width * 4
+    start = len(raw) - row * height
+    lines = b"".join(b"\0" + raw[start + y * row:start + (y + 1) * row] for y in range(height))
+
+    def chunk(kind, body):
+        return len(body).to_bytes(4, "big") + kind + body + zlib.crc32(kind + body).to_bytes(4, "big")
+
+    size = width.to_bytes(4, "big") + height.to_bytes(4, "big")
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", size + bytes([8, 6, 0, 0, 0])) + chunk(b"IDAT", zlib.compress(lines, 1)) + chunk(b"IEND", b""))
 
 
 # The tests.
@@ -809,15 +822,6 @@ def last_app_left():
     check("the folder is kept for it", folders_now()[text("new_folder")][1] == {clock, files})
     picture("last-app-left-by-button")
 
-    start_nested()
-    tap_at(*folder_at("Outer"))
-    tap("Inner")
-    x, y = middle("Maps")
-    drag_through((x, y), (x, 1300, 0.8))
-    outer = next(g for g in json.loads(saved("app_groups", "groups")) if g["name"] == "Outer")
-    check("in a folder, that's in the one it was in", "Inner" not in folders_now() and {m.split("/")[0] for m in outer["dividers"][-1]["members"]} == {YOUTUBE})
-    picture("last-app-left-in-folder")
-
 
 @test(animated=True)
 def nested_last_folder():
@@ -883,6 +887,9 @@ def nested_dragging():
     drag_through((x, y), (x, 1300, 0.8), lambda: picture("nested-one-out"))
     check("out of a folder in a folder, an app goes to the outer one", folders_now()["Outer"][1] == {GMAIL, DRIVE, MAPS, YOUTUBE})
     check("the outer one stays open", has("Gmail", "Maps"))
+    outer = next(g for g in json.loads(saved("app_groups", "groups")) if g["name"] == "Outer")
+    check("the app left is in a new last section there", "Inner" not in folders_now() and {m.split("/")[0] for m in outer["dividers"][-1]["members"]} == {YOUTUBE})
+    picture("last-app-left-in-folder")
 
     start_nested()
     tap_at(*folder_at("Outer"))
@@ -1838,9 +1845,18 @@ def clock_widget():
 
 @test(animated=True)
 def lock():
-    """Locking the home screen, what that prevents, and unlocking"""
+    """Locking the home screen, what a long press shows then, also without animations, what it prevents, and unlocking"""
+    x, y = EMPTY_X, 400
+
     def locked():
         return saved("launcher_preferences", "locked") == "true"
+
+    def around():
+        """What's on the screen around the finger."""
+        raw = adb("exec-out", "screencap")
+        width, height = (int.from_bytes(raw[i:i + 4], "little") for i in (0, 4))
+        start = len(raw) - width * height * 4
+        return [raw[start + (row * width + x - 150) * 4:start + (row * width + x + 150) * 4] for row in range(y - 150, y + 150)]
 
     preferences()
     tap(text("lock"))
@@ -1849,8 +1865,22 @@ def lock():
     tap(text("lock_down"))
     wait_for("it locks", locked)
     home()
-    restart()
-    check("it's still locked after a restart", locked())
+
+    with device.without_animations():
+        restart()
+        check("it's still locked after a restart", locked())
+        before = around()
+        sh(f"input motionevent DOWN {x} {y}")
+        try:
+            time.sleep(1)
+            check("nothing shows at first", around() == before)
+            wait_for("then it does", lambda: around() != before, 2)
+            picture("lock-ripples")
+        finally:
+            sh(f"input motionevent UP {x} {y}")
+        wait_for("it goes when the finger lifts", lambda: around() == before, 3)
+        check("letting go early doesn't open the preferences", at_home())
+
     press_empty()
     check("a long press doesn't open the preferences", at_home())
     before = names()
@@ -1867,37 +1897,6 @@ def lock():
     home()
     press_empty()
     check("then a long press opens the preferences again", not at_home())
-
-
-@test
-def lock_ripples():
-    """While locked, a long press shows that something is happening, also without animations"""
-    x, y = EMPTY_X, 400
-
-    def around():
-        """What's on the screen around the finger."""
-        raw = adb("exec-out", "screencap")
-        width, height = (int.from_bytes(raw[i:i + 4], "little") for i in (0, 4))
-        start = len(raw) - width * height * 4
-        return [raw[start + (row * width + x - 150) * 4:start + (row * width + x + 150) * 4] for row in range(y - 150, y + 150)]
-
-    preferences()
-    tap(text("lock"))
-    tap(text("lock_down"))
-    home()
-    # "Launcher locked" goes away.
-    time.sleep(3)
-    before = around()
-    sh(f"input motionevent DOWN {x} {y}")
-    try:
-        time.sleep(1)
-        check("nothing shows at first", around() == before)
-        wait_for("then it does", lambda: around() != before, 2)
-        picture("lock-ripples")
-    finally:
-        sh(f"input motionevent UP {x} {y}")
-    wait_for("it goes when the finger lifts", lambda: around() == before, 3)
-    check("letting go early doesn't open the preferences", at_home())
 
 
 @test
@@ -2513,7 +2512,7 @@ def updating():
     device.install(old)
     try:
         device.reset(LANGUAGE)
-        dismiss_old_welcome()
+        dismiss_welcome()
         time.sleep(4)
         drag(*middle("Photos"), *folder_at("Google"))
         drag(*middle("Clock"), *middle("Files"))
@@ -2593,13 +2592,18 @@ def finish_welcome():
     device.reset(LANGUAGE)
     dismiss_welcome()
     wait_for("the welcome ends", lambda: saved("welcome", "step") == "Done", 12)
-    time.sleep(3)
+    # A tap ends the greeting.
+    wait_for("the greeting shows", lambda: has(text("welcome_greeting")), 4)
+    tap(text("welcome_greeting"))
+    wait_for("the greeting goes", at_home, 4)
     start.update(device.settings())
     # Without the widget that new users have, so that each test has the list as it needs it. See [welcome].
     start["shared_prefs/widgets.xml"] = NO_WIDGETS.encode()
 
 
 def write_gallery():
+    for done in saving:
+        done.result()
     shown = "".join(f'<figure><img src="{html.escape(p)}" loading="lazy"><figcaption>{html.escape(p[:-4])}</figcaption></figure>' for p in dict.fromkeys(pictures))
     (OUT / "index.html").write_text(
         "<!doctype html><meta charset=utf-8><title>Sonet release tests</title>"
