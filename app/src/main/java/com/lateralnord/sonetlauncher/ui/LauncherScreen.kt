@@ -693,7 +693,7 @@ fun LauncherScreen(
         )
     }
     fun openTrashMenu(app: AppEntry) {
-        drag.boundsOf(DropTarget.Trash)?.let { quickMenu.openOnTrash(app, it, trashItems(app)) }
+        drag.boundsOf(DropTarget.Trash)?.let { quickMenu.openOnTrash(app, it, trashItems(app), inFolder = openFolder != null) }
     }
 
     fun onDrop(app: AppEntry, target: DropTarget?) {
