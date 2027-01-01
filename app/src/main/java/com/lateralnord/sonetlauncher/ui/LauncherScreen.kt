@@ -132,7 +132,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.lateralnord.sonetlauncher.system.openAppInfo
 import com.lateralnord.sonetlauncher.system.openOwnAppInfo
-import com.lateralnord.sonetlauncher.system.openFontSizeSettings
 import com.lateralnord.sonetlauncher.system.openAuthorSite
 import com.lateralnord.sonetlauncher.system.openGitHub
 import com.lateralnord.sonetlauncher.system.openNotificationAccessSettings
@@ -2066,7 +2065,8 @@ fun LauncherScreen(
                 actions.setWallpaper(wallpaper)
             },
             onMoreWallpapers = { openWallpaperSettings(context) },
-            onChangeFontSize = { openFontSizeSettings(context) },
+            onFontChange = actions::setFont,
+            onGoogleSansLookChange = actions::setGoogleSansLook,
             widgetHost = widgetHost,
             onPickWidget = { sheetWidgetSlot = null; addWidget(it, slot, null) },
             widgetDrag = shelfDrag.takeUnless { locked },
@@ -2080,6 +2080,7 @@ fun LauncherScreen(
             onOpenGitHub = { openGitHub(context) },
             onOpenPrivacyPolicy = { openPrivacyPolicy(context) },
             onShowLicenses = { licensesOpen = true },
+            covered = licensesOpen,
             onDismiss = { sheetWidgetSlot = null },
         )
         }
@@ -2111,7 +2112,7 @@ fun LauncherScreen(
 
     if (askingAboutSearch) SearchTipDialog(onTurnOn = { answerAboutSearch(true) }, onKeepOff = { answerAboutSearch(false) })
 
-    if (licensesOpen) LicensesDialog(onDismiss = { licensesOpen = false })
+    if (licensesOpen) LicensesSheet(onDismiss = { licensesOpen = false })
 }
 
 /** The round buttons, as they go away while a widget is resized. */

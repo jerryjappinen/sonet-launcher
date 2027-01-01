@@ -268,6 +268,32 @@ class SavedDataTest {
     }
 
     @Test
+    fun `the font stays the phone's own until another is picked`() {
+        fun saved(vararg values: Pair<String, Any>) = SavedFiles(mapOf("launcher_preferences" to mapOf(*values)))
+        SavedFiles.versions.forEach { assertEquals(AppFont.System, LauncherPreferencesStore(SavedFiles.from(it)).font.value) }
+        val files = saved()
+        LauncherPreferencesStore(files, newUser = true)
+        assertEquals(AppFont.System, LauncherPreferencesStore(files).font.value)
+        LauncherPreferencesStore(files).setFont(AppFont.JetBrainsMono)
+        assertEquals(AppFont.JetBrainsMono, LauncherPreferencesStore(files).font.value)
+        // From a newer version, with a font that this one doesn't have.
+        assertEquals(AppFont.System, LauncherPreferencesStore(saved("font" to "Comfortaa")).font.value)
+    }
+
+    @Test
+    fun `the phone's own font looks as before until it's changed`() {
+        fun saved(vararg values: Pair<String, Any>) = SavedFiles(mapOf("launcher_preferences" to mapOf(*values)))
+        fun SavedFiles.look() = LauncherPreferencesStore(this).googleSansLook.value
+        SavedFiles.versions.forEach { assertEquals(GoogleSansLook(roundness = 100, width = 100), SavedFiles.from(it).look()) }
+        val files = saved()
+        LauncherPreferencesStore(files).setGoogleSansLook(GoogleSansLook(roundness = 30, width = 85))
+        LauncherPreferencesStore(files).setFont(AppFont.Serif)
+        assertEquals(GoogleSansLook(roundness = 30, width = 85), files.look())
+        // From a version whose sliders go further.
+        assertEquals(GoogleSansLook(roundness = 100, width = 75), saved("google_sans_roundness" to 140, "google_sans_width" to 25).look())
+    }
+
+    @Test
     fun `nobody sees the welcome again`() = inEveryVersion { _, files ->
         assertEquals(WelcomeStep.Done, WelcomeStore(files, newUser = false).step.value)
     }

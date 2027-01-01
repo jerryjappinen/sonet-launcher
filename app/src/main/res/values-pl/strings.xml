@@ -69,7 +69,11 @@
     <string name="color_sky">Błękitny</string>
     <string name="color_lavender">Lawendowy</string>
     <string name="color_white">Biały</string>
-    <string name="change_font_size">Rozmiar czcionki</string>
+    <string name="font">Czcionka</string>
+    <string name="font_system">Systemowa</string>
+    <string name="font_serif">Szeryfowa</string>
+    <string name="font_roundness">Zaokrąglenie</string>
+    <string name="font_width">Szerokość</string>
     <string name="hide_app">Ukryj aplikację</string>
     <string name="unhide_app">Pokaż aplikację</string>
     <string name="hide_shortcut">Ukryj skrót</string>
@@ -88,7 +92,6 @@
     <string name="version">Wersja %1$s</string>
     <string name="privacy_policy">Polityka prywatności</string>
     <string name="licenses">Licencje open source</string>
-    <string name="licenses_intro">Sonet Launcher korzysta z tych bibliotek na podstawie zamieszczonej poniżej licencji Apache License 2.0:</string>
     <string name="set_as_default">Ustaw jako ekran główny</string>
     <string name="lock">Zablokuj</string>
     <string name="unlock">Odblokuj</string>

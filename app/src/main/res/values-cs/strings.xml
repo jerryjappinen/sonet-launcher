@@ -69,7 +69,11 @@
     <string name="color_sky">Nebesky modrá</string>
     <string name="color_lavender">Levandulová</string>
     <string name="color_white">Bílá</string>
-    <string name="change_font_size">Velikost písma</string>
+    <string name="font">Písmo</string>
+    <string name="font_system">Systémové</string>
+    <string name="font_serif">Patkové</string>
+    <string name="font_roundness">Zaoblení</string>
+    <string name="font_width">Šířka</string>
     <string name="hide_app">Skrýt aplikaci</string>
     <string name="unhide_app">Zobrazit aplikaci</string>
     <string name="hide_shortcut">Skrýt zkratku</string>
@@ -88,7 +92,6 @@
     <string name="version">Verze %1$s</string>
     <string name="privacy_policy">Zásady ochrany soukromí</string>
     <string name="licenses">Licence open source</string>
-    <string name="licenses_intro">Sonet Launcher používá tyto knihovny pod níže uvedenou licencí Apache License 2.0:</string>
     <string name="set_as_default">Nastavit jako vstupní aplikaci</string>
     <string name="lock">Zamknout</string>
     <string name="unlock">Odemknout</string>

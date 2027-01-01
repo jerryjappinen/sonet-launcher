@@ -69,7 +69,11 @@
     <string name="color_sky">Taivaansininen</string>
     <string name="color_lavender">Laventeli</string>
     <string name="color_white">Valkoinen</string>
-    <string name="change_font_size">Fonttikoko</string>
+    <string name="font">Fontti</string>
+    <string name="font_system">Järjestelmä</string>
+    <string name="font_serif">Antiikva</string>
+    <string name="font_roundness">Pyöreys</string>
+    <string name="font_width">Leveys</string>
     <string name="hide_app">Piilota sovellus</string>
     <string name="unhide_app">Näytä sovellus</string>
     <string name="hide_shortcut">Piilota pikakuvake</string>
@@ -88,7 +92,6 @@
     <string name="version">Versio %1$s</string>
     <string name="privacy_policy">Tietosuojakäytäntö</string>
     <string name="licenses">Avoimen lähdekoodin lisenssit</string>
-    <string name="licenses_intro">Sonet Launcher käyttää näitä kirjastoja alla olevan Apache License 2.0 -lisenssin mukaisesti:</string>
     <string name="set_as_default">Aseta aloitusnäytöksi</string>
     <string name="lock">Lukitse</string>
     <string name="unlock">Poista lukitus</string>

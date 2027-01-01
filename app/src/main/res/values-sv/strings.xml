@@ -69,7 +69,11 @@
     <string name="color_sky">Himmelsblå</string>
     <string name="color_lavender">Lavendel</string>
     <string name="color_white">Vit</string>
-    <string name="change_font_size">Teckenstorlek</string>
+    <string name="font">Teckensnitt</string>
+    <string name="font_system">System</string>
+    <string name="font_serif">Antikva</string>
+    <string name="font_roundness">Rundning</string>
+    <string name="font_width">Bredd</string>
     <string name="hide_app">Dölj appen</string>
     <string name="unhide_app">Visa appen</string>
     <string name="hide_shortcut">Dölj genvägen</string>
@@ -88,7 +92,6 @@
     <string name="version">Version %1$s</string>
     <string name="privacy_policy">Integritetspolicy</string>
     <string name="licenses">Licenser för öppen källkod</string>
-    <string name="licenses_intro">Sonet Launcher använder dessa bibliotek enligt Apache License 2.0 nedan:</string>
     <string name="set_as_default">Använd som startskärm</string>
     <string name="lock">Lås</string>
     <string name="unlock">Lås upp</string>

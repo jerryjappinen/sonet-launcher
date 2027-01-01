@@ -69,7 +69,11 @@
     <string name="color_sky">תכלת</string>
     <string name="color_lavender">לבנדר</string>
     <string name="color_white">לבן</string>
-    <string name="change_font_size">גודל הגופן</string>
+    <string name="font">גופן</string>
+    <string name="font_system">גופן המערכת</string>
+    <string name="font_serif">סריף</string>
+    <string name="font_roundness">עיגול</string>
+    <string name="font_width">רוחב</string>
     <string name="hide_app">הסתרת האפליקציה</string>
     <string name="unhide_app">ביטול הסתרת האפליקציה</string>
     <string name="hide_shortcut">הסתרת קיצור הדרך</string>
@@ -88,7 +92,6 @@
     <string name="version">גרסה %1$s</string>
     <string name="privacy_policy">מדיניות הפרטיות</string>
     <string name="licenses">רישיונות קוד פתוח</string>
-    <string name="licenses_intro">הספריות הבאות נמצאות בשימוש של Sonet Launcher, לפי רישיון Apache License 2.0 שמופיע בהמשך:</string>
     <string name="set_as_default">הגדרה כאפליקציה לדף הבית</string>
     <string name="lock">נעילה</string>
     <string name="unlock">ביטול הנעילה</string>

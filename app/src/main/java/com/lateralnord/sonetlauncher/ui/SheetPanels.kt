@@ -245,30 +245,31 @@ private fun SheetPanel(
                 content = content,
             )
         }
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .bringIntoViewRequester(top)
-                .padding(CloseButtonMargin)
-                .size(CloseButtonSize)
-                .focusItem(first = false)
-                .clip(CircleShape)
-                // Like the pills.
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .clickable(role = Role.Button, onClick = onClose),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_close),
-                contentDescription = stringResource(R.string.close),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        SheetCloseButton(onClose, Modifier.align(Alignment.TopEnd).bringIntoViewRequester(top).padding(CloseButtonMargin))
     }
 }
 
+/** At the top right of what takes up a whole sheet. */
+@Composable
+internal fun SheetCloseButton(onClick: () -> Unit, modifier: Modifier = Modifier) = Box(
+    modifier
+        .size(CloseButtonSize)
+        .focusItem(first = false)
+        .clip(CircleShape)
+        // Like the pills.
+        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+        .clickable(role = Role.Button, onClick = onClick),
+    contentAlignment = Alignment.Center,
+) {
+    Icon(
+        painterResource(R.drawable.ic_close),
+        contentDescription = stringResource(R.string.close),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
 private val CloseButtonSize = 48.dp
-private val CloseButtonMargin = 16.dp
+internal val CloseButtonMargin = 16.dp
 
 private val AboutIconSize = 56.dp
 

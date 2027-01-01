@@ -69,7 +69,11 @@
     <string name="color_sky">आसमानी</string>
     <string name="color_lavender">लैवेंडर</string>
     <string name="color_white">सफ़ेद</string>
-    <string name="change_font_size">फ़ॉन्ट साइज़</string>
+    <string name="font">फ़ॉन्ट</string>
+    <string name="font_system">सिस्टम</string>
+    <string name="font_serif">सेरिफ़</string>
+    <string name="font_roundness">गोलाई</string>
+    <string name="font_width">चौड़ाई</string>
     <string name="hide_app">ऐप्लिकेशन छिपाएं</string>
     <string name="unhide_app">ऐप्लिकेशन दिखाएं</string>
     <string name="hide_shortcut">शॉर्टकट छिपाएं</string>
@@ -88,7 +92,6 @@
     <string name="version">वर्शन %1$s</string>
     <string name="privacy_policy">निजता नीति</string>
     <string name="licenses">ओपन सोर्स लाइसेंस</string>
-    <string name="licenses_intro">Sonet Launcher इन लाइब्रेरी का इस्तेमाल, नीचे दिए गए Apache License 2.0 के तहत करता है:</string>
     <string name="set_as_default">होम ऐप्लिकेशन बनाएं</string>
     <string name="lock">लॉक करें</string>
     <string name="unlock">अनलॉक करें</string>

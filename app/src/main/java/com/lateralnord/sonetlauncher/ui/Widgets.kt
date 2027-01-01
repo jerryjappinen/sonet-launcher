@@ -68,6 +68,8 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lateralnord.sonetlauncher.data.AppListStyle
+import com.lateralnord.sonetlauncher.ui.theme.LocalFont
+import com.lateralnord.sonetlauncher.ui.theme.typefaceOf
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
@@ -770,7 +772,8 @@ private fun rememberClockSizes(style: RowStyle, indent: Dp = 0.dp): ClockSizes {
         onPauseOrDispose {}
     }
     val indentPx = with(LocalDensity.current) { indent.toPx() }
-    return remember(context, LocalConfiguration.current, line, is24Hour, indentPx) { ClockSizes(context, line, is24Hour, indentPx) }
+    val (font, look) = LocalFont.current
+    return remember(context, LocalConfiguration.current, font, look, line, is24Hour, indentPx) { ClockSizes(context, typefaceOf(font, look, context), line, is24Hour, indentPx) }
 }
 
 private val FrameInset = 6.dp

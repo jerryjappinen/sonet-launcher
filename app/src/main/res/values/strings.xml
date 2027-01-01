@@ -91,7 +91,20 @@
     <string name="color_sky">Sky</string>
     <string name="color_lavender">Lavender</string>
     <string name="color_white">White</string>
-    <string name="change_font_size">Font size</string>
+    <!-- The button that opens a menu of fonts. For screen readers. -->
+    <string name="font">Font</string>
+    <!-- In that menu: the phone's own font. -->
+    <string name="font_system">System</string>
+    <!-- In that menu: Android's font with serifs. -->
+    <string name="font_serif">Serif</string>
+    <!-- For the phone's own font on Pixels, in place of "System". -->
+    <string name="font_google_sans" translatable="false">Google Sans</string>
+    <string name="font_google_sans_flex" translatable="false">Google Sans Flex</string>
+    <string name="font_manrope" translatable="false">Manrope</string>
+    <string name="font_jetbrains_mono" translatable="false">JetBrains Mono</string>
+    <!-- Sliders in that menu: how round the ends of the letters are, and how wide the letters are. -->
+    <string name="font_roundness">Roundness</string>
+    <string name="font_width">Width</string>
     <string name="hide_app">Hide app</string>
     <string name="unhide_app">Unhide app</string>
     <!-- For a shortcut another app pinned to the home screen ("Add to home screen"), such as a contact or a website. -->
@@ -119,13 +132,20 @@
     <string name="github" translatable="false">GitHub</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="licenses">Open-source licenses</string>
-    <string name="licenses_intro">Sonet Launcher uses these libraries, under the Apache License 2.0 below:</string>
-    <!-- The libraries in the app, and who holds their copyright. -->
+    <string name="apache_license" translatable="false">Apache License 2.0</string>
+    <string name="open_font_license" translatable="false">SIL Open Font License 1.1</string>
+    <!-- The libraries in the app under the Apache License: the name of each, and below it, what's in it and who holds the copyright. -->
     <string-array name="licensed_libraries" translatable="false">
         <item>AndroidX and Jetpack Compose\n© The Android Open Source Project</item>
-        <item>Kotlin, kotlinx.coroutines, kotlinx.serialization and JetBrains annotations\n© JetBrains s.r.o. and contributors</item>
+        <item>Kotlin\nKotlin, kotlinx.coroutines, kotlinx.serialization and JetBrains annotations\n© JetBrains s.r.o. and contributors</item>
         <item>Guava ListenableFuture\n© The Guava Authors</item>
         <item>JSpecify\n© The JSpecify Authors</item>
+    </string-array>
+    <!-- The fonts in the app, under the Open Font License, with their copyright as their licenses have it. -->
+    <string-array name="licensed_fonts" translatable="false">
+        <item>Google Sans Flex\nWith fewer variations than the original\nCopyright 2015 The Google Sans Flex Authors (https://github.com/googlefonts/googlesans-flex)</item>
+        <item>Manrope\nCopyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)</item>
+        <item>JetBrains Mono\nCopyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)</item>
     </string-array>
     <string name="set_as_default">Set as home app</string>
     <string name="lock">Lock</string>

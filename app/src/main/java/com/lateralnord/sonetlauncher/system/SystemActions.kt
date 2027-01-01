@@ -172,15 +172,6 @@ private val SYSTEM_WALLPAPER_PICKERS = listOf(
     "com.android.wallpaper", // AOSP
 )
 
-/** Settings > Display > "Display size and text", or the Display page where that's missing. */
-fun openFontSizeSettings(context: Context) {
-    startFirstAvailable(
-        context,
-        Intent(ACTION_TEXT_READING_SETTINGS),
-        Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS),
-    )
-}
-
 /** Android's page about Sonet itself, such as its permissions and storage. */
 fun openOwnAppInfo(context: Context) {
     startFirstAvailable(
@@ -244,9 +235,6 @@ private fun openLink(context: Context, url: String) {
 private const val GITHUB_URL = "https://github.com/jerryjappinen/sonet-launcher"
 private const val AUTHOR_URL = "https://jerryjappinen.com"
 private const val PRIVACY_POLICY_URL = "https://jerryjappinen.github.io/sonet-launcher/privacy/"
-
-// Not in the public SDK, but exported by Settings since Android 13.
-private const val ACTION_TEXT_READING_SETTINGS = "android.settings.TEXT_READING_SETTINGS"
 
 /** Opens the first of [intents] that works; if none does, says so. */
 private fun startFirstAvailable(context: Context, vararg intents: Intent) {

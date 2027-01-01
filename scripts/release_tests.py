@@ -2085,7 +2085,7 @@ def sheet_on_its_side():
     """The preferences fit above the page dots, also with the phone on its side"""
     def fit():
         # The dots aren't read out, but About Sonet is in line with them.
-        return element(text("change_font_size")).bottom <= element(text("about")).top
+        return element(text("font")).bottom <= element(text("about")).top
 
     preferences()
     check("they fit", fit())
@@ -2100,10 +2100,7 @@ def sheet_on_its_side():
 
 @test
 def sheet_buttons():
-    """Font size opens Android's settings for it, and About Sonet is in the sheet's bottom corner, on the settings' page only"""
-    def front():
-        return sh("dumpsys window | grep mCurrentFocus")
-
+    """About Sonet is in the sheet's bottom corner, on the settings' page only"""
     preferences()
     picture("sheet")
     about = element(text("about"))
@@ -2114,10 +2111,142 @@ def sheet_buttons():
     check("About isn't on the widgets page", not has(text("about")))
     swipe(100, about.top, 1000, about.top)
     settle(0.5)
-    tap(text("change_font_size"))
-    time.sleep(1)
-    check("Font size opens Android's settings", "settings" in front().lower())
+    check("but it is when back on the first", has(text("about")))
     home()
+
+
+@test
+def licenses():
+    """The open-source licenses: each is collapsed at first, its name stays at the top while it's read, and closing them goes back to About"""
+    preferences()
+    tap(text("about"))
+    settle(0.5)
+    tap(text("licenses"))
+    settle(0.8)
+    picture("licenses")
+    everything = ["AndroidX and Jetpack Compose", "Kotlin", "Google Sans Flex", "Manrope", "JetBrains Mono"]
+    check("everything is on the first screen, collapsed", all(has(name) for name in everything) and not any("©" in e.name for e in screen()))
+    check("what's behind isn't read out", not has(text("github")))
+    tap("Google Sans Flex")
+    settle(0.5)
+    picture("licenses-open")
+    check("one expands to its copyright", any("The Google Sans Flex Authors" in e.name for e in screen()))
+    for _ in range(2):
+        swipe(540, 1900, 540, 700)
+    # Until it's still: a tap before that only stops it.
+    time.sleep(1.5)
+    picture("licenses-scrolled")
+    name = element("Google Sans Flex")
+    check("its name stays at the top", name.top < 500 and not has("Kotlin"))
+    tap("Google Sans Flex")
+    settle(0.8)
+    check("it collapses from there, with the next ones below it", has("Manrope") and not any("Font Software" in e.name for e in screen()))
+    picture("licenses-collapsed")
+    sh("input keyevent BACK")
+    settle(0.8)
+    wait_for("back goes to About", lambda: has(text("github")) and not has("Manrope"), 3)
+    tap(text("licenses"))
+    settle(0.8)
+    tap(text("close"))
+    settle(0.8)
+    wait_for("and so does closing it", lambda: has(text("github")) and not has("Manrope"), 3)
+    tap(text("licenses"))
+    settle(0.8)
+    swipe(540, 900, 540, 2200)
+    wait_for("and swiping it down", lambda: has(text("github")) and not has("Manrope"), 3)
+    home()
+
+
+@test
+def font_sliders():
+    """Google Sans Flex has sliders for its roundness and width, which change it right away, and are kept"""
+    def look():
+        return saved("launcher_preferences", "google_sans_roundness"), saved("launcher_preferences", "google_sans_width")
+
+    def slide(name, to):
+        """To its start or end, from the middle. What's read out is a little wider than its track."""
+        e = element(text(name))
+        y, x = (e.top + e.bottom) // 2, e.right - 45 if to == "end" else e.left + 45
+        sh(f"input tap {(e.left + e.right) // 2} {y}")
+        swipe((e.left + e.right) // 2, y, x, y, seconds=0.6)
+        sh(f"input tap {x} {y}")
+        settle(0.5)
+
+    preferences()
+    tap(text("font"))
+    time.sleep(0.5)
+    if not has(text("font_google_sans_flex")):
+        raise Skipped("it's the phone's own font")
+    check("there are no sliders for the phone's own font", not has(text("font_width")))
+    tap(text("font_google_sans_flex"))
+    wait_for("picking it brings in its sliders", lambda: has(text("font_roundness")) and has(text("font_width")), 3)
+    picture("font-sliders")
+    slide("font_roundness", "start")
+    slide("font_width", "end")
+    wait_for("they're saved", lambda: look() == ("0", "125"), 3)
+    picture("font-sliders-wide")
+    tap(text("font_serif"))
+    time.sleep(0.5)
+    tap(text("font"))
+    time.sleep(0.5)
+    check("other fonts have none", not has(text("font_width")))
+    tap(text("font_google_sans_flex"))
+    wait_for("they come back with it", lambda: has(text("font_width")), 3)
+    slide("font_width", "start")
+    home()
+    restart()
+    home()
+    check("they're kept after a restart", look() == ("0", "75") and saved("launcher_preferences", "font") == "GoogleSansFlex")
+    picture("font-narrow")
+
+
+@test
+def fonts():
+    """Picking each font, which stays picked in a language it isn't for, and no button where there's only the phone's own"""
+    def open_menu():
+        preferences()
+        tap(text("font"))
+        time.sleep(0.5)
+
+    names = {"GoogleSansFlex": "font_google_sans_flex", "Serif": "font_serif", "JetBrainsMono": "font_jetbrains_mono", "Manrope": "font_manrope", "System": "font_system"}
+    for font, name in names.items():
+        open_menu()
+        # It's left out where it's the phone's own, and stays open for its sliders.
+        if font == "GoogleSansFlex" and not has(text(name)):
+            home()
+            continue
+        if font == "Serif":
+            picture("font-menu")
+        tap(text(name))
+        wait_for(f"{font} is saved", lambda: saved("launcher_preferences", "font") == font, 3)
+        if font != "GoogleSansFlex":
+            check("the menu closes, and the preferences stay open", not has(text("font_jetbrains_mono")) and has(text("font")))
+        home()
+        picture(f"font-{font.lower()}")
+    open_menu()
+    tap(text("font_manrope"))
+    home()
+    try:
+        # Only the phone's own and the one with serifs are for Japanese.
+        device.language("ja")
+        device.open_preferences()
+        time.sleep(1)
+        tap(text("font", "values-ja"))
+        time.sleep(0.5)
+        check("only those for the language are in the menu", has(text("font_serif", "values-ja")) and not has(text("font_manrope")))
+        picture("font-menu-ja")
+        tap(text("font_serif", "values-ja"))
+        home()
+        picture("font-serif-ja")
+        # Sonet isn't in Arabic, so its text is in English, but apps' names are.
+        device.language("ar")
+        preferences()
+        check("without a choice, there's no button", has(text("lock")) and not has(text("font")))
+        home()
+        picture("font-ar")
+    finally:
+        device.language("")
+    check("what's picked stays picked", saved("launcher_preferences", "font") == "Serif")
 
 
 @test(animated=True)
