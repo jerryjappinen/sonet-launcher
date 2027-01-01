@@ -57,6 +57,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -79,11 +81,13 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.AppEntry
 import com.lateralnord.sonetlauncher.data.AppGroup
+import com.lateralnord.sonetlauncher.data.AppListStyle
 import com.lateralnord.sonetlauncher.data.AppSections
 import com.lateralnord.sonetlauncher.data.GroupSection
 import com.lateralnord.sonetlauncher.data.MainSection
@@ -130,8 +134,10 @@ internal fun FolderPopupHost(
     pull: FolderPull?,
     // Whether swiping down closes it.
     closeOnSwipe: Boolean,
-    // Whether a folder inside it is open over it, how far this one has faded away behind that and how far
-    // it has shrunk, from 0 to 1.
+    // Whether it's inside another: a little further in from the side than that one.
+    isNested: Boolean,
+    // Whether a folder inside it is open over it, how far this one has faded and blurred behind that, as the
+    // home screen does behind this one, and how far it has shrunk, from 0 to 1.
     covered: Boolean,
     cover: () -> Float,
     coverShrink: () -> Float,
@@ -303,7 +309,10 @@ internal fun FolderPopupHost(
             val progress = back()
             scaleX = (1f - FolderBackShrink * progress) * (1f - HomeListShrink * coverShrink())
             scaleY = scaleX
-            alpha = (1f - FolderBackShare * progress) * (1f - cover())
+            val covering = cover()
+            alpha = (1f - FolderBackShare * progress) * (1f - (1f - HomeTraceAlpha) * covering)
+            val blur = HomeBlur.toPx() * covering
+            renderEffect = if (blur > 0f) BlurEffect(blur, blur, TileMode.Decal) else null
             transformOrigin = origin
         }.then(if (covered) Modifier.clearAndSetSemantics {} else Modifier),
         // In only once the home screen has (almost) gone; away at once on closing.
@@ -346,6 +355,7 @@ internal fun FolderPopupHost(
         sections = shownSections,
         folders = nested,
         listState = listState,
+        inset = if (isNested && LocalAppListStyle.current != AppListStyle.Centered) NestedFolderInset else 0.dp,
         onDismiss = onClose,
         pull = pull,
         closeOrigin = origin,
@@ -640,7 +650,8 @@ private const val NESTED_KEY_PREFIX = "folder:"
  * being dragged owns the gesture. [onBounds] reports where the apps are on screen: a tap
  * anywhere else closes it, as does swiping down ([pull]) with the apps at the top, while it
  * [canPull]: it shrinks towards [closeOrigin] on the screen. The apps are closer together, towards
- * there, the more they're [gathered] (0 to 1), as it opens and closes. [modifier] is for all of the screen.
+ * there, the more they're [gathered] (0 to 1), as it opens and closes. They're [inset] further from the
+ * side they start from. [modifier] is for all of the screen.
  */
 @Composable
 fun FolderPopup(
@@ -656,6 +667,7 @@ fun FolderPopup(
     canPull: Boolean = true,
     hidden: Boolean = false,
     atTop: Boolean = false,
+    inset: Dp = 0.dp,
     onBounds: (Rect) -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     header: @Composable () -> Unit,
@@ -757,7 +769,7 @@ fun FolderPopup(
             // Room for the system bars: a short list never goes under them, and a long one
             // scrolls under them but starts and ends clear of them. Below, also room to drag an
             // app out past the place for a new section, as there is below a short one.
-            contentPadding = PaddingValues(top = statusBar + 24.dp, bottom = navigationBar + 24.dp + FolderBottomGap),
+            contentPadding = PaddingValues(start = inset, top = statusBar + 24.dp, bottom = navigationBar + 24.dp + FolderBottomGap),
         ) {
             item(key = HEADER_KEY) {
                 // Over the apps, for the shadow behind the name.
@@ -801,6 +813,8 @@ private const val DIVIDER_KEY_PREFIX = "divider:"
 /** An open folder's column is this much in from each side, and no wider than [FolderMaxWidth]. */
 private val FolderSideMargin = 40.dp
 private val FolderMaxWidth = 440.dp
+/** How much further in one inside another is: about as much as that one is from the home screen's list. */
+private val NestedFolderInset = 16.dp
 /**
  * How far an open folder's last app stays from the bottom of the screen, on top of the room for the
  * navigation bar, for dragging an app out below [FolderEndDropZone]. At the end of a long folder too.

@@ -1801,6 +1801,7 @@ fun LauncherScreen(
                         back = { if (!inFront) 0f else if (isNested) nestedBack.progress else folderBack.progress },
                         pull = (if (isNested) nestedPull else folderPull).takeIf { inFront },
                         closeOnSwipe = folderSwipe,
+                        isNested = isNested,
                         covered = covered,
                         cover = { if (!isNested && inFront) folderFade() else 0f },
                         coverShrink = { if (!isNested && inFront) folderShrink() else 0f },
