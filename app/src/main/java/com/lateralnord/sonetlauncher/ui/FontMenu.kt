@@ -69,8 +69,9 @@ import com.lateralnord.sonetlauncher.ui.theme.fontFamilyOf
 import kotlin.math.roundToInt
 
 /**
- * Opens a menu of the fonts that support the language, each name in its own font. Google Sans Flex can be adjusted:
- * picking it, or tapping it again, opens its sliders next to it. There's no button if there's nothing to choose.
+ * Opens a menu of the fonts that support the language, each name in its own font. It stays open as they're picked,
+ * to compare them. Google Sans Flex can be adjusted: picking it, or tapping it again, opens its sliders next to it.
+ * There's no button if there's nothing to choose.
  */
 @Composable
 internal fun FontButton(onPick: (AppFont) -> Unit, onLookChange: (GoogleSansLook) -> Unit) {
@@ -79,15 +80,11 @@ internal fun FontButton(onPick: (AppFont) -> Unit, onLookChange: (GoogleSansLook
     if (fonts.size == 1) return
     var open by remember { mutableStateOf(false) }
     var adjusting by remember { mutableStateOf(false) }
-    fun close() {
-        open = false
-        adjusting = false
-    }
     Box {
-        SymbolPill(stringResource(R.string.font), onClick = { open = true }) { color -> PillIcon(R.drawable.ic_font_size, color) }
+        SymbolPill(stringResource(R.string.font), onClick = { adjusting = false; open = true }) { color -> PillIcon(R.drawable.ic_font_size, color) }
         DropdownMenu(
             expanded = open,
-            onDismissRequest = ::close,
+            onDismissRequest = { open = false },
             offset = DpOffset(0.dp, MenuGap),
             shape = RoundedCornerShape(MenuCornerRadius),
             // As the menu of plain colors.
@@ -103,7 +100,8 @@ internal fun FontButton(onPick: (AppFont) -> Unit, onLookChange: (GoogleSansLook
                             FontMenuRow(
                                 Modifier
                                     .selectable(selected = picked, role = Role.RadioButton) {
-                                        if (adjustable) adjusting = true else close()
+                                        // The menu stays open, to try them all.
+                                        adjusting = adjustable
                                         onPick(font)
                                     }
                                     // Said for a screen reader, in place of the icon.
