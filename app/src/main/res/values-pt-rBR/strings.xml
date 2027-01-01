@@ -9,8 +9,11 @@
     <string name="folder_other">Outros</string>
     <string name="work">Trabalho</string>
     <string name="low_battery">Bateria fraca</string>
-    <string name="welcome_hint">Toque e pressione para personalizar</string>
-    <string name="welcome_dismiss">Entendi</string>
+    <string name="tutorial">Tutorial</string>
+    <string name="tutorial_drag">Arraste os apps para reordenar</string>
+    <string name="tutorial_customize">Toque e pressione para personalizar</string>
+    <string name="tutorial_notifications">Permitir acesso às notificações</string>
+    <string name="tutorial_complete">Marcar como concluído</string>
     <string name="welcome_greeting">Boas-vindas ao Sonet</string>
     <string name="app_info">Informações do app</string>
     <string name="uninstall">Desinstalar</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">Política de Privacidade</string>
     <string name="licenses">Licenças de código aberto</string>
     <string name="set_as_default">Definir como app de início</string>
+    <string name="set_as_default_reason">O Sonet vai abrir sempre que você for para a tela inicial.</string>
     <string name="lock">Bloquear</string>
     <string name="unlock">Desbloquear</string>
     <string name="locked">Tela inicial bloqueada</string>

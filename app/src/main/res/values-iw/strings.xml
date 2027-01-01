@@ -9,8 +9,11 @@
     <string name="folder_other">אחר</string>
     <string name="work">עבודה</string>
     <string name="low_battery">הסוללה חלשה</string>
-    <string name="welcome_hint">לחיצה ארוכה להתאמה אישית</string>
-    <string name="welcome_dismiss">הבנתי</string>
+    <string name="tutorial">מדריך</string>
+    <string name="tutorial_drag">גרירה לשינוי סדר האפליקציות</string>
+    <string name="tutorial_customize">לחיצה ארוכה להתאמה אישית</string>
+    <string name="tutorial_notifications">מתן גישה להתראות</string>
+    <string name="tutorial_complete">סימון כהושלם</string>
     <string name="welcome_greeting">ברוכים הבאים ל-Sonet</string>
     <string name="app_info">פרטי האפליקציה</string>
     <string name="uninstall">הסרת ההתקנה</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">מדיניות הפרטיות</string>
     <string name="licenses">רישיונות קוד פתוח</string>
     <string name="set_as_default">הגדרה כאפליקציה לדף הבית</string>
+    <string name="set_as_default_reason">Sonet ייפתח בכל מעבר למסך הבית.</string>
     <string name="lock">נעילה</string>
     <string name="unlock">ביטול הנעילה</string>
     <string name="locked">מסך הבית נעול</string>

@@ -30,7 +30,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
@@ -116,6 +115,7 @@ import com.lateralnord.sonetlauncher.data.widgetRows
 import com.lateralnord.sonetlauncher.data.OwnWidget
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.ProfileKind
+import com.lateralnord.sonetlauncher.data.TutorialTask
 import com.lateralnord.sonetlauncher.data.WelcomeStep
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.system.DottedApp
@@ -155,16 +155,16 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.scale
 
-// Space below the list when it ends with the welcome, which is drawn in it, or with a widget, which has to
-// clear the round buttons. Otherwise there's less: see listBottom.
-private val WelcomeListBottom = 104.dp
+// Space below the list when it ends with a widget, which has to clear the round buttons. Otherwise
+// there's less: see listBottom.
 private val WidgetListBottom = 88.dp
 /** How far the last app or folder reaches down beside the lowest round button. */
 private val LastRowOverlap = 16.dp
-private const val ListBottomMillis = 500
 // The round buttons' free slots show while a dragged app is this near them. (Never while a
 // folder is open: an app dragged in a folder only becomes a drag once it leaves the folder,
 // which then fades away.)
@@ -191,13 +191,14 @@ private val MaxListWidth = 600.dp
 private val TextShadowBlur = 6.dp
 // Between the round buttons and the edges of the screen: the same at the side and the bottom.
 internal val ButtonsMargin = 24.dp
+private val TutorialTopGap = 12.dp
 // And above the system's navigation buttons, on phones that use them instead of gestures.
 private val NavButtonsGap = 16.dp
 
-/** The list item with the welcome message. */
 /** As many as fit below the clock on a phone. */
 private const val MaxNotifyingApps = 8
-private const val WELCOME_KEY = "welcome"
+/** The tutorial, in the entrance. */
+private const val TUTORIAL_KEY = "tutorial"
 /** A folder's row in the list: this and its ID. */
 private const val GROUP_KEY_PREFIX = "group:"
 /** List items that are part of the entrance, by the start of their keys. */
@@ -262,14 +263,15 @@ fun LauncherScreen(
     homePressed: Flow<Unit>,
     // On a keyboard, while nothing takes it.
     typed: Flow<Typed>,
-    // For new users: the home screen's entrance, then a message at the end of the list.
+    // For new users: the home screen's entrance, then the tutorial, and what they've done of it.
     welcomeStep: WelcomeStep,
+    tasksDone: Set<TutorialTask>,
     // Whether the apps are loaded and in their places, so the entrance can start.
     setUp: Boolean,
     // Opened from Android's settings: show the preferences, then call [onPreferencesOpened].
     preferencesRequested: Boolean,
     onPreferencesOpened: () -> Unit,
-    // Whether Sonet is the default home app; if not, the preferences have a button that asks for it.
+    // Whether Sonet is the default home app; if not, the top corner has a button that asks for it.
     defaultHome: Boolean,
     onAskForDefaultHome: () -> Unit,
     actions: LauncherActions,
@@ -323,6 +325,7 @@ fun LauncherScreen(
         if (saved == null || next.all { section -> section.apps.all { it.key in saved } }) settlingFolder = null
     }
     // Explaining why showing notifications needs access to them, and if it was for those of each app.
+    var tutorialOpen by rememberSaveable { mutableStateOf(false) }
     var askingNotificationAccess by rememberSaveable { mutableStateOf(false) }
     var askingForMedia by rememberSaveable { mutableStateOf(false) }
     val addWidget = { info: AppWidgetProviderInfo, slot: String, drop: WidgetDrop? ->
@@ -577,6 +580,7 @@ fun LauncherScreen(
     }
 
     fun resetToTop() {
+        tutorialOpen = false
         // First, as it may bring back the folder the app came from.
         drag.cancel()
         quickMenu.close()
@@ -919,25 +923,56 @@ fun LauncherScreen(
         listState.scrollToItem(0)
         withFrameNanos {}
         val rows = listState.layoutInfo.visibleItemsInfo.map { it.key }.filter { key ->
-            key == WELCOME_KEY || EntranceRowPrefixes.any { (key as? String)?.startsWith(it) == true }
+            EntranceRowPrefixes.any { (key as? String)?.startsWith(it) == true }
         }
         val buttons = entranceReady.second.buttons.asReversed().map { "button:" + it.key }
-        entrance.play(rows + buttons)
+        entrance.play(rows + buttons + TUTORIAL_KEY)
         actions.finishEntrance()
+        tutorialOpen = true
     }
 
-    // The welcome message: there until dismissed, and then the greeting for a little while. After
-    // that, while Sonet isn't the home app, a button to make it that.
-    val welcomed = remember { welcomeStep != WelcomeStep.Done }
-    var welcomeStage by remember { mutableStateOf(if (welcomed) WelcomeText.Hint else WelcomeText.None) }
-    LaunchedEffect(welcomeStage) {
-        if (welcomeStage != WelcomeText.Greeting) return@LaunchedEffect
-        delay(GreetingTime)
-        welcomeStage = WelcomeText.None
+    // The tutorial: there until it's all done or dismissed, and then the greeting for a little while. For
+    // others whose home app isn't Sonet, a way to make it that. Not right after the tutorial, which had it too.
+    val newUser = remember { welcomeStep != WelcomeStep.Done }
+    var tutorialStage by remember { mutableStateOf(if (newUser) TutorialPart.Steps else TutorialPart.None) }
+    val tutorialPart = if (!newUser && !defaultHome) TutorialPart.SetAsHome else tutorialStage
+    val stepsDone = remember(defaultHome, notificationDots, tasksDone) {
+        buildSet {
+            if (defaultHome) add(TutorialStep.SetAsHome)
+            if (TutorialTask.Drag in tasksDone) add(TutorialStep.Drag)
+            if (TutorialTask.Customize in tasksDone) add(TutorialStep.Customize)
+            if (notificationDots) add(TutorialStep.Notifications)
+        }
     }
-    val welcomeText = if (welcomeStage == WelcomeText.None && !defaultHome) WelcomeText.SetAsHome else welcomeStage
-    // Once there's been something there, the list glides down when it goes.
-    val welcomeShown = remember { welcomed || !defaultHome }
+    // The last step is only shown as done once the menu is there to see it: see below.
+    var stepsShown by remember { mutableStateOf(stepsDone) }
+    if (stepsDone.size < TutorialStep.entries.size) stepsShown = stepsDone
+    /** Notifications, on or off. Asks for access first, if that's needed. */
+    fun turnNotifications(on: Boolean) {
+        if (on && !NotificationDots.hasAccess(context)) {
+            askingForMedia = false
+            askingForEachApp = false
+            askingNotificationAccess = true
+        } else actions.setNotificationDots(on)
+    }
+    fun completeTutorial() {
+        // Saved first: the greeting isn't worth repeating.
+        actions.dismissWelcome()
+        tutorialOpen = false
+        tutorialStage = TutorialPart.Greeting
+    }
+    LaunchedEffect(tutorialStage) {
+        if (tutorialStage != TutorialPart.Greeting) return@LaunchedEffect
+        delay(GreetingTime)
+        tutorialStage = TutorialPart.None
+    }
+    if (tutorialStage == TutorialPart.Steps) {
+        val grabbed = drag.dragging != null || draggingInFolder
+        // Nothing can be dragged while it's locked, which whoever locked it knows.
+        LaunchedEffect(grabbed, locked) { if (grabbed || locked) actions.finishTask(TutorialTask.Drag) }
+        val customizing = sheetWidgetSlot != null
+        LaunchedEffect(customizing) { if (customizing) actions.finishTask(TutorialTask.Customize) }
+    }
 
     // A tick each time the dragged app moves over a new target.
     LaunchedEffect(drag) {
@@ -1092,16 +1127,7 @@ fun LauncherScreen(
     )
     val bottomWidgets = shownWidgets.any { (w, _) -> effectiveSlot(w, widgetSlots) == WidgetSlot.BOTTOM }
     // The last app or folder is a little above the middle of the lowest round button.
-    val listBottom by animateDpAsState(
-        targetValue = when {
-            welcomeText != WelcomeText.None -> navBarHeight + WelcomeListBottom
-            bottomWidgets -> navBarHeight + WidgetListBottom
-            else -> buttonsBottom + RoundButtonSize - LastRowOverlap
-        },
-        // The list only glides down after the welcome; otherwise its rows animate by themselves.
-        animationSpec = if (welcomeShown) tween(ListBottomMillis) else snap(),
-        label = "listBottom",
-    )
+    val listBottom = if (bottomWidgets) navBarHeight + WidgetListBottom else buttonsBottom + RoundButtonSize - LastRowOverlap
 
     // A folder (or the hidden apps) is open over the home screen. Not while an app dragged out
     // of it is on its way into the list: the home screen comes back for the drop. Unless it's held
@@ -1149,11 +1175,14 @@ fun LauncherScreen(
     // Search is open over all of it, an open folder too. 0 to 1, with a little overshoot cut off.
     val searchOpening = remember(scope, density) { SearchOpening(scope, density) }
     LaunchedEffect(searchOpening, searchOpen) { searchOpening.animateTo(searchOpen) }
-    val searchFade = { searchOpening.progress }
+    // So does the greeting after the tutorial.
+    val greeting = tutorialStage == TutorialPart.Greeting
+    val greetingFade = animateFloatAsState(if (greeting) 1f else 0f, tween(GreetingFadeMillis), label = "greetingFade")
+    val backdropFade = { maxOf(searchOpening.progress, greetingFade.value) }
     // Typing opens search, over an open folder too, whether or not there's a button for it. Dialogs, and a
     // folder's name, get the keys themselves.
     val onTyped by rememberUpdatedState { it: Typed ->
-        val free = sections.loaded && entrance.finished && sheetWidgetSlot == null && !quickMenu.isOpen &&
+        val free = sections.loaded && entrance.finished && !greeting && sheetWidgetSlot == null && !quickMenu.isOpen &&
             !drag.active && dragInFolder == null && widgetDragId == null
         if (!searchOpen && free && it.opensSearch) {
             resizingWidget = null
@@ -1233,7 +1262,7 @@ fun LauncherScreen(
                     // A subtler shrink than the round buttons': the list is much bigger.
                     .homeContent(folderShown, homeFade, homeShrink, shrink = HomeListShrink)
                     .behindQuickMenu(inFolder = false, shrink = HomeListShrink)
-                    .behindSearch(searchOpen, searchFade)
+                    .behindSearch(searchOpen || greeting, backdropFade)
                     .graphicsLayer {
                         val scale = 1f - SheetListShrink * sheetShrink.value
                         // Towards the top: a scrolled list would look cut off if it came away from the
@@ -1632,23 +1661,6 @@ fun LauncherScreen(
                 item(key = WidgetBoundsKeys.LIST_END) {
                     Box(Modifier.fillMaxWidth().height(0.dp).tracked(itemBounds, WidgetBoundsKeys.LIST_END))
                 }
-                if (welcomeShown || welcomeText != WelcomeText.None) {
-                    item(key = WELCOME_KEY) {
-                        WelcomeItem(
-                            text = welcomeText,
-                            style = wallpaperStyle,
-                            buttonFill = buttonColors.fill,
-                            buttonContent = buttonColors.content,
-                            onDismiss = {
-                                // Saved first: the greeting isn't worth repeating.
-                                actions.dismissWelcome()
-                                welcomeStage = WelcomeText.Greeting
-                            },
-                            onSetAsHome = onAskForDefaultHome,
-                            modifier = Modifier.entrance(entrance, WELCOME_KEY),
-                        )
-                    }
-                }
             }
 
             // With no status bar, the top of the screen opens the notification shade, a bar says
@@ -1659,7 +1671,7 @@ fun LauncherScreen(
                 showLowBattery = batteryLow,
                 covered = openFolder != null || dragging,
                 // These take the focus too, but leave the top of the screen as it is.
-                ownPopupOpen = askingNotificationAccess || licensesOpen || askingAboutSearch,
+                ownPopupOpen = askingNotificationAccess || licensesOpen || askingAboutSearch || tutorialOpen,
                 style = wallpaperStyle,
                 buttonColors = buttonColors,
                 statusBarHeight = statusBarPadding.calculateTopPadding(),
@@ -1696,7 +1708,7 @@ fun LauncherScreen(
                         }
                     }
                     .onGloballyPositioned { buttonsArea = it.boundsInRoot() }
-                    .behindSearch(searchOpen, searchFade),
+                    .behindSearch(searchOpen || greeting, backdropFade),
                 enter = fadeIn(tween(ButtonsFadeMillis)) + scaleIn(Motion.Small, initialScale = ButtonsHiddenScale),
                 exit = fadeOut(tween(ButtonsFadeMillis)) + scaleOut(Motion.Exit, targetScale = ButtonsHiddenScale),
             ) {
@@ -1780,7 +1792,7 @@ fun LauncherScreen(
 
             // Drawn in this window (not as a dialog), so an app can be dragged out of it
             // straight into the list.
-            Box(Modifier.matchParentSize().behindSearch(searchOpen, searchFade)) {
+            Box(Modifier.matchParentSize().behindSearch(searchOpen || greeting, backdropFade)) {
             listOf(folders.top, folders.nested).forEach { level ->
             repeat(2) { place ->
                 key(level, place) {
@@ -1895,7 +1907,7 @@ fun LauncherScreen(
             val trashShown = appDragged || draggingInFolder || quickMenu.isOnTrash
             // Open for an app over it, and then for as long as it asks what to do with that.
             val trashOpen = drag.hovered == DropTarget.Trash || quickMenu.isOnTrash
-            val searchShown = search && clearOfWidget && sections.loaded && entrance.finished && sheetWidgetSlot == null && (trashShown || !dragging)
+            val searchShown = search && clearOfWidget && sections.loaded && entrance.finished && !greeting && sheetWidgetSlot == null && (trashShown || !dragging)
             // The search button turns over to become the trash, and back.
             val trashTurn = animateFloatAsState(if (trashShown) 1f else 0f, Motion.Turn, label = "trashTurn")
             val searchShows by remember { derivedStateOf { searchOpen || searchOpening.progress > 0f } }
@@ -1990,6 +2002,60 @@ fun LauncherScreen(
             // While a locked long press goes on, so it's clear it does something.
             PressRippleLayer(pressRipples, wallpaperStyle.text, Modifier.matchParentSize())
 
+            // Over everything on the home screen, such as widgets, but out of the way of what's done there.
+            val tutorialShown = !dragging && !folderShown && !quickMenu.isOpen && !searchOpen && clearOfWidget
+            // In line with how the round buttons look, and below the status bar, or a camera, even while it's hidden.
+            val tutorialPlace = Modifier
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+                .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top))
+                .padding(top = TutorialTopGap, end = ButtonsMargin + (RoundButtonSize - roundButtonLook) / 2)
+            Tutorial(
+                part = tutorialPart,
+                visible = tutorialShown,
+                done = stepsShown,
+                open = tutorialOpen,
+                onOpenChange = { tutorialOpen = it },
+                colors = buttonColors,
+                onStep = { step ->
+                    when (step) {
+                        // Stays open, to see it checked afterward.
+                        TutorialStep.SetAsHome -> onAskForDefaultHome()
+                        // As in the preferences, so also off again.
+                        TutorialStep.Notifications -> turnNotifications(!notificationDots)
+                        // Out of the way, to try it.
+                        TutorialStep.Drag, TutorialStep.Customize -> tutorialOpen = false
+                    }
+                },
+                onComplete = ::completeTutorial,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .then(tutorialPlace)
+                    .entrance(entrance, TUTORIAL_KEY),
+            )
+            Greeting(
+                visible = greeting,
+                color = wallpaperStyle.text,
+                scrim = contrast.folderScrim,
+                centered = appListStyle == AppListStyle.Centered,
+                onDismiss = { tutorialStage = TutorialPart.None },
+                place = tutorialPlace,
+                modifier = Modifier.matchParentSize(),
+            )
+            // It's over once everything is done, and has been seen to be: the menu opens for the last step.
+            val allDone = tutorialStage == TutorialPart.Steps && entrance.finished && stepsDone.size == TutorialStep.entries.size &&
+                tutorialShown && sheetWidgetSlot == null
+            LaunchedEffect(allDone) {
+                if (!allDone) return@LaunchedEffect
+                lifecycle.withResumed {}
+                if (!tutorialOpen) {
+                    tutorialOpen = true
+                    delay(BeforeLastStepTime)
+                }
+                stepsShown = stepsDone
+                delay(LastStepTime)
+                completeTutorial()
+            }
+
             // Nothing can be touched until the entrance is over.
             if (!entrance.finished) Box(Modifier.matchParentSize().pointerInput(Unit) {})
         }
@@ -2038,13 +2104,7 @@ fun LauncherScreen(
             onIconShapeChange = actions::setIconShape,
             notificationDots = notificationDots,
             notificationAccess = notificationAccess,
-            onNotificationDotsChange = { on ->
-                if (on && !NotificationDots.hasAccess(context)) {
-                    askingForMedia = false
-                    askingForEachApp = false
-                    askingNotificationAccess = true
-                } else actions.setNotificationDots(on)
-            },
+            onNotificationDotsChange = ::turnNotifications,
             notificationsPerApp = notificationsPerApp,
             onNotificationsPerAppChange = { on ->
                 if (on && !NotificationDots.hasAccess(context)) {

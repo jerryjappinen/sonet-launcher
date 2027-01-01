@@ -299,6 +299,21 @@ class SavedDataTest {
     }
 
     @Test
+    fun `the tutorial goes on where it was`() {
+        fun saved(vararg values: Pair<String, Any>) = SavedFiles(mapOf("welcome" to mapOf(*values)))
+        // From before there was one, when it was a message that hadn't been dismissed.
+        val files = saved("step" to "Message")
+        assertEquals(WelcomeStep.Message, WelcomeStore(files, newUser = false).step.value)
+        assertEquals(emptySet<TutorialTask>(), WelcomeStore(files, newUser = false).tasksDone.value)
+        WelcomeStore(files, newUser = false).finish(TutorialTask.Customize)
+        assertEquals(setOf(TutorialTask.Customize), WelcomeStore(files, newUser = false).tasksDone.value)
+        WelcomeStore(files, newUser = false).finish(TutorialTask.Drag)
+        assertEquals(TutorialTask.entries.toSet(), WelcomeStore(files, newUser = false).tasksDone.value)
+        // From a newer version, with something else to try.
+        assertEquals(setOf(TutorialTask.Drag), WelcomeStore(saved("tasks_done" to setOf("Drag", "Fold")), newUser = false).tasksDone.value)
+    }
+
+    @Test
     fun `apps already there aren't taken for new ones`() = inEveryVersion { version, files ->
         // New in 0.11.0. Without it, every app counts as seen before.
         val known = KnownAppsStore(files).known

@@ -9,8 +9,11 @@
     <string name="folder_other">其他</string>
     <string name="work">工作</string>
     <string name="low_battery">电池电量低</string>
-    <string name="welcome_hint">长按即可自定义</string>
-    <string name="welcome_dismiss">知道了</string>
+    <string name="tutorial">教程</string>
+    <string name="tutorial_drag">拖动即可调整应用顺序</string>
+    <string name="tutorial_customize">长按即可自定义</string>
+    <string name="tutorial_notifications">允许访问通知</string>
+    <string name="tutorial_complete">标记为已完成</string>
     <string name="welcome_greeting">欢迎使用 Sonet</string>
     <string name="app_info">应用信息</string>
     <string name="uninstall">卸载</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">隐私权政策</string>
     <string name="licenses">开源许可</string>
     <string name="set_as_default">设为主屏幕应用</string>
+    <string name="set_as_default_reason">每次前往主屏幕时都会打开 Sonet。</string>
     <string name="lock">锁定</string>
     <string name="unlock">解锁</string>
     <string name="locked">主屏幕已锁定</string>

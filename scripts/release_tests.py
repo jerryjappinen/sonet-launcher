@@ -235,8 +235,14 @@ def more_settings():
 
 def dismiss_welcome():
     # Sonet can't be touched until its entrance is over.
-    wait_for("the welcome shows", lambda: saved("welcome", "step") == "Message" and has(text("welcome_dismiss")), 12)
-    tap(text("welcome_dismiss"))
+    wait_for("the tutorial opens", lambda: saved("welcome", "step") == "Message" and has(text("tutorial_complete")), 12)
+    tap(text("tutorial_complete"))
+
+
+def dismiss_old_welcome():
+    """The same in 0.23.0 and before, where it's a message with a button."""
+    wait_for("the welcome shows", lambda: saved("welcome", "step") == "Message" and has("Got it"), 12)
+    tap("Got it")
 
 
 def hidden_apps():
@@ -345,10 +351,10 @@ def picture(name):
 def welcome():
     """The welcome, and the home screen a new user gets"""
     device.reset(LANGUAGE)
-    wait_for("the hint shows", lambda: saved("welcome", "step") == "Message" and has(text("welcome_hint"), text("welcome_dismiss")), 12)
+    wait_for("the tutorial opens", lambda: saved("welcome", "step") == "Message" and has(text("tutorial_drag"), text("tutorial_complete")), 12)
     picture("welcome")
     dismiss_welcome()
-    wait_for("the greeting goes", lambda: not has(text("welcome_greeting")) and not has(text("welcome_hint")), 12)
+    wait_for("the greeting goes", lambda: not has(text("welcome_greeting")) and not has(text("tutorial")), 12)
     wait_for("it's over for good", lambda: saved("welcome", "step") == "Done")
     now = names()
     clock = [e for e in screen() if re.match(r"\d+:\d\d", e.name or "") and not e.clickable and 200 < e.top < element("Contacts").top]
@@ -360,12 +366,84 @@ def welcome():
     check(f"it has colored icons, squircles, a shadow and the status bar, not {look}", list(look.values()) == ["LeftWithColoredIcons", "Square", "true", None])
     picture("home")
     restart()
-    check("it isn't shown again", at_home() and not has(text("welcome_hint")))
+    check("it isn't shown again", at_home() and not has(text("tutorial")))
     long_press_widget(clock[0].top + 40)
     tap(text("remove_widget"))
     home()
     restart()
     check("the time stays away once it's removed", not any(re.match(r"\d+:\d\d", e.name or "") and 200 < e.top for e in screen()))
+
+
+@test(animated=True)
+def tutorial():
+    """The tutorial: each step is checked once it's done, and then it's over"""
+    def checked(name):
+        """Whether the step with that name is checked, in the open menu."""
+        return next(e for e in screen() if e.name == text(name) and e.checked is not None).checked
+
+    def open_menu():
+        home()
+        tap(text("tutorial"))
+        wait_for("its menu opens", lambda: has(text("tutorial_complete")))
+
+    device.reset(LANGUAGE)
+    wait_for("it opens by itself", lambda: saved("welcome", "step") == "Message" and has(text("tutorial_complete")), 12)
+    check("nothing has been tried yet", not checked("tutorial_drag") and not checked("tutorial_customize"))
+    tap(text("tutorial_drag"))
+    wait_for("a tap on a step makes way to try it", lambda: not has(text("tutorial_complete")) and has(text("tutorial")))
+    x, y = middle("Calendar")
+    # Not onto another app, which would make a folder.
+    drag(x, y, x + 350, y)
+    open_menu()
+    check("picking up an app checks that step only", checked("tutorial_drag") and not checked("tutorial_customize"))
+    picture("tutorial-drag")
+    home()
+    restart()
+    wait_for("it's still there after a restart", lambda: has(text("tutorial")) and not has(text("tutorial_complete")), 12)
+    open_menu()
+    check("with what was done", checked("tutorial_drag") and not checked("tutorial_customize"))
+    home()
+    if device.AVD == "Big_phone":
+        notification_access()
+        open_menu()
+        check("with access, notifications are still off", not checked("tutorial_notifications"))
+        tap(text("tutorial_notifications"))
+        wait_for("a tap turns them on", lambda: saved("launcher_preferences", "notification_dots") == "true", 3)
+        home()
+        preferences()
+        home()
+        wait_for("the menu opens to show the last step being done, and it's over by itself", lambda: has(text("tutorial_complete")), 3)
+    else:
+        preferences()
+        home()
+        open_menu()
+        check("opening the preferences checks that one", checked("tutorial_customize"))
+        tap(text("tutorial_complete"))
+    wait_for("it greets the user", lambda: has(text("welcome_greeting")), 8)
+    wait_for("then it's gone", lambda: not has(text("welcome_greeting")) and not has(text("tutorial")), 8)
+    check("for good", saved("welcome", "step") == "Done")
+
+
+@test
+def tutorial_locked():
+    """Locking the home screen checks dragging in the tutorial, as nothing can be dragged then"""
+    def done():
+        return set(re.findall(r"<string>(\w+)</string>", saved("welcome") or ""))
+
+    device.reset(LANGUAGE)
+    wait_for("the tutorial opens", lambda: saved("welcome", "step") == "Message" and has(text("tutorial_complete")), 12)
+    tap(text("tutorial_customize"))
+    settle(0.6)
+    preferences()
+    wait_for("opening the preferences only checks that step", lambda: done() == {"Customize"}, 3)
+    tap(text("lock"))
+    tap(text("lock_down"))
+    wait_for("locking checks dragging too", lambda: done() == {"Customize", "Drag"}, 4)
+    home()
+    time.sleep(3)
+    tap(text("tutorial"))
+    wait_for("its menu still opens", lambda: has(text("tutorial_complete")))
+    picture("tutorial-locked")
 
 
 @test
@@ -2435,7 +2513,7 @@ def updating():
     device.install(old)
     try:
         device.reset(LANGUAGE)
-        dismiss_welcome()
+        dismiss_old_welcome()
         time.sleep(4)
         drag(*middle("Photos"), *folder_at("Google"))
         drag(*middle("Clock"), *middle("Files"))

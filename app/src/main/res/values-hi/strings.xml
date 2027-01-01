@@ -9,8 +9,11 @@
     <string name="folder_other">अन्य</string>
     <string name="work">वर्क</string>
     <string name="low_battery">बैटरी कम है</string>
-    <string name="welcome_hint">पसंद के मुताबिक बनाने के लिए दबाकर रखें</string>
-    <string name="welcome_dismiss">ठीक है</string>
+    <string name="tutorial">ट्यूटोरियल</string>
+    <string name="tutorial_drag">ऐप्लिकेशन का क्रम बदलने के लिए उन्हें खींचें</string>
+    <string name="tutorial_customize">पसंद के मुताबिक बनाने के लिए दबाकर रखें</string>
+    <string name="tutorial_notifications">सूचनाएं ऐक्सेस करने की अनुमति दें</string>
+    <string name="tutorial_complete">पूरा हुआ के तौर पर मार्क करें</string>
     <string name="welcome_greeting">Sonet में आपका स्वागत है</string>
     <string name="app_info">ऐप्लिकेशन की जानकारी</string>
     <string name="uninstall">अनइंस्टॉल करें</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">निजता नीति</string>
     <string name="licenses">ओपन सोर्स लाइसेंस</string>
     <string name="set_as_default">होम ऐप्लिकेशन बनाएं</string>
+    <string name="set_as_default_reason">होम स्क्रीन पर जाने पर हर बार Sonet खुलेगा.</string>
     <string name="lock">लॉक करें</string>
     <string name="unlock">अनलॉक करें</string>
     <string name="locked">होम स्क्रीन लॉक की गई</string>

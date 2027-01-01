@@ -9,8 +9,11 @@
     <string name="folder_other">Autres</string>
     <string name="work">Travail</string>
     <string name="low_battery">Batterie faible</string>
-    <string name="welcome_hint">Appui prolongé pour personnaliser</string>
-    <string name="welcome_dismiss">OK</string>
+    <string name="tutorial">Tutoriel</string>
+    <string name="tutorial_drag">Faites glisser les applis pour les réorganiser</string>
+    <string name="tutorial_customize">Appui prolongé pour personnaliser</string>
+    <string name="tutorial_notifications">Autoriser l\'accès aux notifications</string>
+    <string name="tutorial_complete">Marquer comme terminé</string>
     <string name="welcome_greeting">Bienvenue dans Sonet</string>
     <string name="app_info">Infos sur l\'appli</string>
     <string name="uninstall">Désinstaller</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">Règles de confidentialité</string>
     <string name="licenses">Licences Open Source</string>
     <string name="set_as_default">Définir comme écran d\'accueil</string>
+    <string name="set_as_default_reason">Sonet s\'ouvrira chaque fois que vous irez à l\'écran d\'accueil.</string>
     <string name="lock">Verrouiller</string>
     <string name="unlock">Déverrouiller</string>
     <string name="locked">Écran d\'accueil verrouillé</string>

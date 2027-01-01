@@ -9,8 +9,11 @@
     <string name="folder_other">Inne</string>
     <string name="work">Służbowe</string>
     <string name="low_battery">Słaba bateria</string>
-    <string name="welcome_hint">Naciśnij i przytrzymaj, aby dostosować</string>
-    <string name="welcome_dismiss">OK</string>
+    <string name="tutorial">Samouczek</string>
+    <string name="tutorial_drag">Przeciągnij aplikacje, aby zmienić ich kolejność</string>
+    <string name="tutorial_customize">Naciśnij i przytrzymaj, aby dostosować</string>
+    <string name="tutorial_notifications">Zezwól na dostęp do powiadomień</string>
+    <string name="tutorial_complete">Oznacz jako ukończone</string>
     <string name="welcome_greeting">Witamy w Sonet</string>
     <string name="app_info">O aplikacji</string>
     <string name="uninstall">Odinstaluj</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">Polityka prywatności</string>
     <string name="licenses">Licencje open source</string>
     <string name="set_as_default">Ustaw jako ekran główny</string>
+    <string name="set_as_default_reason">Sonet będzie się otwierać zawsze, gdy przejdziesz na ekran główny.</string>
     <string name="lock">Zablokuj</string>
     <string name="unlock">Odblokuj</string>
     <string name="locked">Ekran główny zablokowany</string>

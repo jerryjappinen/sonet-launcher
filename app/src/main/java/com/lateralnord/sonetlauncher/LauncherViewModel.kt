@@ -32,6 +32,7 @@ import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.withoutWidget
 import com.lateralnord.sonetlauncher.data.Wallpaper
 import com.lateralnord.sonetlauncher.data.WallpaperStore
+import com.lateralnord.sonetlauncher.data.TutorialTask
 import com.lateralnord.sonetlauncher.data.WelcomeStep
 import com.lateralnord.sonetlauncher.data.WelcomeStore
 import com.lateralnord.sonetlauncher.data.WidgetSlot
@@ -98,6 +99,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val widgets: StateFlow<List<PlacedWidget>> = widgetStore.widgets
 
     val welcomeStep: StateFlow<WelcomeStep> = welcomeStore.step
+    val tasksDone: StateFlow<Set<TutorialTask>> = welcomeStore.tasksDone
 
     private val _setUp = MutableStateFlow(false)
     /** Whether the apps are loaded and, on the first run, in their starting places. */
@@ -412,6 +414,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     override fun setHideStatusBar(hide: Boolean) = preferencesStore.setHideStatusBar(hide)
 
     override fun finishEntrance() = welcomeStore.save(WelcomeStep.Message)
+
+    override fun finishTask(task: TutorialTask) = welcomeStore.finish(task)
 
     override fun dismissWelcome() = welcomeStore.save(WelcomeStep.Done)
 

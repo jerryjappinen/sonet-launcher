@@ -9,8 +9,11 @@
     <string name="folder_other">Lainnya</string>
     <string name="work">Kerja</string>
     <string name="low_battery">Baterai lemah</string>
-    <string name="welcome_hint">Sentuh lama untuk menyesuaikan</string>
-    <string name="welcome_dismiss">Oke</string>
+    <string name="tutorial">Tutorial</string>
+    <string name="tutorial_drag">Tarik untuk mengurutkan ulang aplikasi</string>
+    <string name="tutorial_customize">Sentuh lama untuk menyesuaikan</string>
+    <string name="tutorial_notifications">Izinkan akses notifikasi</string>
+    <string name="tutorial_complete">Tandai selesai</string>
     <string name="welcome_greeting">Selamat datang di Sonet</string>
     <string name="app_info">Info aplikasi</string>
     <string name="uninstall">Uninstal</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">Kebijakan privasi</string>
     <string name="licenses">Lisensi open source</string>
     <string name="set_as_default">Jadikan aplikasi layar utama</string>
+    <string name="set_as_default_reason">Sonet akan terbuka setiap kali Anda membuka layar utama.</string>
     <string name="lock">Kunci</string>
     <string name="unlock">Buka kunci</string>
     <string name="locked">Layar utama dikunci</string>

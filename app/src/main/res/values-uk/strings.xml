@@ -9,8 +9,11 @@
     <string name="folder_other">Інше</string>
     <string name="work">Робота</string>
     <string name="low_battery">Низький заряд акумулятора</string>
-    <string name="welcome_hint">Натисніть і втримуйте, щоб налаштувати</string>
-    <string name="welcome_dismiss">OK</string>
+    <string name="tutorial">Посібник</string>
+    <string name="tutorial_drag">Перетягуйте додатки, щоб змінити їх порядок</string>
+    <string name="tutorial_customize">Натисніть і втримуйте, щоб налаштувати</string>
+    <string name="tutorial_notifications">Надати доступ до сповіщень</string>
+    <string name="tutorial_complete">Позначити як завершене</string>
     <string name="welcome_greeting">Вітаємо в Sonet</string>
     <string name="app_info">Про додаток</string>
     <string name="uninstall">Видалити</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">Політика конфіденційності</string>
     <string name="licenses">Ліцензії відкритого коду</string>
     <string name="set_as_default">Зробити головним додатком</string>
+    <string name="set_as_default_reason">Sonet відкриватиметься щоразу, коли ви переходите на головний екран.</string>
     <string name="lock">Заблокувати</string>
     <string name="unlock">Розблокувати</string>
     <string name="locked">Головний екран заблоковано</string>

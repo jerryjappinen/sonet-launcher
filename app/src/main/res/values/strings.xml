@@ -15,9 +15,14 @@
     <string name="work">Work</string>
     <!-- Shown at the top of the home screen when the status bar is hidden. -->
     <string name="low_battery">Low battery</string>
-    <!-- Shown to new users at the end of the app list. -->
-    <string name="welcome_hint">Long press to customize</string>
-    <string name="welcome_dismiss">Got it</string>
+    <!-- Said by screen readers for a button that opens a list of things to try in Sonet, for new users. The next ones are on that list, with check marks. Keep them short. -->
+    <string name="tutorial">Tutorial</string>
+    <string name="tutorial_drag">Reorder apps by dragging</string>
+    <string name="tutorial_customize">Long press to customize</string>
+    <string name="tutorial_notifications">Allow notification access</string>
+    <!-- A button: ends the tutorial, even if not everything on the list is done. -->
+    <string name="tutorial_complete">Mark completed</string>
+    <!-- After that, for a few seconds. -->
     <string name="welcome_greeting">Welcome to Sonet</string>
     <string name="app_info">App info</string>
     <string name="uninstall">Uninstall</string>
@@ -148,6 +153,8 @@
         <item>JetBrains Mono\nCopyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)</item>
     </string-array>
     <string name="set_as_default">Set as home app</string>
+    <!-- Above that as a button, for what it does. -->
+    <string name="set_as_default_reason">Sonet will open whenever you go to the home screen.</string>
     <string name="lock">Lock</string>
     <string name="unlock">Unlock</string>
     <string name="locked">Home screen locked</string>

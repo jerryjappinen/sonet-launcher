@@ -9,8 +9,11 @@
     <string name="folder_other">Άλλα</string>
     <string name="work">Εργασία</string>
     <string name="low_battery">Χαμηλή μπαταρία</string>
-    <string name="welcome_hint">Πατήστε παρατεταμένα για προσαρμογή</string>
-    <string name="welcome_dismiss">OK</string>
+    <string name="tutorial">Οδηγός</string>
+    <string name="tutorial_drag">Σύρετε για να αναδιατάξετε τις εφαρμογές</string>
+    <string name="tutorial_customize">Πατήστε παρατεταμένα για προσαρμογή</string>
+    <string name="tutorial_notifications">Να επιτρέπεται η πρόσβαση στις ειδοποιήσεις</string>
+    <string name="tutorial_complete">Σήμανση ως ολοκληρωμένου</string>
     <string name="welcome_greeting">Καλώς ήρθατε στο Sonet</string>
     <string name="app_info">Πληροφορίες εφαρμογής</string>
     <string name="uninstall">Απεγκατάσταση</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">Πολιτική απορρήτου</string>
     <string name="licenses">Άδειες ανοικτού κώδικα</string>
     <string name="set_as_default">Ορισμός ως αρχική οθόνη</string>
+    <string name="set_as_default_reason">Το Sonet θα ανοίγει κάθε φορά που πηγαίνετε στην αρχική οθόνη.</string>
     <string name="lock">Κλείδωμα</string>
     <string name="unlock">Ξεκλείδωμα</string>
     <string name="locked">Η αρχική οθόνη κλειδώθηκε</string>

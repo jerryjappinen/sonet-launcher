@@ -9,8 +9,11 @@
     <string name="folder_other">Overig</string>
     <string name="work">Werk</string>
     <string name="low_battery">Batterij bijna leeg</string>
-    <string name="welcome_hint">Houd vast om aan te passen</string>
-    <string name="welcome_dismiss">OK</string>
+    <string name="tutorial">Uitleg</string>
+    <string name="tutorial_drag">Sleep apps om ze te herschikken</string>
+    <string name="tutorial_customize">Houd vast om aan te passen</string>
+    <string name="tutorial_notifications">Toegang tot meldingen toestaan</string>
+    <string name="tutorial_complete">Markeren als voltooid</string>
     <string name="welcome_greeting">Welkom bij Sonet</string>
     <string name="app_info">App-info</string>
     <string name="uninstall">Deïnstalleren</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">Privacybeleid</string>
     <string name="licenses">Opensourcelicenties</string>
     <string name="set_as_default">Instellen als startscherm-app</string>
+    <string name="set_as_default_reason">Sonet wordt geopend wanneer je naar het startscherm gaat.</string>
     <string name="lock">Vergrendelen</string>
     <string name="unlock">Ontgrendelen</string>
     <string name="locked">Startscherm vergrendeld</string>
