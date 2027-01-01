@@ -7,6 +7,16 @@
     <string name="folder_productivity">Produktivitas</string>
     <string name="folder_utility">Alat</string>
     <string name="folder_other">Lainnya</string>
+    <string name="folder_music">Musik</string>
+    <string name="folder_video">Video</string>
+    <string name="folder_photos">Foto</string>
+    <string name="folder_education">Pendidikan</string>
+    <string name="folder_finance">Keuangan</string>
+    <string name="folder_shopping">Belanja</string>
+    <string name="folder_food">Makanan</string>
+    <string name="folder_travel">Perjalanan</string>
+    <string name="folder_health">Kesehatan</string>
+    <string name="folder_home">Rumah</string>
     <string name="work">Kerja</string>
     <string name="low_battery">Baterai lemah</string>
     <string name="tutorial">Tutorial</string>
@@ -84,6 +94,7 @@
     <string name="delete_shortcut">Hapus pintasan</string>
     <string name="shortcut_added">Ditambahkan ke layar utama</string>
     <string name="hidden_apps">Aplikasi tersembunyi</string>
+    <string name="setting_up">Menyiapkan layar utama baru Anda…</string>
     <string name="search_apps">Telusuri aplikasi</string>
     <string name="no_apps_found">Aplikasi tidak ditemukan</string>
     <string name="search_tip_title">Aktifkan penelusuran?</string>

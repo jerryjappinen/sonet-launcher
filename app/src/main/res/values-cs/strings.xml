@@ -7,6 +7,16 @@
     <string name="folder_productivity">Produktivita</string>
     <string name="folder_utility">Nástroje</string>
     <string name="folder_other">Ostatní</string>
+    <string name="folder_music">Hudba</string>
+    <string name="folder_video">Video</string>
+    <string name="folder_photos">Fotky</string>
+    <string name="folder_education">Vzdělávání</string>
+    <string name="folder_finance">Finance</string>
+    <string name="folder_shopping">Nákupy</string>
+    <string name="folder_food">Jídlo</string>
+    <string name="folder_travel">Cestování</string>
+    <string name="folder_health">Zdraví</string>
+    <string name="folder_home">Domácnost</string>
     <string name="work">Pracovní</string>
     <string name="low_battery">Slabá baterie</string>
     <string name="tutorial">Průvodce</string>
@@ -84,6 +94,7 @@
     <string name="delete_shortcut">Smazat zkratku</string>
     <string name="shortcut_added">Přidáno na plochu</string>
     <string name="hidden_apps">Skryté aplikace</string>
+    <string name="setting_up">Připravuje se vaše nová plocha…</string>
     <string name="search_apps">Hledat aplikace</string>
     <string name="no_apps_found">Žádné aplikace nenalezeny</string>
     <string name="search_tip_title">Zapnout vyhledávání?</string>

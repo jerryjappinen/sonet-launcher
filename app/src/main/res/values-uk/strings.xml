@@ -7,6 +7,16 @@
     <string name="folder_productivity">Продуктивність</string>
     <string name="folder_utility">Інструменти</string>
     <string name="folder_other">Інше</string>
+    <string name="folder_music">Музика</string>
+    <string name="folder_video">Відео</string>
+    <string name="folder_photos">Фото</string>
+    <string name="folder_education">Освіта</string>
+    <string name="folder_finance">Фінанси</string>
+    <string name="folder_shopping">Покупки</string>
+    <string name="folder_food">Їжа</string>
+    <string name="folder_travel">Подорожі</string>
+    <string name="folder_health">Здоров\'я</string>
+    <string name="folder_home">Дім</string>
     <string name="work">Робота</string>
     <string name="low_battery">Низький заряд акумулятора</string>
     <string name="tutorial">Посібник</string>
@@ -84,6 +94,7 @@
     <string name="delete_shortcut">Видалити ярлик</string>
     <string name="shortcut_added">Додано на головний екран</string>
     <string name="hidden_apps">Сховані додатки</string>
+    <string name="setting_up">Налаштування нового головного екрана…</string>
     <string name="search_apps">Пошук додатків</string>
     <string name="no_apps_found">Додатків не знайдено</string>
     <string name="search_tip_title">Увімкнути пошук?</string>

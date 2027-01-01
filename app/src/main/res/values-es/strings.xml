@@ -7,6 +7,16 @@
     <string name="folder_productivity">Productividad</string>
     <string name="folder_utility">Utilidades</string>
     <string name="folder_other">Otras</string>
+    <string name="folder_music">Música</string>
+    <string name="folder_video">Vídeo</string>
+    <string name="folder_photos">Fotos</string>
+    <string name="folder_education">Educación</string>
+    <string name="folder_finance">Finanzas</string>
+    <string name="folder_shopping">Compras</string>
+    <string name="folder_food">Comida</string>
+    <string name="folder_travel">Viajes</string>
+    <string name="folder_health">Salud</string>
+    <string name="folder_home">Hogar</string>
     <string name="work">Trabajo</string>
     <string name="low_battery">Batería baja</string>
     <string name="tutorial">Tutorial</string>
@@ -84,6 +94,7 @@
     <string name="delete_shortcut">Eliminar acceso directo</string>
     <string name="shortcut_added">Añadido a la pantalla de inicio</string>
     <string name="hidden_apps">Aplicaciones ocultas</string>
+    <string name="setting_up">Preparando tu nueva pantalla de inicio…</string>
     <string name="search_apps">Buscar aplicaciones</string>
     <string name="no_apps_found">No se encontraron aplicaciones</string>
     <string name="search_tip_title">¿Activar la búsqueda?</string>

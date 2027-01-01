@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Pull down the notification shade from the home screen (normal permission). -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
@@ -7,6 +8,11 @@
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- Show the system uninstall dialog for an app dropped on the trash. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <!-- Sonet can't use the internet. ML Kit, for on-device AI, asks for this only to send usage
+         statistics to Google: see the services taken out below, too. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <!-- Package visibility: a launcher needs to see every launchable app. -->
     <queries>
@@ -119,6 +125,18 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- What ML Kit sends its usage statistics with. Without these it has nowhere to send them, and
+             doesn't try. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
+        <service
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+            tools:node="remove" />
+        <receiver
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            tools:node="remove" />
     </application>
 
 </manifest>

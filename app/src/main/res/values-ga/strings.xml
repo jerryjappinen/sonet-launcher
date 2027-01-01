@@ -7,6 +7,16 @@
     <string name="folder_productivity">Táirgiúlacht</string>
     <string name="folder_utility">Uirlisí</string>
     <string name="folder_other">Eile</string>
+    <string name="folder_music">Ceol</string>
+    <string name="folder_video">Físeáin</string>
+    <string name="folder_photos">Grianghraif</string>
+    <string name="folder_education">Oideachas</string>
+    <string name="folder_finance">Airgeadas</string>
+    <string name="folder_shopping">Siopadóireacht</string>
+    <string name="folder_food">Bia</string>
+    <string name="folder_travel">Taisteal</string>
+    <string name="folder_health">Sláinte</string>
+    <string name="folder_home">Baile</string>
     <string name="work">Obair</string>
     <string name="low_battery">Ceallraí íseal</string>
     <string name="tutorial">Rang teagaisc</string>
@@ -84,6 +94,7 @@
     <string name="delete_shortcut">Scrios an t-aicearra</string>
     <string name="shortcut_added">Curtha leis an scáileán baile</string>
     <string name="hidden_apps">Aipeanna folaithe</string>
+    <string name="setting_up">Do scáileán baile nua á shocrú…</string>
     <string name="search_apps">Cuardaigh aipeanna</string>
     <string name="no_apps_found">Níor aimsíodh aon aip</string>
     <string name="search_tip_title">Cuardach a chur ar siúl?</string>

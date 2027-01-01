@@ -11,8 +11,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lateralnord.sonetlauncher.data.cleanFolderName
 import com.lateralnord.sonetlauncher.data.AppEntry
+import com.lateralnord.sonetlauncher.data.AppToSort
+import com.lateralnord.sonetlauncher.data.foldersByUseCase
+import com.lateralnord.sonetlauncher.data.knownUseCaseOf
 import com.lateralnord.sonetlauncher.data.AppListStyle
 import com.lateralnord.sonetlauncher.data.AppRepository
+import com.lateralnord.sonetlauncher.data.AppRoles
 import com.lateralnord.sonetlauncher.data.AppSections
 import com.lateralnord.sonetlauncher.data.ButtonSlotsStore
 import com.lateralnord.sonetlauncher.data.DefaultApps
@@ -27,18 +31,22 @@ import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.GroupStore
 import com.lateralnord.sonetlauncher.data.HiddenAppsStore
 import com.lateralnord.sonetlauncher.data.LauncherPreferencesStore
+import com.lateralnord.sonetlauncher.data.OrganizedFolder
 import com.lateralnord.sonetlauncher.data.OwnWidget
 import com.lateralnord.sonetlauncher.data.PlacedWidget
 import com.lateralnord.sonetlauncher.data.withoutWidget
 import com.lateralnord.sonetlauncher.data.Wallpaper
 import com.lateralnord.sonetlauncher.data.WallpaperStore
 import com.lateralnord.sonetlauncher.data.TutorialTask
+import com.lateralnord.sonetlauncher.data.UseCase
+import com.lateralnord.sonetlauncher.data.evenSections
 import com.lateralnord.sonetlauncher.data.WelcomeStep
 import com.lateralnord.sonetlauncher.data.WelcomeStore
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.data.WidgetStore
 import com.lateralnord.sonetlauncher.data.newOwnWidget
 import com.lateralnord.sonetlauncher.system.NotificationDots
+import com.lateralnord.sonetlauncher.system.OnDeviceAi
 import com.lateralnord.sonetlauncher.system.currentWallpaperId
 import com.lateralnord.sonetlauncher.system.isDefaultHome
 import com.lateralnord.sonetlauncher.system.setWallpaper
@@ -182,7 +190,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         widgetHost.deleteAllExcept(placed.mapTo(HashSet()) { it.id })
 
         // First run: hide the default hidden apps (e.g. Settings), sort apps into the default
-        // folders and put the phone apps in a section at the top, once the app list is known.
+        // folders and put the phone apps in a section at the top, once the app list is known. Nothing of
+        // that is saved until the folders are decided, so if Sonet is closed meanwhile, it starts over.
         // Only personal apps: see placeProfileApps for the others.
         viewModelScope.launch {
             val installed = apps.filterNotNull().first()
@@ -205,14 +214,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (firstRun) {
                 val roles = withContext(Dispatchers.IO) { repository.appRoles() }
                 val hiddenApps = hiddenStore.hidden.value
-                val loose = personalApps.filter {
+                fun loose(all: List<AppEntry>) = all.filter {
                     it.packageName !in installed.buttons.packages && it.key !in hiddenApps && it.key !in topApps
                 }
-                val folders = sortIntoFolders(loose, fallbackOf = { defaultFallbackOf(it.packageName) }) {
-                    defaultFolderOf(it.packageName, it.category, roles)
-                }
+                val useCases = askUseCases(loose(personalApps), roles)
+                // As they are now: that may have taken a while.
+                val folders = startingFolders(loose((apps.value ?: installed).personalApps), roles, useCases)
                 groupStore.seedDefaultsOnce(
-                    folders.entries.associate { (folder, apps) -> application.getString(folder.title) to apps.map { it.key } }
+                    folders.map { folder -> application.getString(folder.title) to folder.sections.map { section -> section.map { it.key } } }
                 )
             }
 
@@ -238,6 +247,28 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 _setUp.value = true
             }
         }
+    }
+
+    /** What the phone's own AI says [apps] are used for, by package name. Null without one: see [OnDeviceAi]. */
+    private suspend fun askUseCases(apps: List<AppEntry>, roles: AppRoles): Map<String, UseCase>? {
+        // Not about those that stay in the main list, or games: they say what they are, and there can be a lot of them.
+        val unsure = apps.filter {
+            defaultFolderOf(it.packageName, it.category, roles) != null && knownUseCaseOf(it.packageName, it.category, roles) != UseCase.Games
+        }
+        return OnDeviceAi.useCasesOf(unsure.distinctBy { it.packageName }.map { AppToSort(it.packageName, it.label) })
+    }
+
+    /**
+     * The folders a new user starts with: by [useCases], or else by what Sonet and Android know about the apps. Either way,
+     * the apps opened the most are in none.
+     */
+    private fun startingFolders(apps: List<AppEntry>, roles: AppRoles, useCases: Map<String, UseCase>?): List<OrganizedFolder<AppEntry>> {
+        fun folderOf(app: AppEntry) = defaultFolderOf(app.packageName, app.category, roles)
+        if (useCases == null) {
+            return sortIntoFolders(apps, fallbackOf = { defaultFallbackOf(it.packageName) }, ::folderOf)
+                .map { (folder, members) -> OrganizedFolder(folder.title, evenSections(members)) }
+        }
+        return foldersByUseCase(apps.filter { folderOf(it) != null }) { useCases[it.packageName] ?: knownUseCaseOf(it.packageName, it.category, roles) }
     }
 
     override fun deleteShortcut(app: AppEntry) {

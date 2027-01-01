@@ -162,19 +162,20 @@ class GroupStore(context: Context, private val onUngrouped: (member: String) -> 
     val defaultsSeeded: Boolean get() = prefs.getBoolean(KEY_SEEDED, false)
 
     /**
-     * Creates the default groups the first time the launcher runs. [defaults] maps a group
-     * name to its members, in order; long ones are split into [evenSections]. Members already in a
+     * Creates the default groups the first time the launcher runs. [defaults] are the groups'
+     * names, and their members by section, in order. Members already in a
      * group are skipped, as are groups that would end up with fewer than two apps. Returns the
      * members that were grouped.
      */
-    fun seedDefaultsOnce(defaults: Map<String, List<String>>): List<String> {
+    fun seedDefaultsOnce(defaults: List<Pair<String, List<List<String>>>>): List<String> {
         if (prefs.getBoolean(KEY_SEEDED, false)) return emptyList()
         val alreadyGrouped = _groups.value.flatMapTo(HashSet()) { it.members }
         val grouped = buildList {
-            defaults.forEach { (name, members) ->
-                val fresh = members.filterNot { it in alreadyGrouped }
+            defaults.forEach { (name, all) ->
+                val sections = all.map { section -> section.filterNot { it in alreadyGrouped } }.filter { it.isNotEmpty() }
+                val fresh = sections.flatten()
                 if (fresh.size >= MIN_MEMBERS) {
-                    create(name, fresh, evenSections(fresh).drop(1).map { Divider(UUID.randomUUID().toString(), it) })
+                    create(name, fresh, sections.drop(1).map { Divider(UUID.randomUUID().toString(), it) })
                     addAll(fresh)
                 }
             }

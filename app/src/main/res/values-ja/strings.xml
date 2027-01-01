@@ -7,6 +7,16 @@
     <string name="folder_productivity">仕事効率化</string>
     <string name="folder_utility">ツール</string>
     <string name="folder_other">その他</string>
+    <string name="folder_music">音楽</string>
+    <string name="folder_video">動画</string>
+    <string name="folder_photos">写真</string>
+    <string name="folder_education">教育</string>
+    <string name="folder_finance">ファイナンス</string>
+    <string name="folder_shopping">ショッピング</string>
+    <string name="folder_food">フード</string>
+    <string name="folder_travel">旅行</string>
+    <string name="folder_health">健康</string>
+    <string name="folder_home">ホーム</string>
     <string name="work">仕事用</string>
     <string name="low_battery">バッテリー残量: 少ない</string>
     <string name="tutorial">チュートリアル</string>
@@ -84,6 +94,7 @@
     <string name="delete_shortcut">ショートカットを削除</string>
     <string name="shortcut_added">ホーム画面に追加しました</string>
     <string name="hidden_apps">非表示のアプリ</string>
+    <string name="setting_up">新しいホーム画面を準備しています…</string>
     <string name="search_apps">アプリを検索</string>
     <string name="no_apps_found">アプリが見つかりません</string>
     <string name="search_tip_title">検索をオンにしますか？</string>

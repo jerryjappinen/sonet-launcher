@@ -7,6 +7,16 @@
     <string name="folder_productivity">प्रॉडक्टिविटी</string>
     <string name="folder_utility">टूल</string>
     <string name="folder_other">अन्य</string>
+    <string name="folder_music">संगीत</string>
+    <string name="folder_video">वीडियो</string>
+    <string name="folder_photos">फ़ोटो</string>
+    <string name="folder_education">शिक्षा</string>
+    <string name="folder_finance">फ़ाइनेंस</string>
+    <string name="folder_shopping">खरीदारी</string>
+    <string name="folder_food">खाना</string>
+    <string name="folder_travel">यात्रा</string>
+    <string name="folder_health">सेहत</string>
+    <string name="folder_home">घर</string>
     <string name="work">वर्क</string>
     <string name="low_battery">बैटरी कम है</string>
     <string name="tutorial">ट्यूटोरियल</string>
@@ -84,6 +94,7 @@
     <string name="delete_shortcut">शॉर्टकट मिटाएं</string>
     <string name="shortcut_added">होम स्क्रीन पर जोड़ा गया</string>
     <string name="hidden_apps">छिपे हुए ऐप्लिकेशन</string>
+    <string name="setting_up">आपकी नई होम स्क्रीन सेट अप की जा रही है…</string>
     <string name="search_apps">ऐप्लिकेशन खोजें</string>
     <string name="no_apps_found">कोई ऐप्लिकेशन नहीं मिला</string>
     <string name="search_tip_title">खोज चालू करें?</string>

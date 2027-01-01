@@ -11,6 +11,17 @@
     <string name="folder_productivity">Productivity</string>
     <string name="folder_utility">Utilities</string>
     <string name="folder_other">Other</string>
+    <!-- Also names of folders, for new users whose phone has on-device AI to sort their apps. "Home" is for a smart home and appliances. -->
+    <string name="folder_music">Music</string>
+    <string name="folder_video">Video</string>
+    <string name="folder_photos">Photos</string>
+    <string name="folder_education">Education</string>
+    <string name="folder_finance">Finance</string>
+    <string name="folder_shopping">Shopping</string>
+    <string name="folder_food">Food</string>
+    <string name="folder_travel">Travel</string>
+    <string name="folder_health">Health</string>
+    <string name="folder_home">Home</string>
     <!-- Name of the folder work apps start in. -->
     <string name="work">Work</string>
     <!-- Shown at the top of the home screen when the status bar is hidden. -->
@@ -119,6 +130,8 @@
     <!-- A toast, shown over the other app after its shortcut was added to Sonet's home screen. -->
     <string name="shortcut_added">Added to home screen</string>
     <string name="hidden_apps">Hidden apps</string>
+    <!-- Alone on the wallpaper, the first time Sonet is opened, if it takes a while to sort the apps into folders. -->
+    <string name="setting_up">Setting up your new home screen…</string>
     <!-- In the empty search field. -->
     <string name="search_apps">Search apps</string>
     <!-- Below the search field, when no app has what was typed in its name. -->
@@ -143,7 +156,8 @@
     <string-array name="licensed_libraries" translatable="false">
         <item>AndroidX and Jetpack Compose\n© The Android Open Source Project</item>
         <item>Kotlin\nKotlin, kotlinx.coroutines, kotlinx.serialization and JetBrains annotations\n© JetBrains s.r.o. and contributors</item>
-        <item>Guava ListenableFuture\n© The Guava Authors</item>
+        <item>Guava\n© The Guava Authors</item>
+        <item>Firebase and Google DataTransport\nComponents and encoders, which ML Kit uses\n© Google LLC</item>
         <item>JSpecify\n© The JSpecify Authors</item>
     </string-array>
     <!-- The fonts in the app, under the Open Font License, with their copyright as their licenses have it. -->

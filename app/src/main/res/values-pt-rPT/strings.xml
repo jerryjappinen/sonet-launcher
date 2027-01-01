@@ -7,6 +7,16 @@
     <string name="folder_productivity">Produtividade</string>
     <string name="folder_utility">Utilitários</string>
     <string name="folder_other">Outras</string>
+    <string name="folder_music">Música</string>
+    <string name="folder_video">Vídeo</string>
+    <string name="folder_photos">Fotos</string>
+    <string name="folder_education">Educação</string>
+    <string name="folder_finance">Finanças</string>
+    <string name="folder_shopping">Compras</string>
+    <string name="folder_food">Comida</string>
+    <string name="folder_travel">Viagens</string>
+    <string name="folder_health">Saúde</string>
+    <string name="folder_home">Casa</string>
     <string name="work">Trabalho</string>
     <string name="low_battery">Bateria fraca</string>
     <string name="tutorial">Tutorial</string>
@@ -84,6 +94,7 @@
     <string name="delete_shortcut">Eliminar atalho</string>
     <string name="shortcut_added">Adicionado ao ecrã principal</string>
     <string name="hidden_apps">Apps ocultas</string>
+    <string name="setting_up">A preparar o seu novo ecrã principal…</string>
     <string name="search_apps">Pesquisar apps</string>
     <string name="no_apps_found">Nenhuma app encontrada</string>
     <string name="search_tip_title">Ativar a pesquisa?</string>

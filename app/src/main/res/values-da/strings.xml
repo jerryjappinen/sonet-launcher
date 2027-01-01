@@ -7,6 +7,16 @@
     <string name="folder_productivity">Produktivitet</string>
     <string name="folder_utility">Værktøjer</string>
     <string name="folder_other">Andet</string>
+    <string name="folder_music">Musik</string>
+    <string name="folder_video">Video</string>
+    <string name="folder_photos">Billeder</string>
+    <string name="folder_education">Uddannelse</string>
+    <string name="folder_finance">Økonomi</string>
+    <string name="folder_shopping">Shopping</string>
+    <string name="folder_food">Mad</string>
+    <string name="folder_travel">Rejser</string>
+    <string name="folder_health">Sundhed</string>
+    <string name="folder_home">Hjem</string>
     <string name="work">Arbejde</string>
     <string name="low_battery">Lavt batteriniveau</string>
     <string name="tutorial">Introduktion</string>
@@ -84,6 +94,7 @@
     <string name="delete_shortcut">Slet genvej</string>
     <string name="shortcut_added">Føjet til startskærmen</string>
     <string name="hidden_apps">Skjulte apps</string>
+    <string name="setting_up">Gør din nye startskærm klar…</string>
     <string name="search_apps">Søg efter apps</string>
     <string name="no_apps_found">Ingen apps fundet</string>
     <string name="search_tip_title">Slå søgning til?</string>

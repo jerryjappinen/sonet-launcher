@@ -7,6 +7,16 @@
     <string name="folder_productivity">Παραγωγικότητα</string>
     <string name="folder_utility">Εργαλεία</string>
     <string name="folder_other">Άλλα</string>
+    <string name="folder_music">Μουσική</string>
+    <string name="folder_video">Βίντεο</string>
+    <string name="folder_photos">Φωτογραφίες</string>
+    <string name="folder_education">Εκπαίδευση</string>
+    <string name="folder_finance">Οικονομικά</string>
+    <string name="folder_shopping">Αγορές</string>
+    <string name="folder_food">Φαγητό</string>
+    <string name="folder_travel">Ταξίδια</string>
+    <string name="folder_health">Υγεία</string>
+    <string name="folder_home">Σπίτι</string>
     <string name="work">Εργασία</string>
     <string name="low_battery">Χαμηλή μπαταρία</string>
     <string name="tutorial">Οδηγός</string>
@@ -84,6 +94,7 @@
     <string name="delete_shortcut">Διαγραφή συντόμευσης</string>
     <string name="shortcut_added">Προστέθηκε στην αρχική οθόνη</string>
     <string name="hidden_apps">Κρυφές εφαρμογές</string>
+    <string name="setting_up">Ρύθμιση της νέας αρχικής οθόνης…</string>
     <string name="search_apps">Αναζήτηση εφαρμογών</string>
     <string name="no_apps_found">Δεν βρέθηκαν εφαρμογές</string>
     <string name="search_tip_title">Ενεργοποίηση αναζήτησης;</string>

@@ -7,6 +7,16 @@
     <string name="folder_productivity">效率</string>
     <string name="folder_utility">工具</string>
     <string name="folder_other">其他</string>
+    <string name="folder_music">音乐</string>
+    <string name="folder_video">视频</string>
+    <string name="folder_photos">照片</string>
+    <string name="folder_education">教育</string>
+    <string name="folder_finance">财务</string>
+    <string name="folder_shopping">购物</string>
+    <string name="folder_food">美食</string>
+    <string name="folder_travel">出行</string>
+    <string name="folder_health">健康</string>
+    <string name="folder_home">家居</string>
     <string name="work">工作</string>
     <string name="low_battery">电池电量低</string>
     <string name="tutorial">教程</string>
@@ -84,6 +94,7 @@
     <string name="delete_shortcut">删除快捷方式</string>
     <string name="shortcut_added">已添加到主屏幕</string>
     <string name="hidden_apps">已隐藏的应用</string>
+    <string name="setting_up">正在设置您的新主屏幕…</string>
     <string name="search_apps">搜索应用</string>
     <string name="no_apps_found">未找到应用</string>
     <string name="search_tip_title">要开启搜索吗？</string>
