@@ -1204,8 +1204,10 @@ fun LauncherScreen(
         animationSpec = if (folderCovered && nestedPull.opening) snap() else if (folderCovered) Motion.Large else Motion.LargeBack,
         label = "folderShrink",
     )
-    val folderFade = { folderFadeWhenCovered.value * (1f - FolderBackShare * nestedBack.progress) * (1f - nestedPull.homeBack) }
-    val folderShrink = { folderShrinkWhenCovered.value * (1f - FolderBackShare * nestedBack.progress) * (1f - nestedPull.progress) }
+    // With a quick swipe, the one inside may be all there in its first frame. The animations only start after that, even to snap.
+    fun coveredBy(animated: Float) = if (folderCovered && nestedPull.opening) 1f else animated
+    val folderFade = { coveredBy(folderFadeWhenCovered.value) * (1f - FolderBackShare * nestedBack.progress) * (1f - nestedPull.homeBack) }
+    val folderShrink = { coveredBy(folderShrinkWhenCovered.value) * (1f - FolderBackShare * nestedBack.progress) * (1f - nestedPull.progress) }
     // Search is open over all of it, an open folder too. 0 to 1, with a little overshoot cut off.
     val searchOpening = remember(scope, density) { SearchOpening(scope, density) }
     LaunchedEffect(searchOpening, searchOpen) { searchOpening.animateTo(searchOpen) }

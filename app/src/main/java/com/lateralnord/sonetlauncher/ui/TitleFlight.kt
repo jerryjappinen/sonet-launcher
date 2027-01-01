@@ -121,14 +121,17 @@ class TitleFlight(private val landing: Landing, private val pulled: () -> Float)
 
 /**
  * The [name] that's on its way in [flight]. [style] is its row's. It's the same text as at the top of
- * the open folder, so nothing about it changes as it gets there.
+ * the open folder, so nothing about it changes as it gets there. It's drawn outside the folder, so it has to
+ * fade and blur by [cover] (0 to 1) as that does, if another folder opens over it meanwhile.
  */
 @Composable
-fun FlyingTitle(flight: TitleFlight, name: String, style: RowStyle) {
+fun FlyingTitle(flight: TitleFlight, name: String, style: RowStyle, cover: () -> Float) {
     if (flight.folder == null) return
     val rowSize = with(LocalDensity.current) { rowTitleStyle(style).fontSize.toPx() / FolderTitleSize.toPx() }
     Box(
         Modifier
+            // Around all of the screen (see [fromTopLeft]), so that the blur isn't cut off around the name.
+            .fadedBehind(cover)
             .clearAndSetSemantics {}
             .fromTopLeft()
             .layout { measurable, constraints ->
