@@ -270,16 +270,16 @@ internal fun LauncherPreferencesSheet(
                                 val density = LocalDensity.current
                                 val optionsScale = ((maxWidth - SheetMargin * 2) / StyleButtonsWidth).coerceAtMost(OptionsScale)
                                 // On a phone on its side, there's more room beside the round buttons than below them.
-                                val oneRow = maxHeight < TwoRowsMinHeight && maxWidth >= OneRowMinWidth
+                                val oneRow = maxHeight < TwoRowsMinHeight && maxWidth >= WideMinWidth
                                 val scroll = rememberScrollState()
                                 // Only fades out behind the dots if it doesn't all fit above them.
                                 val fade = if (scroll.maxValue in 1..<Int.MAX_VALUE) Modifier.fadingBottom(PageDotsRoom) else Modifier
                                 EvenlySpaced(constraints.maxHeight, fade.verticalScroll(scroll)) {
-                                    // Wallpapers first, in a row that scrolls sideways to the sheet's edges. Each
-                                    // is only shown until "Set wallpaper": the one before can't always be put
-                                    // back, as an app can't read a photo of the user's own.
-                                    WallpaperRow(
+                                    // Wallpapers first. Each is only shown until "Set wallpaper": the one before can't
+                                    // always be put back, as an app can't read a photo of the user's own.
+                                    WallpaperGrid(
                                         previewWallpaper ?: currentWallpaper,
+                                        wide = maxWidth >= WideMinWidth,
                                         onPick = { wallpaper -> onPreviewWallpaper(wallpaper.takeUnless { it == currentWallpaper }) },
                                         onMore = {
                                             onPreviewWallpaper(null)
@@ -378,8 +378,8 @@ internal fun LauncherPreferencesSheet(
                                             }
                                         }
                                         // As big as "Lock down", and as wide as each other: as the longer one needs.
-                                        // Never taller than the preferences, so nothing moves.
-                                        if (previewWallpaper != null || setButtons > 0f) ShrinkToFit(Modifier.matchParentSize().padding(horizontal = SheetMargin)) {
+                                        // Never taller than the preferences, so nothing moves, and as far below the wallpapers.
+                                        if (previewWallpaper != null || setButtons > 0f) ShrinkToFit(Modifier.matchParentSize().padding(start = SheetMargin, end = SheetMargin, top = AboveOptions)) {
                                             val look = Modifier.width(IntrinsicSize.Max).graphicsLayer {
                                                 alpha = setButtons
                                                 scaleX = wallpaperChoices.value
@@ -552,7 +552,8 @@ private const val SheetPageMaxShare = 0.7f
 private val SheetPageMinHeight = 252.dp
 /** What they take with two rows of preferences. */
 private val TwoRowsMinHeight = 292.dp
-private val OneRowMinWidth = 600.dp
+/** From here on, the wallpapers are in one row, and the preferences too on a low screen. */
+private val WideMinWidth = 600.dp
 
 /** How much bigger the options are on their own page than they'd be in less room. */
 private const val OptionsScale = 1.15f
@@ -641,21 +642,23 @@ private val PillGap = 6.dp
 /**
  * The wallpapers and then the preferences (its two children), with as much room above, between and
  * below them (up to the page dots and About Sonet) as there is: at least [EvenGapMin] each,
- * scrolling if need be, in a page [pageHeight] tall. The rings and rows have some room of their own,
+ * scrolling if need be, in a page [pageHeight] tall. The wallpapers get what the rest leaves. The rings and rows have some room of their own,
  * taken off each.
  */
 @Composable
 private fun EvenlySpaced(pageHeight: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Layout(content, modifier.fillMaxWidth()) { measurables, constraints ->
         val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
-        val (wallpapers, options) = measurables.map { it.measure(loose) }
+        val options = measurables[1].measure(loose)
         // Room already inside: above the wallpapers (for the ring), under them, and above
         // the round buttons (which are scaled up, and a little smaller than their room). And at the
         // bottom, the dots and About Sonet, and the room under them.
-        val top = 4.dp.roundToPx()
-        val between = (8.dp + (OptionGap + 2.dp) * OptionsScale).roundToPx()
+        val top = WallpaperRingRoom.roundToPx()
+        val between = (WallpaperBottomRoom + AboveOptions).roundToPx()
         // With or without the dots, About Sonet is there, which is a little taller.
         val dots = (PageDotsGap + maxOf(PageDotSize + PageDotsPadding * 2, PillHeight)).roundToPx()
+        val room = pageHeight - options.height + top + between - dots - 3 * EvenGapMin.roundToPx()
+        val wallpapers = measurables[0].measure(constraints.copy(minHeight = 0, maxHeight = room.coerceAtLeast(0)))
         val gap = maxOf(EvenGapMin.roundToPx(), (pageHeight - wallpapers.height - options.height + top + between - dots) / 3)
         val height = maxOf(pageHeight, wallpapers.height + options.height + 3 * gap - top - between + dots)
         layout(constraints.maxWidth, height) {
@@ -666,6 +669,8 @@ private fun EvenlySpaced(pageHeight: Int, modifier: Modifier = Modifier, content
 }
 
 private val EvenGapMin = 12.dp
+/** The room above the round buttons, in their own row. */
+private val AboveOptions = (OptionGap + 2.dp) * OptionsScale
 /** How much bigger Set wallpaper and Cancel get when the sheet can't close, and how quickly. */
 private const val ChoicesPulse = 1.12f
 private const val ChoicesPulseMillis = 110

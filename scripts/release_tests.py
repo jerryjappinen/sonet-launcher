@@ -884,6 +884,9 @@ def keys():
     press("DPAD_DOWN", "ENTER")
     wait_for("Enter picks a color", lambda: has(text("set_wallpaper")) and not has(text("color_white")))
     selects(text("solid_colors"))
+    press("DPAD_DOWN")
+    # The first one on the second row.
+    selects("Teal")
     press("DPAD_DOWN", "DPAD_DOWN")
     selects(text("cancel"))
     press("ENTER")
@@ -1695,48 +1698,25 @@ def solid_colors():
 
 
 @test(animated=True)
-def wallpaper_row():
-    """Swiping the wallpapers to their end, which doesn't change the page, and on from there, which does"""
+def wallpapers():
+    """All the wallpapers are in view, one can be tried out, and a swipe across them changes the page"""
     preferences()
-    first = element("Violet")
-    y = (first.top + first.bottom) // 2
-    # The last one is as far from the edge there as the first one is here.
-    end = 1080 - element(text("solid_colors")).left
-
-    def hold(*xs):
-        """Moves through [xs], and stays down at the last."""
-        sh(f"input motionevent DOWN {xs[0]} {y}; " + "; ".join(f"input motionevent MOVE {x} {y}" for x in (*xs[1:], xs[-1])) + "; sleep .3")
-
-    def let_go(x):
-        sh(f"input motionevent UP {x} {y}")
-        time.sleep(1)
-
-    def more():
-        return element(text("more_wallpapers")).right
-
-    def back_a_little():
-        swipe(300, y, 700, y, 0.4)
-
-    swipe(900, y, 500, y, 0.4)
-    check("the wallpapers scroll", element("Amber").left < 500)
-    for _ in range(3):
-        if has(text("more_wallpapers")) and more() < 1070:
-            break
-        swipe(900, y, 500, y, 0.4)
-    check("they stay on their page at the end", has(text("about")))
-    back_a_little()
-    hold(1000, 850, 650, 450, 300, 100)
-    held = more()
-    picture("wallpaper-row")
-    let_go(100)
-    check("the page stays put as they get to their end", held == end)
-    check("the page is the same after that", has(text("about")))
-    for seconds in (0.12, 0.3):
-        back_a_little()
-        swipe(1000, y, 150, y, seconds)
-        check(f"a flick of {seconds} s to their end leaves the page", has(text("about")))
+    colors, more = element(text("solid_colors")), element(text("more_wallpapers"))
+    pictures = [element(name) for name in ("Violet", "Blue", "Green", "Amber", "Teal", "Plum", "Ice", "Peach")]
+    tiles = [colors, *pictures, more]
+    check("they're on two rows, as long as each other", [sum(e.top == top for e in tiles) for top in sorted({e.top for e in tiles})] == [5, 5])
+    check("they're as far from both edges", abs(colors.left - (1080 - more.right)) <= 3)
+    check("they're above the preferences", more.bottom < element(text("app_list_style_left")).top)
+    tap("Ice")
+    wait_for("one is tried out", lambda: has(text("set_wallpaper")))
+    picture("wallpaper-tried")
+    check("the choices for it are below them", element(text("set_wallpaper")).top > more.bottom)
+    tap(text("cancel"))
+    wait_for("Cancel puts the wallpaper back", lambda: not has(text("set_wallpaper")))
+    y = (more.top + more.bottom) // 2
     swipe(900, y, 300, y)
-    check("a swipe from their end goes to the widgets", has(WIDGET))
+    check("a swipe across them goes to the widgets", has(WIDGET))
+
 
 @test
 def preferences_kept():
