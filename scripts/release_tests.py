@@ -696,6 +696,50 @@ def nested_folders():
 
 
 @test(animated=True)
+def last_app_left():
+    """The app left as a folder is down to one goes to a section of its own, at the end of where the folder was"""
+    def last_section():
+        """The packages in the home screen's last section."""
+        return {m.split("/")[0] for m in json.loads(saved("dividers", "dividers"))[-1]["members"]}
+
+    def gap_above(name, above):
+        return element(name).top - element(above).bottom
+
+    clock, files = "com.google.android.deskclock", "com.google.android.documentsui"
+    usual = gap_above("Messages", "Contacts")
+
+    def make_folder():
+        drag(*middle("Clock"), *middle("Files"))
+        home()
+
+    make_folder()
+    tap_at(*folder_at(text("new_folder")))
+    x, y = middle("Clock")
+    drag_through((x, y), (x, 300, 0.8), lambda: middle("Calendar"))
+    check("the folder is gone", "New folder" not in folders_now() and has("Clock", "Files", "Photos"))
+    check("the app left is in a new last section", last_section() == {files} and gap_above("Files", "Photos") > usual + 30)
+    picture("last-app-left")
+
+    make_folder()
+    tray = middle("Camera")
+    tap_at(*folder_at(text("new_folder")))
+    x, y = middle("Files")
+    drag_through((x, y), (x, 300, 0.8), (tray[0], tray[1] - 150, 0.8))
+    check("with the other on a round button, the one left is there too", last_section() == {clock} and gap_above("Clock", "Photos") > usual + 30)
+    check("the folder is kept for it", folders_now()[text("new_folder")][1] == {clock, files})
+    picture("last-app-left-by-button")
+
+    start_nested()
+    tap_at(*folder_at("Outer"))
+    tap("Inner")
+    x, y = middle("Maps")
+    drag_through((x, y), (x, 1300, 0.8))
+    outer = next(g for g in json.loads(saved("app_groups", "groups")) if g["name"] == "Outer")
+    check("in a folder, that's in the one it was in", "Inner" not in folders_now() and {m.split("/")[0] for m in outer["dividers"][-1]["members"]} == {YOUTUBE})
+    picture("last-app-left-in-folder")
+
+
+@test(animated=True)
 def nested_last_folder():
     """In a folder, a swipe up from anywhere opens the last folder in it, with Last folder swipe on"""
     def opened():

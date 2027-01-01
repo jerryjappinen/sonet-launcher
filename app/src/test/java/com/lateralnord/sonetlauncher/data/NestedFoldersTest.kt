@@ -30,13 +30,52 @@ class NestedFoldersTest {
     }
 
     @Test
-    fun `the last app of a nested folder goes to its parent, in the last section`() {
+    fun `the last app of a nested folder goes to its parent, in a section of its own`() {
         val parent = store.create("Parent", listOf("a", "b", "c", "d"), listOf(Divider("1", listOf("d"))))
         store.create("Nested", listOf("a", "b"), parent = parent)
         store.removeMember("a")
         assertEquals(listOf(parent), ids())
         assertEquals(setOf("b", "c", "d"), group(parent).members.toSet())
-        assertEquals(setOf("b", "d"), group(parent).dividers.single().members.toSet())
+        assertEquals(listOf(listOf("d"), listOf("b")), group(parent).dividers.map { it.members })
+        assertEquals(store.groups.value, GroupStore(files).groups.value)
+    }
+
+    @Test
+    fun `it has no divider if there are no other apps`() {
+        val parent = store.create("Parent", listOf("a", "b", "c", "d"))
+        store.create("One", listOf("a", "b"), parent = parent)
+        store.create("Two", listOf("c", "d"), parent = parent)
+        store.removeMember("a")
+        assertEquals(listOf("b"), group(parent).members)
+        assertEquals(emptyList<Divider>(), group(parent).dividers)
+    }
+
+    @Test
+    fun `the last app of a folder on the main level is reported, and only that`() {
+        val left = mutableListOf<String>()
+        val store = GroupStore(SavedFiles(), onUngrouped = left::add)
+        store.create("Two", listOf("a", "b"))
+        val three = store.create("Three", listOf("c", "d", "e"))
+        store.create("In three", listOf("c", "d"), parent = three)
+        store.removeMember("c")
+        assertEquals(emptyList<String>(), left)
+        store.removeMember("a")
+        assertEquals(listOf("b"), left)
+        // To another folder, which leaves one behind too.
+        store.create("New", listOf("d", "x"))
+        assertEquals(listOf("b", "e"), left)
+    }
+
+    @Test
+    fun `an app only shown in the parent can have its own section there, and leaves it again`() {
+        val parent = store.create("Parent", listOf("a", "b", "c"))
+        val nested = store.create("Nested", listOf("a", "b"), parent = parent)
+        store.giveOwnSection(parent, "b")
+        assertEquals(listOf("c"), group(parent).members)
+        assertEquals(listOf("b"), group(parent).dividers.single().members)
+        assertEquals(listOf("a", "b"), group(nested).members)
+        store.removeMember("a")
+        assertEquals(listOf("b"), group(parent).dividers.single().members)
     }
 
     @Test

@@ -51,6 +51,16 @@ internal fun AppGroup.with(added: List<String>, nextTo: String? = null): AppGrou
 }
 
 /**
+ * The group with [key] in a section of its own, [newId], after the others: what's left of a group inside it. It may
+ * not be a member, while that group is only out of view.
+ */
+internal fun AppGroup.withOwnSection(key: String, newId: String): AppGroup {
+    if (members.all { it == key }) return copy(dividers = emptyList())
+    val others = dividers.map { it.copy(members = it.members - key) }.filter { it.members.isNotEmpty() }
+    return copy(dividers = others + Divider(newId, listOf(key)))
+}
+
+/**
  * The group split into [sections], top to bottom: each one's divider, and the members of it that
  * show (the first section's divider doesn't matter: it never has one). The others (on a round
  * button, for example) stay in their section, or go to the first one if theirs is gone.
@@ -67,7 +77,7 @@ internal fun AppGroup.withSections(sections: List<Pair<String?, List<String>>>):
 
 /**
  * These groups, none too deep or too small. A group has to hold at least [GroupStore.MIN_MEMBERS] things
- * (apps, or groups inside it): of one with less, what's left moves up a level, to its parent or the main list.
+ * (apps, or groups inside it): of one with less, what's left moves up a level, to a section of its own in its parent, or to the main list.
  */
 internal fun List<AppGroup>.tidied(): List<AppGroup> {
     val topIds = filter { it.parent == null }.mapTo(HashSet()) { it.id }
@@ -76,8 +86,7 @@ internal fun List<AppGroup>.tidied(): List<AppGroup> {
     // Of any others, the parent is gone, or in another group itself.
     val top = filter { it.parent !in topIds }.map { group ->
         val left = small.filter { it.parent == group.id }.flatMap { it.members }
-        if (left.isEmpty()) group.copy(parent = null)
-        else group.copy(parent = null).with(left, nextTo = group.dividers.lastOrNull()?.members?.firstOrNull())
+        left.fold(group.copy(parent = null)) { all, key -> all.with(listOf(key)).withOwnSection(key, UUID.randomUUID().toString()) }
     }
     val kept = top.filter { group -> group.members.size + nested.count { it.parent == group.id } >= GroupStore.MIN_MEMBERS }
         .associateBy { it.id }
@@ -130,9 +139,10 @@ private val EmojiMarks = setOf(0xFE0F, 0x20E3)
 
 /**
  * Persists the user's app groups. An app belongs to at most one group, and a group always
- * holds at least [MIN_MEMBERS] apps or other groups: see [tidied].
+ * holds at least [MIN_MEMBERS] apps or other groups: see [tidied]. [onUngrouped] is for an app that's then
+ * left on the main level, just before it is.
  */
-class GroupStore(context: Context) {
+class GroupStore(context: Context, private val onUngrouped: (member: String) -> Unit = {}) {
     private val prefs = context.getSharedPreferences("app_groups", Context.MODE_PRIVATE)
 
     private val _groups = MutableStateFlow(read())
@@ -185,6 +195,11 @@ class GroupStore(context: Context) {
         update { groups -> groups.map { if (it.id == id) it.withSections(keys) else it } }
     }
 
+    /** For an app that shows in the group only while the one it's in, inside this, has too little to show. */
+    fun giveOwnSection(id: String, member: String) = update { groups ->
+        groups.map { if (it.id == id) it.withOwnSection(member, UUID.randomUUID().toString()) else it }
+    }
+
     /** Adds [member] to the first section, or to the section [nextTo] is in. */
     fun addMember(id: String, member: String, nextTo: String? = null) = addMembers(id, listOf(member), nextTo)
 
@@ -213,7 +228,10 @@ class GroupStore(context: Context) {
 
     /** Every change goes through here, so no change can leave a group too small. */
     private fun update(transform: (List<AppGroup>) -> List<AppGroup>) {
-        val next = transform(_groups.value).tidied()
+        val changed = transform(_groups.value)
+        val next = changed.tidied()
+        val grouped = next.flatMapTo(HashSet()) { it.members }
+        changed.flatMap { it.members }.filter { it !in grouped }.forEach(onUngrouped)
         prefs.edit { putString(KEY, write(next)) }
         _groups.value = next
     }

@@ -58,6 +58,12 @@ fun SectionLayout.withNewApps(keys: List<String>, shown: Set<String>, newId: Str
     }
 }
 
+/** The layout with [key] in a section of its own, [newId], at the bottom: the app left of a folder that's gone. */
+fun SectionLayout.withOwnSection(key: String, newId: String): SectionLayout = copy(
+    top = top - key,
+    dividers = dividers.map { it.copy(members = it.members - key) } + Divider(newId, listOf(key)),
+)
+
 /**
  * The layout with [key] in the same section as [other]. If no section claims [other], it's in
  * the default section, and so is [key] already.
