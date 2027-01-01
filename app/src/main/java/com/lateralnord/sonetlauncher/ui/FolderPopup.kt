@@ -69,6 +69,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -82,6 +83,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.lateralnord.sonetlauncher.R
@@ -104,6 +106,7 @@ private val SavedNameTime = 2.seconds
 private val FolderRowPadding = 16.dp
 // How far past a folder popup's edge an app must be dragged to leave the folder.
 private val DragOutMargin = 24.dp
+private val DragOutMarginAtButtons = 8.dp
 /**
  * How far below an open folder's last app another can be dropped to start a new last section.
  * Further down, it leaves the folder.
@@ -225,10 +228,22 @@ internal fun FolderPopupHost(
     LaunchedEffect(inside.hovered, inside.targetSection) {
         if (inside.moved) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
     }
+    // Within reach of the round button it opened from. Stays there as it closes, wherever it is by then.
+    val atButtons = remember(folderId, openFolder != null) { sections.isAtButtons(folderId) } && LocalAppListStyle.current != AppListStyle.Centered
+    val direction = sideOf(atButtons)
     val outMargin = with(density) { DragOutMargin.toPx() }
+    // The buttons are right beside it.
+    val outMarginAtButtons = with(density) { DragOutMarginAtButtons.toPx() }
     val endZone = with(density) { FolderEndDropZone.toPx() }
     SideEffect {
         inside.area = panel.inflate(outMargin).let { area -> if (group == null) area else area.copy(bottom = panel.bottom + endZone) }
+            .let { area ->
+                when {
+                    !atButtons -> area
+                    direction == LayoutDirection.Rtl -> area.copy(right = panel.right + outMarginAtButtons)
+                    else -> area.copy(left = panel.left - outMarginAtButtons)
+                }
+            }
     }
 
     // Renaming the folder, in place of its title: what's typed so far, if it's being renamed.
@@ -296,7 +311,7 @@ internal fun FolderPopupHost(
     val screenHeight = LocalWindowInfo.current.containerSize.height.toFloat()
     val screenWidth = LocalWindowInfo.current.containerSize.width.toFloat()
     val originX = remember(landing, folderId, anchorY) {
-        landing?.boundsOf(LandingPlace.Folder(folderId))?.takeIf { screenWidth > 0f }?.let { (it.center.x / screenWidth).coerceIn(0f, 1f) } ?: 0.5f
+        landing?.run { boundsOf(LandingPlace.Folder(folderId)) ?: boundsOf(LandingPlace.OnButton(folderId)) }?.takeIf { screenWidth > 0f }?.let { (it.center.x / screenWidth).coerceIn(0f, 1f) } ?: 0.5f
     }
     val origin = TransformOrigin(originX, if (anchorY != null && screenHeight > 0f) (anchorY / screenHeight).coerceIn(0f, 1f) else 0.5f)
     // Not there at first, so that the first folder is animated too: this is only composed once one opens.
@@ -348,14 +363,15 @@ internal fun FolderPopupHost(
     val contents = remember(folderId) { ListContents() }
     val currentOnOpenFolder by rememberUpdatedState(onOpenFolder)
     val currentLastFolder by rememberUpdatedState(nested.lastOrNull()?.group?.id?.takeIf { lastFolderSwipe })
-    CompositionLocalProvider(LocalListContents provides contents) {
+    CompositionLocalProvider(LocalListContents provides contents, LocalLayoutDirection provides direction) {
     FolderPopup(
         title = title,
         anchorY = anchorY,
         sections = shownSections,
         folders = nested,
         listState = listState,
-        inset = if (isNested && LocalAppListStyle.current != AppListStyle.Centered) NestedFolderInset else 0.dp,
+        inset = (if (isNested && LocalAppListStyle.current != AppListStyle.Centered) NestedFolderInset else 0.dp) + if (atButtons) ButtonsInset else 0.dp,
+        atSide = atButtons,
         onDismiss = onClose,
         pull = pull,
         closeOrigin = origin,
@@ -627,6 +643,17 @@ internal fun FolderPopupHost(
     if (flight != null) FlyingTitle(flight, title, style.forFolder(LocalAppListStyle.current))
 }
 
+/**
+ * The direction to lay out a folder's apps in: mirrored if it's [atButtons], so that they're on the side
+ * those are on. In the centered list style, they're in the middle either way.
+ */
+@Composable
+internal fun sideOf(atButtons: Boolean): LayoutDirection {
+    val own = LocalLayoutDirection.current
+    if (!atButtons || LocalAppListStyle.current == AppListStyle.Centered) return own
+    return if (own == LayoutDirection.Ltr) LayoutDirection.Rtl else LayoutDirection.Ltr
+}
+
 /** Before a folder's id, for its row inside another folder. */
 private const val NESTED_KEY_PREFIX = "folder:"
 
@@ -651,7 +678,7 @@ private const val NESTED_KEY_PREFIX = "folder:"
  * anywhere else closes it, as does swiping down ([pull]) with the apps at the top, while it
  * [canPull]: it shrinks towards [closeOrigin] on the screen. The apps are closer together, towards
  * there, the more they're [gathered] (0 to 1), as it opens and closes. They're [inset] further from the
- * side they start from. [modifier] is for all of the screen.
+ * side they start from, and the whole column is at that side of a wide screen if it's [atSide]. [modifier] is for all of the screen.
  */
 @Composable
 fun FolderPopup(
@@ -668,6 +695,7 @@ fun FolderPopup(
     hidden: Boolean = false,
     atTop: Boolean = false,
     inset: Dp = 0.dp,
+    atSide: Boolean = false,
     onBounds: (Rect) -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     header: @Composable () -> Unit,
@@ -708,6 +736,7 @@ fun FolderPopup(
     val screenWidth = LocalWindowInfo.current.containerSize.width.toFloat()
     val currentCanPull by rememberUpdatedState(canPull)
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val direction = LocalLayoutDirection.current
     Box(
         Modifier
             .fillMaxSize()
@@ -724,7 +753,7 @@ fun FolderPopup(
             }
             .then(modifier)
             .semantics { paneTitle = title },
-        contentAlignment = Alignment.Center,
+        contentAlignment = if (atSide) Alignment.CenterStart else Alignment.Center,
     ) {
         LazyColumn(
             state = listState,
@@ -736,8 +765,13 @@ fun FolderPopup(
                     scaleX = 1f - (1f - FolderEndScale) * gone
                     scaleY = scaleX
                     alpha = 1f - gone
-                    // This is in the middle of the screen, and may be narrower.
-                    val x = 0.5f + (closeOrigin.pivotFractionX - 0.5f) * screenWidth / size.width
+                    // This is in the middle of the screen, or at its side, and may be narrower.
+                    val left = (screenWidth - size.width) * when {
+                        !atSide -> 0.5f
+                        direction == LayoutDirection.Rtl -> 1f
+                        else -> 0f
+                    }
+                    val x = (closeOrigin.pivotFractionX * screenWidth - left) / size.width
                     transformOrigin = TransformOrigin(x, closeOrigin.pivotFractionY)
                 }
                 // As tall as its apps (up to the whole screen), placed around the anchor.
@@ -815,6 +849,8 @@ private val FolderSideMargin = 40.dp
 private val FolderMaxWidth = 440.dp
 /** How much further in one inside another is: about as much as that one is from the home screen's list. */
 private val NestedFolderInset = 16.dp
+/** How much further in one is that opens from a round button: its apps are beside the buttons, and clear of the trash above those. */
+private val ButtonsInset = ButtonsMargin + RoundButtonSize + 12.dp - FolderSideMargin - FolderRowPadding
 /**
  * How far an open folder's last app stays from the bottom of the screen, on top of the room for the
  * navigation bar, for dragging an app out below [FolderEndDropZone]. At the end of a long folder too.

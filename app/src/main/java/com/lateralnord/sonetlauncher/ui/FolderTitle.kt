@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -25,6 +26,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -66,6 +68,10 @@ fun FolderTitle(
     // The same padding on both sides of the text, which stays in line with the apps' rows.
     val outerPadding = if (centered) 0.dp else (margin - TitlePadding).coerceAtLeast(0.dp)
     val textStyle = folderTitleStyle(style)
+    // While it's typed, the cursor is after the name, which is where the column starts if that's mirrored.
+    val language = languageDirection()
+    val mirrored = LocalLayoutDirection.current != language
+    val inputPadding = TitlePadding - CursorRoom
     Box(
         Modifier.fillMaxWidth().padding(start = outerPadding),
         contentAlignment = if (centered) Alignment.Center else Alignment.CenterStart,
@@ -86,11 +92,16 @@ fun FolderTitle(
                 )
                 .then(if (input != null) Modifier else Modifier.semantics(mergeDescendants = true) { heading() })
                 .heightIn(min = TitleHeight)
-                .padding(start = TitlePadding, end = if (input != null) TitlePadding - CursorRoom else TitlePadding),
+                .padding(
+                    start = if (input != null && mirrored) inputPadding else TitlePadding,
+                    end = if (input != null && !mirrored) inputPadding else TitlePadding,
+                ),
             contentAlignment = Alignment.CenterStart,
         ) {
             // The shadow stays the same on the name's way here: see [FlyingTitle].
-            if (input != null) FolderNameField(input, textStyle, onDone)
+            if (input != null) CompositionLocalProvider(LocalLayoutDirection provides language) {
+                FolderNameField(input, textStyle, onDone)
+            }
             else Text(title, Modifier.listContent().landingPlace(place).titleGlow(style.titleGlow), style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -104,6 +115,7 @@ internal fun folderTitleStyle(style: RowStyle): TextStyle = MaterialTheme.typogr
     lineHeight = FolderTitleSize * 1.3f,
     shadow = style.textShadow,
     textMotion = FolderNameMotion,
+    textDirection = languageDirection().forText(),
 )
 
 /**

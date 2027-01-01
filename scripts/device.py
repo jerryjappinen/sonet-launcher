@@ -191,9 +191,16 @@ def read_screen():
 
 def settings():
     """Sonet's own files with settings, by name."""
-    packed = adb("exec-out", "run-as", APP, "tar", "c", "shared_prefs")
-    with tarfile.open(fileobj=io.BytesIO(packed)) as files:
-        return {f.name: files.extractfile(f).read() for f in files if f.isfile()}
+    for last in (False, False, True):
+        packed = adb("exec-out", "run-as", APP, "tar", "c", "shared_prefs")
+        try:
+            with tarfile.open(fileobj=io.BytesIO(packed)) as files:
+                return {f.name: files.extractfile(f).read() for f in files if f.isfile()}
+        except tarfile.ReadError:
+            # Sonet was saving one of them just then.
+            if last:
+                raise
+            time.sleep(0.2)
 
 
 def write_settings(files):

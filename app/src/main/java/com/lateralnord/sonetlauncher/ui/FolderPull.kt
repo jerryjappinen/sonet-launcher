@@ -232,6 +232,8 @@ internal suspend fun PointerInputScope.detectSwipeUpFromFolder(
                 val taken = change.isConsumed
                 change.consume()
                 ended = true
+                // A quick swipe may have gone much further since the last move.
+                if (!taken) opening.moveTo(-moved.y - viewConfiguration.touchSlop)
                 opening.release(velocity.calculateVelocity().y, cancel = taken)
                 break
             }

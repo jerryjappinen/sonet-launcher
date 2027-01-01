@@ -95,6 +95,9 @@ import com.lateralnord.sonetlauncher.data.AppRepository
 import com.lateralnord.sonetlauncher.system.DottedApp
 import com.lateralnord.sonetlauncher.system.dotKey
 import kotlin.time.Duration.Companion.milliseconds
+import android.view.View
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextDirection
 
 val IconSize = AppRepository.ICON_SIZE_DP.dp
 val RowHorizontalPadding = 32.dp
@@ -147,8 +150,16 @@ internal val MainListTitleSize = 24.sp
 @Composable
 internal fun rowTitleStyle(style: RowStyle): TextStyle {
     val scaled = if (LocalAppListStyle.current.showsIcons || !style.largerWithoutIcon) style.titleSize else style.titleSize * NoIconTitleScale
-    return MaterialTheme.typography.bodyLarge.copy(fontSize = scaled, lineHeight = scaled * 1.3f)
+    return MaterialTheme.typography.bodyLarge.copy(fontSize = scaled, lineHeight = scaled * 1.3f, textDirection = languageDirection().forText())
 }
+
+/** The direction of Sonet's language, also in a folder that's mirrored to be at the round buttons: see [sideOf]. */
+@Composable
+internal fun languageDirection(): LayoutDirection =
+    if (LocalConfiguration.current.layoutDirection == View.LAYOUT_DIRECTION_RTL) LayoutDirection.Rtl else LayoutDirection.Ltr
+
+/** For names to read the same wherever they are: otherwise, a mirrored "Maps (2)" has its end at the start. */
+internal fun LayoutDirection.forText(): TextDirection = if (this == LayoutDirection.Rtl) TextDirection.Rtl else TextDirection.Ltr
 
 /** How much larger row titles are in the list styles without icons. */
 private const val NoIconTitleScale = 1.15f
@@ -637,6 +648,13 @@ internal fun Modifier.fromTopLeft(): Modifier = layout { measurable, constraints
     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
 }
 
+/** What screen readers say of a folder with so many [apps], besides its name. */
+@Composable
+internal fun folderState(apps: Int, dot: Boolean): String = listOfNotNull(
+    pluralStringResource(R.plurals.a11y_folder_state, apps, apps),
+    if (dot) stringResource(R.string.a11y_has_notifications) else null,
+).joinToString()
+
 /** A folder's row, in the main list or in another folder. */
 @Composable
 fun FolderRow(
@@ -668,10 +686,7 @@ fun FolderRow(
         verticalPadding = FolderRowVerticalPadding,
         onClickLabel = stringResource(R.string.a11y_open_folder),
         accessibilityActions = accessibilityActions,
-        stateDescription = listOfNotNull(
-            pluralStringResource(R.plurals.a11y_folder_state, apps.size, apps.size),
-            if (dot) stringResource(R.string.a11y_has_notifications) else null,
-        ).joinToString(),
+        stateDescription = folderState(apps.size, dot),
         highlighted = highlighted,
         pressed = pressed,
         dimmed = dimmed,
@@ -695,13 +710,16 @@ fun DragGhost(app: Draggable, pointer: () -> Offset, style: RowStyle, iconSize: 
             layout(0, 0) {
                 val at = pointer()
                 placeable.place(
-                    (at.x - placeable.width / 2f).roundToInt(),
+                    ghostLeft(at.x, placeable.width, constraints.maxWidth).roundToInt(),
                     (at.y - placeable.height - lift).roundToInt(),
                 )
             }
         }
     ) { Dragged(app, style, iconSize) }
 }
+
+/** Centered on the finger at [x], but not off the side of the screen, as a long name would be over the round buttons. */
+private fun ghostLeft(x: Float, width: Int, screen: Int): Float = (x - width / 2f).coerceIn(0f, (screen - width).coerceAtLeast(0).toFloat())
 
 /**
  * What [DragGhost] showed, on its way to its place after the app is dropped: from exactly where it
@@ -717,7 +735,8 @@ fun LandingGhost(landing: Landing, style: RowStyle, iconSize: Dp) {
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
                 val size = Size(placeable.width.toFloat(), placeable.height.toFloat())
-                val start = Rect(landing.from - Offset(size.width / 2, size.height + lift), size)
+                val left = ghostLeft(landing.from.x, placeable.width, constraints.maxWidth)
+                val start = Rect(Offset(left, landing.from.y - size.height - lift), size)
                 layout(0, 0) {
                     placeable.placeWithLayer(0, 0) {
                         val frame = landing.frame(start)

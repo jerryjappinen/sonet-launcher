@@ -11,6 +11,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lateralnord.sonetlauncher.data.cleanFolderName
 import com.lateralnord.sonetlauncher.data.AppEntry
+import com.lateralnord.sonetlauncher.data.AppGroup
+import com.lateralnord.sonetlauncher.data.BUTTON_SLOTS
+import com.lateralnord.sonetlauncher.data.Draggable
+import com.lateralnord.sonetlauncher.data.RoundButton
+import com.lateralnord.sonetlauncher.data.afterGroups
+import com.lateralnord.sonetlauncher.data.folderSlot
 import com.lateralnord.sonetlauncher.data.AppListStyle
 import com.lateralnord.sonetlauncher.data.AppRepository
 import com.lateralnord.sonetlauncher.data.AppSections
@@ -56,7 +62,7 @@ import com.lateralnord.sonetlauncher.data.sortIntoFolders
 import com.lateralnord.sonetlauncher.data.defaultFallbackOf
 import com.lateralnord.sonetlauncher.data.withNextTo
 import com.lateralnord.sonetlauncher.data.withOwnSection
-import com.lateralnord.sonetlauncher.data.withAppInSlot
+import com.lateralnord.sonetlauncher.data.withSlotAt
 import com.lateralnord.sonetlauncher.ui.LauncherActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,7 +83,7 @@ import java.text.Collator
 import java.util.UUID
 
 class LauncherViewModel(application: Application) : AndroidViewModel(application), LauncherActions {
-    private val groupStore = GroupStore(application, onUngrouped = ::giveOwnSection)
+    private val groupStore = GroupStore(application, onUngrouped = ::giveOwnSection, onTidied = ::tidySlots)
     // An uninstalled app leaves its group for good, so a group can't be left with one app
     // (and reinstalling it doesn't put it back).
     // Asked before the first-run setup below, which is what tells a new user from others.
@@ -162,9 +168,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             // Not before the slots are first filled, so the camera doesn't flash up in the list.
             slotsStore.slots.filterNotNull(),
         ) { apps, groups, layout, hidden, slots ->
-            val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
-            partitionApps(apps, groups, layout, hidden, slots, collator::compare)
+            sectionsOf(apps, groups, layout, hidden, slots)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, AppSections(loaded = false))
+
+    private fun sectionsOf(
+        apps: InstalledApps, groups: List<AppGroup>, layout: SectionLayout, hidden: Set<String>, slots: List<String>,
+    ): AppSections {
+        val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+        return partitionApps(apps, groups, layout, hidden, slots, collator::compare)
+    }
 
     init {
         // Once the apps are there, so they show first.
@@ -338,7 +350,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun createGroup(name: String, apps: List<AppEntry>, parent: String?): String {
-        val id = groupStore.create(cleanFolderName(name), apps.map { it.key }, parent = parent)
+        val keys = apps.map { it.key }
+        // Dropped on an app on a round button, the folder takes its place there.
+        val buttons = currentButtons()
+        val onButton = buttons.firstOrNull { it.app?.key in keys }?.app?.key
+        if (onButton != null) slotsStore.save(buttons.map { if (it.key == onButton) onButton else it.slot })
+        val id = groupStore.create(cleanFolderName(name), keys, parent = parent)
+        if (onButton != null) slotsStore.save(slotsStore.slots.value.orEmpty().map { if (it == onButton) folderSlot(id) else it })
         apps.forEach(::unhide)
         return id
     }
@@ -361,28 +379,52 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (app.key in hiddenStore.hidden.value) hiddenStore.setHidden(app.key, false)
     }
 
-    override fun placeInSlot(app: AppEntry, slot: Int) {
+    override fun placeOnButtons(item: Draggable, index: Int) {
+        val saved = currentButtons().firstOrNull { it.holds(item) }?.slot
+        if (saved == null) {
+            if (currentButtons().size >= BUTTON_SLOTS) return
+            when (item) {
+                is AppEntry -> leaveForButton(item)
+                is AppGroup -> groupStore.move(item.id, parent = null)
+            }
+        }
+        val slot = saved ?: when (item) {
+            is AppEntry -> item.key
+            is AppGroup -> folderSlot(item.id)
+        }
+        slotsStore.save(currentButtons().map { it.slot }.withSlotAt(slot, index))
+    }
+
+    private fun leaveForButton(app: AppEntry) {
         // A hidden app dragged onto a button is unhidden, so it goes to the main list when it
         // leaves the button again.
         unhide(app)
         // It keeps its folder, which isn't shown with only one app left in it.
-        val folder = sections.value.groups.flatMap { listOf(it) + it.nested }.firstOrNull { app in it.apps }
+        val folder = sections.value.allGroups.flatMap { listOf(it) + it.nested }.firstOrNull { group -> group.apps.any { it.key == app.key } }
         val left = folder?.takeIf { it.nested.isEmpty() }?.let { it.apps - app }?.singleOrNull()
         if (left != null) {
             val parent = sections.value.parentOf(folder.group.id)
             if (parent != null) groupStore.giveOwnSection(parent.group.id, left.key) else giveOwnSection(left.key)
         }
-        slotsStore.save(currentSlots().withAppInSlot(app.key, slot))
     }
 
     /** Puts the app left of a folder in a section of its own in the main list. */
     private fun giveOwnSection(key: String) =
         dividerStore.save(dividerStore.layout.value.withOwnSection(key, UUID.randomUUID().toString()))
 
-    override fun removeFromSlots(app: AppEntry) = slotsStore.save(currentSlots() - app.key)
+    override fun removeFromButtons(item: Draggable) = slotsStore.save(currentButtons().filterNot { it.holds(item) }.map { it.slot })
 
-    /** The slots as shown: without apps that are no longer installed. */
-    private fun currentSlots(): List<String> = sections.value.buttons.map { it.key }
+    /** The round buttons as shown: without apps that are no longer installed. With changes that [sections] may not have yet. */
+    private fun currentButtons(): List<RoundButton> = sectionsOf(
+        apps.value ?: return emptyList(), groupStore.groups.value, dividerStore.layout.value, hiddenStore.hidden.value, slotsStore.slots.value.orEmpty(),
+    ).buttons
+
+    /** What's left of a folder on a round button takes over the button. */
+    private fun tidySlots(before: List<AppGroup>, after: List<AppGroup>) {
+        val slots = slotsStore.slots.value ?: return
+        val next = slots.afterGroups(before, after).filterNotNull()
+        if (next != slots) slotsStore.save(next)
+    }
 
     override fun setHidden(app: AppEntry, hidden: Boolean) {
         hiddenStore.setHidden(app.key, hidden)

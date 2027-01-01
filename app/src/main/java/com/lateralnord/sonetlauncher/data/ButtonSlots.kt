@@ -10,11 +10,13 @@ import kotlinx.coroutines.flow.asStateFlow
 const val BUTTON_SLOTS = 4
 
 /**
- * The apps on the round buttons in the bottom right corner, by [AppEntry.key], from the bottom
- * up. Occupied slots are always together at the bottom: there are no gaps.
+ * What's on the round buttons in the bottom right corner, from the bottom up: an app, by [AppEntry.key],
+ * or a folder, as [folderSlot]. Occupied slots are always together at the bottom: there are no gaps.
  *
  * An app on a button keeps its section and group, so taking it off puts it back where it was
  * (in its folder, if that still exists). See [partitionApps].
+ *
+ * Folders came after 0.24.0. Older versions skip what isn't an app, and show the folder in the list.
  */
 class ButtonSlotsStore(context: Context) {
     private val prefs = context.getSharedPreferences("button_slots", Context.MODE_PRIVATE)
@@ -54,24 +56,36 @@ class ButtonSlotsStore(context: Context) {
     }
 }
 
+/** What's saved for a folder on a button: app keys start with a package name, which can't have a colon. */
+fun folderSlot(id: String): String = FOLDER_PREFIX + id
+
+private const val FOLDER_PREFIX = "folder:"
+
 /**
- * The slots after [key] is dropped on slot [slot] (0 is the bottom), given the slots as they are
- * (this list, from the bottom up, at most [BUTTON_SLOTS]):
- * - On an empty slot (at or past the end): it's added on top of the others.
- * - On an occupied slot: it takes that slot, and the app that was there moves to the free slot
- *   on top, if there is one. If not, that app leaves the buttons, back to where it was before.
- * - An app already on a button, dropped on another occupied slot, swaps with the app there; on
- *   an empty slot, it moves to the top of the others.
+ * The slots with [slot] at [index] (0 is the bottom) among the others, which make way for it. One that's
+ * there already moves. A new one only fits if there are fewer than [BUTTON_SLOTS].
  */
-fun List<String>.withAppInSlot(key: String, slot: Int): List<String> {
-    val from = indexOf(key)
-    if (from >= 0) {
-        if (slot == from) return this
-        if (slot < size) return toMutableList().apply { this[from] = this[slot]; this[slot] = key }
-        return minus(key) + key
+fun List<String>.withSlotAt(slot: String, index: Int): List<String> {
+    val others = this - slot
+    if (others.size >= BUTTON_SLOTS) return this
+    return others.toMutableList().apply { add(index.coerceIn(0, size), slot) }
+}
+
+/**
+ * The slots once the groups there were [before] are down to those [after] (see [tidied]): what's left of a folder
+ * too small to be one takes over its button, unless it has one. A folder that's now inside another has none.
+ * Anything else on a button stays. As long as the list: null where nothing is left.
+ */
+internal fun List<String>.afterGroups(before: List<AppGroup>, after: List<AppGroup>): List<String?> {
+    val grouped = after.flatMapTo(HashSet()) { it.members }
+    fun leftOf(id: String): String? {
+        after.firstOrNull { it.id == id }?.let { return if (it.parent == null) folderSlot(id) else null }
+        val inside = before.filter { it.parent == id }
+        inside.firstOrNull { nested -> after.any { it.id == nested.id && it.parent == null } }?.let { return folderSlot(it.id) }
+        return (before.filter { it.id == id } + inside).flatMap { it.members }.firstOrNull { it !in grouped }
     }
-    if (slot >= size) return if (size < BUTTON_SLOTS) this + key else this
-    val previous = this[slot]
-    val replaced = toMutableList().apply { this[slot] = key }
-    return if (size < BUTTON_SLOTS) replaced + previous else replaced
+    return map { slot ->
+        if (!slot.startsWith(FOLDER_PREFIX)) slot
+        else leftOf(slot.removePrefix(FOLDER_PREFIX)).takeUnless { it != slot && it in this }
+    }
 }

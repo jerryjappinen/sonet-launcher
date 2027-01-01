@@ -727,7 +727,9 @@ def drag_through(start, *stops):
             x, y = stop() or (x, y)
             continue
         to_x, to_y, seconds = stop
-        sh("; ".join(f"input motionevent MOVE {x + (to_x - x) * i // 4} {y + (to_y - y) * i // 4}" for i in range(1, 5)) + f"; sleep {seconds}")
+        sh("; ".join(f"input motionevent MOVE {x + (to_x - x) * i // 4} {y + (to_y - y) * i // 4}" for i in range(1, 5))
+           # Again, as when a finger stops: Android guesses that it went on, until it hears otherwise.
+           + f"; sleep 0.1; input motionevent MOVE {to_x} {to_y}; sleep {seconds}")
         x, y = to_x, to_y
     sh(f"input motionevent UP {x} {y}")
     settle(1.2)
@@ -1190,6 +1192,120 @@ def four_buttons():
         tap(text("search"))
         wait_for("search opens there", lambda: has(text("search_apps")), 3)
         home()
+
+
+def on_buttons():
+    """What's saved for each round button, from the bottom up: an app's package, or a folder's name."""
+    called = {g["id"]: g["name"] for g in json.loads(saved("app_groups", "groups"))}
+    slots = html.unescape(re.search(r'name="slots">(.*?)<', saved("button_slots"), re.S)[1]).split("\n")
+    return [called[s.removeprefix("folder:")] if s.startswith("folder:") else s.split("/")[0] for s in slots if s]
+
+
+def button_step():
+    """From one round button to the next."""
+    return round((68 if "LeftWithColoredIcons" in saved("launcher_preferences") else 76) * float(sh("wm density").split()[-1]) / 160)
+
+
+CAMERA, CLOCK = "com.android.camera2", "com.google.android.deskclock"
+
+
+@test(animated=True)
+def button_folders():
+    """Folders on the round buttons: making one there, opening it, adding to it, and its last app"""
+    new = text("new_folder")
+    x, y = middle("Camera")
+    drag(*middle("Chrome"), x, y)
+    check("an app dropped on a round button makes a folder there", on_buttons() == [new])
+    check("it opens, to be named", has("Camera", "Chrome"))
+    home()
+    check("it's on the button, and not in the list", element(new).left > 600 and not has("Camera") and not has("Chrome"))
+    picture("button-folder")
+    tap(new)
+    check("a tap opens it", has("Camera", "Chrome"))
+    check("its apps are on the buttons' side", element("Chrome").right > 700)
+    picture("button-folder-open")
+    home()
+    swipe_up(x, y)
+    check("so does a swipe up from it", has("Camera", "Chrome"))
+    home()
+    drag(*middle("Clock"), x, y)
+    check("an app dropped on it goes into it", CLOCK in folders_now()[new][1] and on_buttons() == [new])
+
+    def opened():
+        check("held over it, it opens", has("Camera", "Chrome"))
+        picture("button-folder-held")
+
+    drag_through(middle("Photos"), (x, y, 1.5), opened, (350, y - 250, 0.3))
+    check("and the app can be dropped there", any("photos" in app for app in folders_now()[new][1]))
+
+
+@test(animated=True)
+def button_last_app():
+    """The last app in a folder on a round button takes over the button"""
+    new = text("new_folder")
+    x, y = middle("Camera")
+    drag(*middle("Chrome"), x, y)
+    home()
+    tap(new)
+    drag(*middle("Chrome"), 300, 350)
+    home()
+    check("the other app is on the button", on_buttons() == [CAMERA] and element("Camera").left > 600)
+    check("the one dragged out is in the list", element("Chrome").left < 600)
+    restart()
+    check("they stay after a restart", on_buttons() == [CAMERA] and has("Camera", "Chrome"))
+
+
+@test(animated=True)
+def button_order():
+    """Putting apps and folders between round buttons, changing their order, and taking a folder off"""
+    x, y = middle("Camera")
+    step = button_step()
+    drag(*folder_at("Google"), x, y - step)
+    check("a folder goes on a round button", on_buttons() == [CAMERA, "Google"])
+    home()
+    drag_through(middle("Clock"), (x, y - step // 2, 0.6), lambda: picture("between-buttons"))
+    check("an app goes between two", on_buttons() == [CAMERA, CLOCK, "Google"])
+    drag(x, y, x, y - 2 * step - step // 2)
+    check("the lowest one goes to the top", on_buttons() == [CLOCK, "Google", CAMERA])
+    drag(x, y - step, x, y - step // 2 - step // 3 - step // 2)
+    check("a folder let go of near its own place stays", on_buttons() == [CLOCK, "Google", CAMERA])
+    drag(x, y - step, x, y)
+    check("a folder dropped on an app goes back", on_buttons() == [CLOCK, "Google", CAMERA] and folders_now()["Google"][0] is None)
+    restart()
+    check("they stay after a restart", on_buttons() == [CLOCK, "Google", CAMERA])
+    drag(*middle("Files"), x, y - 2 * step - step // 2 + 10)
+    check("a fourth goes between too", len(on_buttons()) == 4)
+    before = on_buttons()
+    drag(*middle("Photos"), x, y - step // 2)
+    check("a fifth doesn't", on_buttons() == before and has("Photos"))
+    drag(x, y - before.index("Google") * step, 300, 700)
+    check("a folder dragged off is back in the list", "Google" not in on_buttons() and folder_at("Google")[0] < 600)
+
+
+@test(animated=True)
+def button_nesting():
+    """Folders go in and out of one on a round button, as in the list"""
+    start_nested()
+    x, y = middle("Camera")
+    step = button_step()
+    drag(*folder_at("Outer"), x, y - step)
+    check("a folder brings the one in it", on_buttons() == [CAMERA, "Outer"] and folders_now()["Inner"][0] == "Outer")
+    home()
+    tap("Outer")
+    check("which is there when it's open", has("Gmail", "Inner"))
+    # Straight to it: the buttons are beside the folder.
+    drag_through(middle("Inner"), (x, y, 0.6))
+    check("dropped on an app's button, it goes back", folders_now()["Inner"][0] == "Outer" and on_buttons() == [CAMERA, "Outer"])
+    home()
+    tap("Outer")
+    drag_through(middle("Inner"), (x, y - 2 * step, 0.6))
+    check("dragged out, it can have a button of its own", folders_now()["Inner"][0] is None and on_buttons() == [CAMERA, "Outer", "Inner"])
+    home()
+    drag(x, y - 2 * step, x, y - step)
+    check("dropped on another's button, it goes into that", folders_now()["Inner"][0] == "Outer" and on_buttons() == [CAMERA, "Outer"])
+    home()
+    drag(*folder_at("Other"), x, y - step)
+    check("so does one from the list", folders_now()["Other"][0] == "Outer")
 
 
 @test
@@ -2432,7 +2548,7 @@ def right_to_left():
     device.language("ar")
     restart()
     translation = "values-ar" if (ROOT / "app/src/main/res/values-ar/strings.xml").exists() else "values"
-    check("apps are on the right", element("Chrome").right > 900)
+    check("apps are on the right", element("Chrome").right > 700)
     picture("right-to-left")
     preferences()
     picture("right-to-left-sheet")

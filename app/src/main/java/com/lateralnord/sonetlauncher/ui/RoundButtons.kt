@@ -6,14 +6,20 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,6 +48,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.lateralnord.sonetlauncher.R
 import com.lateralnord.sonetlauncher.data.AppEntry
+import com.lateralnord.sonetlauncher.data.GroupSection
 import com.lateralnord.sonetlauncher.data.AppRepository
 import com.lateralnord.sonetlauncher.data.IconShape
 import com.lateralnord.sonetlauncher.ui.theme.systemPaletteKey
@@ -51,10 +58,7 @@ import kotlin.math.sin
 /**
  * An app's round button over the wallpaper: the chosen icon shape, filled in [buttonColors] (Quick
  * Settings' colors, flipped on light wallpapers) around the app's icon (in its own colors, with "Color
- * icons"). With "Shadow" on, a soft [glow] of the overlay's tint sits behind it (clear when the
- * setting is off). [gestures] (a long press to drag it) go after the tap, so a drag doesn't
- * also open the app. [highlighted] while another app is held over it; [dimmed] while it's the
- * one being dragged.
+ * icons"). See [RoundButton] for the rest.
  */
 @Composable
 internal fun AppButton(
@@ -66,21 +70,114 @@ internal fun AppButton(
     dimmed: Boolean,
     modifier: Modifier = Modifier,
     gestures: Modifier,
-    // For screen readers, standing in for dragging the button (see roundButtonActions).
     accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
     onMenuKey: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
-    val scale by animateFloatAsState(if (highlighted) SlotHoverScale else 1f, label = "buttonScale")
-    val alpha by animateFloatAsState(if (dimmed) 0.4f else 1f, label = "buttonAlpha")
-    val (fill, content) = buttonColors
-    val shape = LocalIconShape.current
     // With "Color icons" the app's whole icon, background and all, is the button: smaller,
     // centered in the button's place so the slots still line up. Otherwise, its glyph sits on
     // a filled button. Both are in the chosen shape.
     val colored = app.coloredIcon?.takeIf { LocalColoredIcons.current || app.isShortcut }
-    // Not marked as a work or paused app to see, but screen readers say so.
-    val state = appState(app)
+    RoundButton(
+        size = if (colored != null) ColoredButtonSize else RoundButtonSize,
+        filled = colored == null,
+        // Not marked as a work or paused app to see, but screen readers say so.
+        state = appState(app),
+        dot = hasDot(app),
+        onClickLabel = stringResource(R.string.a11y_open),
+        buttonColors, dotColor, glow, highlighted, dimmed, modifier, gestures, accessibilityActions, onMenuKey, onClick,
+    ) {
+        Image(
+            bitmap = colored ?: app.icon,
+            contentDescription = app.name,
+            modifier = Modifier.landingPlace(LandingPlace.OnButton(app.key)).size(if (colored != null) ColoredButtonSize else RoundButtonIconSize),
+            colorFilter = if (colored != null) null else ColorFilter.tint(buttonColors.content),
+        )
+    }
+}
+
+/**
+ * A folder's round button: as large as an app's, with the icons of the first few apps in it. With "Color
+ * icons", there's nothing behind them, as there isn't behind an app's.
+ */
+@Composable
+internal fun FolderButton(
+    section: GroupSection,
+    buttonColors: RoundButtonColors,
+    dotColor: Color,
+    glow: Color,
+    highlighted: Boolean,
+    dimmed: Boolean,
+    modifier: Modifier = Modifier,
+    gestures: Modifier,
+    accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
+    onClick: () -> Unit,
+) {
+    val apps = section.allApps
+    val dot = apps.any { hasDot(it) }
+    val size = roundButtonLook
+    val colored = LocalColoredIcons.current
+    RoundButton(
+        size = size,
+        filled = !colored,
+        state = folderState(apps.size, dot),
+        dot = dot,
+        onClickLabel = stringResource(R.string.a11y_open_folder),
+        buttonColors, dotColor, glow, highlighted, dimmed, modifier, gestures, accessibilityActions, onMenuKey = null, onClick,
+        whole = !colored,
+    ) {
+        // In the order they're in the folder.
+        val shown = (section.sections.flatMap { it.apps } + section.nested.flatMap { it.allApps }).take(FolderButtonIcons)
+        val iconSize = size * (if (colored) SmallColoredIconShare else SmallIconShare)
+        val gap = size * SmallIconGapShare
+        CompositionLocalProvider(LocalIconTint provides buttonColors.content) {
+            Column(
+                Modifier.landingPlace(LandingPlace.OnButton(section.group.id)).semantics { contentDescription = section.group.name },
+                verticalArrangement = Arrangement.spacedBy(gap),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                shown.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) { row.forEach { key(it.key) { AppIcon(it, iconSize) } } }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * What the round buttons have in common. With "Shadow" on, a soft [glow] of the overlay's tint sits behind it (clear when the
+ * setting is off). [gestures] (a long press to drag it) go after the tap, so a drag doesn't
+ * also open it. [highlighted] while an app is held over it; [dimmed] while it's the
+ * one being dragged. If it's not [whole] but made of separate icons, it shrinks as it's touched, as in the list,
+ * rather than light up. [accessibilityActions] are for screen readers, standing in for dragging the button.
+ */
+@Composable
+private fun RoundButton(
+    size: Dp,
+    filled: Boolean,
+    state: String?,
+    dot: Boolean,
+    onClickLabel: String,
+    buttonColors: RoundButtonColors,
+    dotColor: Color,
+    glow: Color,
+    highlighted: Boolean,
+    dimmed: Boolean,
+    modifier: Modifier,
+    gestures: Modifier,
+    accessibilityActions: List<CustomAccessibilityAction>,
+    onMenuKey: (() -> Unit)?,
+    onClick: () -> Unit,
+    whole: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    var touch by remember { mutableStateOf(PressStage.None) }
+    val pressScale by animateFloatAsState(touch.scale, if (touch == PressStage.None) Motion.Release else Motion.Press, label = "buttonPress")
+    val scale by animateFloatAsState(if (highlighted) SlotHoverScale else 1f, label = "buttonScale")
+    val alpha by animateFloatAsState(if (dimmed) 0.4f else 1f, label = "buttonAlpha")
+    val fill = buttonColors.fill
+    val shape = LocalIconShape.current
+    val outline = if (whole) shape.toShape() else SmallIconsShape
     Box(
         // [modifier] first, so a scale in it (see homeContent) shrinks the button and its glow
         // together, towards the button's own center.
@@ -89,39 +186,35 @@ internal fun AppButton(
             .size(RoundButtonSize),
         contentAlignment = Alignment.Center,
     ) {
-        val size = if (colored != null) ColoredButtonSize else RoundButtonSize
         Box(
             Modifier
                 .wallpaperGlow(glow, size * 0.85f)
                 .size(size)
                 .onMenuKey(onMenuKey)
-                .focusItem(shape.toShape(), color = fill, first = false, over = ListEdge.End)
-                .clip(shape.toShape())
-                .then(if (colored != null) Modifier else Modifier.background(fill))
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.a11y_open), onClick = onClick)
+                .focusItem(outline, color = fill, first = false, over = ListEdge.End)
+                .then(if (whole) Modifier.clip(outline) else Modifier)
+                .then(if (filled) Modifier.background(fill) else Modifier)
+                .then(
+                    if (whole) Modifier.clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+                    else Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+                )
                 .semantics {
                     if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
                     state?.let { stateDescription = it }
                 }
-                .then(gestures),
+                .then(gestures)
+                .then(if (whole) Modifier else Modifier.pressStage { touch = it }.graphicsLayer { scaleX = pressScale; scaleY = pressScale }),
             contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                bitmap = colored ?: app.icon,
-                contentDescription = app.name,
-                modifier = Modifier.landingPlace(LandingPlace.OnButton(app.key)).size(if (colored != null) ColoredButtonSize else RoundButtonIconSize),
-                colorFilter = if (colored != null) null else ColorFilter.tint(content),
-            )
-        }
+        ) { content() }
         // A notification dot on the button's edge, at the top end, with a rim
         // in the icon's color so it stands out from the button and the wallpaper alike.
-        val dotGrowth by dotGrowth(hasDot(app))
+        val dotGrowth by dotGrowth(dot)
         Canvas(Modifier.size(size)) {
             // A spring can go a little past nothing.
             if (dotGrowth <= 0f) return@Canvas
             val out = this.size.width / 2 * shape.diagonalEdge
             val at = center + Offset(if (layoutDirection == LayoutDirection.Ltr) out else -out, -out)
-            drawCircle(content, (ButtonDotRadius + ButtonDotRim).toPx() * dotGrowth, at)
+            drawCircle(buttonColors.content, (ButtonDotRadius + ButtonDotRim).toPx() * dotGrowth, at)
             drawCircle(dotColor, ButtonDotRadius.toPx() * dotGrowth, at)
         }
     }
@@ -230,6 +323,13 @@ private val TrashLidHinge = TransformOrigin(20f / 24f, 6f / 24f)
 // How much a slot grows while a dragged app is over it.
 private const val SlotHoverScale = 1.12f
 private val RoundButtonIconSize = 36.dp
+/** How many apps show on a folder's button, and how big, as shares of the button's size. */
+private const val FolderButtonIcons = 4
+private const val SmallIconShare = 0.3f
+/** With nothing behind them, they fill it. */
+private const val SmallColoredIconShare = 0.47f
+private val SmallIconsShape = RoundedCornerShape(16.dp)
+private const val SmallIconGapShare = 0.06f
 /** About as big as the search button's icon, which it takes turns with. */
 private val TrashIconSize = 30.dp
 // A colored icon on its own, as a button (still a comfortable touch target).

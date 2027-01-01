@@ -36,8 +36,10 @@ import java.util.UUID
 
 /** Something an app can be dropped on: in the main list, a round button's slot, or the trash. */
 sealed interface DropTarget {
-    /** A round button's slot in the bottom right corner, from the bottom (0) up. */
+    /** A place of its own among the round buttons, with [index] of the others below it: see [ButtonPlaces]. */
     data class Slot(val index: Int) : DropTarget
+    /** A round button that can't take what's dragged: dropped here, it goes back to where it was. */
+    data object Nowhere : DropTarget
     data class App(val key: String) : DropTarget
     data class Group(val id: String) : DropTarget
     /**
@@ -94,6 +96,22 @@ class DragState(private val moveThresholdPx: Float, private val level: Int = 0) 
      */
     var targetSection by mutableStateOf<DropTarget.Section?>(null)
         private set
+
+    /** What's held, as a target. */
+    private val held: DropTarget? get() = dragging?.let { DropTarget.App(it.key) } ?: folder?.let { DropTarget.Group(it.id) }
+
+    /** The round buttons, from the bottom up, and where they are: they float over the list. */
+    private var buttons by mutableStateOf(emptyList<DropTarget>())
+    private var buttonStack: ButtonStack? = null
+    /** Where among the round buttons there's room for what's dragged, if it has been over another place than it first is. */
+    private var freeSlot by mutableStateOf<Int?>(null)
+    /** How the round buttons are placed right now: while something is dragged, they make way for it. */
+    val buttonPlaces: ButtonPlaces get() = ButtonPlaces(buttons, held.takeIf { moved }, freeSlot)
+
+    fun setButtons(buttons: List<DropTarget>, stack: ButtonStack) {
+        this.buttons = buttons
+        buttonStack = stack
+    }
 
     /** Where an app can be without leaving the folder this is for. */
     var area = Rect.Zero
@@ -215,11 +233,20 @@ class DragState(private val moveThresholdPx: Float, private val level: Int = 0) 
         // and the home screen would be composed again for each.
         val target = targetAtPointer()
         if (target is DropTarget.Section) targetSection = target
+        // Over another button, they stay as they are: it would move away from under the finger.
+        if (target is DropTarget.Slot) freeSlot = target.index
+        else if (target == null || target !in buttons && target != DropTarget.Nowhere) freeSlot = null
         hovered = target.takeUnless { it is DropTarget.Section }
     }
 
     private fun targetAtPointer(): DropTarget? {
         if (!moved) return null
+        // They come first, as does the trash, which isn't near them.
+        val stack = buttonStack?.takeUnless { inFolder }
+        if (stack != null && stack.contains(pointer, buttonPlaces)) {
+            val target = buttonPlaces.targetAt(stack.bottom - pointer.y, stack.size, stack.gap)
+            return if (folder != null && target is DropTarget.App) DropTarget.Nowhere else target
+        }
         folder?.let { held ->
             if (level > 0) return null
             return bounds.entries.firstOrNull { (target, rect) -> target is DropTarget.Group && target.id != held.id && rect.contains(pointer) }?.key
@@ -228,8 +255,8 @@ class DragState(private val moveThresholdPx: Float, private val level: Int = 0) 
         // Everything else is behind the folder.
         if (inFolder) return DropTarget.Trash.takeIf { bounds[it]?.contains(pointer) == true }
         val self = DropTarget.App(app.key)
-        // The round buttons and the trash float over the list, so they come first.
-        val (target, rect) = bounds.entries.firstOrNull { (target, rect) -> (target is DropTarget.Slot || target == DropTarget.Trash) && rect.contains(pointer) }
+        // The trash floats over the list, so it comes first.
+        val (target, rect) = bounds.entries.firstOrNull { (target, rect) -> target == DropTarget.Trash && rect.contains(pointer) }
             ?: bounds.entries.firstOrNull { (_, rect) -> rect.contains(pointer) }
             ?: return null
         val edge = edgeTargets[target]
@@ -277,6 +304,7 @@ class DragState(private val moveThresholdPx: Float, private val level: Int = 0) 
         targetSection = null
         moved = false
         hovered = null
+        freeSlot = null
     }
 
     /** Where [target]'s row is on screen, if it's currently laid out. */
