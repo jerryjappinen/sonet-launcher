@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.dp
+import com.lateralnord.sonetlauncher.data.AppGroup
 import com.lateralnord.sonetlauncher.data.Draggable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -34,7 +35,8 @@ import kotlin.time.Duration.Companion.milliseconds
 /** Where an app's icon (or its name, in the list styles without icons) can land: see [landingPlace]. */
 sealed interface LandingPlace {
     data class InList(val app: String) : LandingPlace
-    data class OnButton(val app: String) : LandingPlace
+    /** Of an app, or a folder (by its id): what's on a button isn't in the list. */
+    data class OnButton(val key: String) : LandingPlace
     /** In the open [folder], or the hidden apps. */
     data class InFolder(val folder: String, val app: String) : LandingPlace
     /** A folder's row in the main list, or in the folder it's in. */
@@ -94,7 +96,7 @@ class Landing(private val scope: CoroutineScope, private val nudgeVelocity: Floa
     }
 
     /** [app] disappears into [folder], which gives way a little, in the direction the app came in, and springs back. */
-    fun landIn(app: Draggable, from: Offset, folder: LandingPlace.Folder) {
+    fun landIn(app: Draggable, from: Offset, folder: LandingPlace) {
         val bounds = boundsOf(folder)
         landIn(app, from, bounds)
         if (bounds == null) return
@@ -176,6 +178,12 @@ class Landing(private val scope: CoroutineScope, private val nudgeVelocity: Floa
         }
         val target = to?.let(::boundsOf)?.also { lastBounds = it } ?: lastBounds
             ?: return LandingFrame(start.topLeft, 1f, fade.value)
+        // A folder is dragged as its name, which a button doesn't show: it shrinks into that instead.
+        if (app is AppGroup && to is LandingPlace.OnButton) {
+            val scale = 1f - (1f - IntoScale) * t
+            val center = start.center + (target.center - start.center) * t
+            return LandingFrame(center - Offset(start.width, start.height) * (scale / 2f), scale, 1f - progressIn(ButtonFadeStart, 1f))
+        }
         return LandingFrame(
             topLeft = start.topLeft + (target.topLeft - start.topLeft) * t,
             scale = 1f + (target.height / start.height - 1f) * t,

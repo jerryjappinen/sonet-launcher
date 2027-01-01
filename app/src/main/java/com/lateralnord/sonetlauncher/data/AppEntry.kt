@@ -100,24 +100,42 @@ data class MainSection(
     val apps: List<AppEntry>,
 )
 
+/** A round button: with an [app], or with a [folder]. [slot] is what's saved for it. */
+data class RoundButton(val slot: String, val app: AppEntry? = null, val folder: GroupSection? = null) {
+    /** The app's key, or the folder's id. */
+    val key: String get() = app?.key ?: folder!!.group.id
+    val item: Draggable get() = app ?: folder!!.group
+
+    fun holds(item: Draggable): Boolean = when (item) {
+        is AppEntry -> app?.key == item.key
+        is AppGroup -> folder?.group?.id == item.id
+    }
+}
+
 /** What the home screen shows, top to bottom: ungrouped apps in sections, then groups. */
 data class AppSections(
     val main: List<MainSection> = emptyList(),
     val groups: List<GroupSection> = emptyList(),
     /** Apps the user hid, alphabetically. Shown only on request. */
     val hidden: List<AppEntry> = emptyList(),
-    /** Apps on the round buttons, from the bottom up (see [ButtonSlotsStore]). */
-    val buttons: List<AppEntry> = emptyList(),
+    /** The round buttons, from the bottom up (see [ButtonSlotsStore]). */
+    val buttons: List<RoundButton> = emptyList(),
     /** False until the apps are first loaded, when there's nothing to show yet. */
     val loaded: Boolean = true,
 ) {
     val mainApps: List<AppEntry> get() = main.flatMap { it.apps }
 
+    /** Those in the list, and on the round buttons. Not those inside another. */
+    val allGroups: List<GroupSection> by lazy { groups + buttons.mapNotNull { it.folder } }
+
     /** The one with [id], on the main level or inside another. */
-    fun group(id: String): GroupSection? = groups.firstOrNull { it.group.id == id } ?: groups.firstNotNullOfOrNull { it.nested(id) }
+    fun group(id: String): GroupSection? = allGroups.firstOrNull { it.group.id == id } ?: allGroups.firstNotNullOfOrNull { it.nested(id) }
 
     /** The one that [id] is inside of, if any. */
-    fun parentOf(id: String): GroupSection? = groups.firstOrNull { it.nested(id) != null }
+    fun parentOf(id: String): GroupSection? = allGroups.firstOrNull { it.nested(id) != null }
+
+    /** Whether the group with [id] is on a round button, or inside one that is. */
+    fun isAtButtons(id: String): Boolean = (parentOf(id)?.group?.id ?: id).let { top -> buttons.any { it.key == top } }
 
     private fun GroupSection.nested(id: String) = nested.firstOrNull { it.group.id == id }
 }
@@ -126,6 +144,8 @@ data class AppSections(
  * Splits apps into the main list and the user's groups.
  * - Apps on a round button ([slotKeys], from the bottom up) aren't listed at all, not even as
  *   hidden. They keep their section and group, so taking one off a button puts it back there.
+ * - A group on a round button isn't listed either, nor are its apps. If it's too small to show as a group, the
+ *   app left of it is on the button instead.
  * - Apps in a group aren't in the main list.
  * - Hidden apps ([hiddenKeys]) are in neither, only in [AppSections.hidden]. They keep their
  *   section, so unhiding puts them back there.
@@ -149,9 +169,7 @@ fun partitionApps(
     nameOrder: Comparator<String>,
 ): AppSections {
     val byKey = installed.apps.associateBy { it.key }
-    // An app no longer installed leaves its slot, and the ones above it move down.
-    val buttons = slotKeys.mapNotNull { byKey[it] }
-    val onButtons = buttons.mapTo(HashSet()) { it.key }
+    val onButtons = slotKeys.filterTo(HashSet()) { it in byKey }
     val (hidden, apps) = installed.apps
         .filter { it.key !in onButtons }
         .partition { it.key in hiddenKeys }
@@ -159,14 +177,21 @@ fun partitionApps(
     // Where each app and group shows, if it's in a group: without members that don't show.
     val shownGroups = groups.showing(visibleKeys)
     val groupOf = buildMap { shownGroups.forEach { g -> g.members.forEach { put(it, g.id) } } }
-    val ungrouped = apps.filter { it.key !in groupOf }
+    val shownSlots = slotKeys.afterGroups(before = groups.map { g -> g.copy(members = g.members.filter { it in visibleKeys }) }, after = shownGroups)
+    val ungrouped = apps.filter { it.key !in groupOf && it.key !in shownSlots }
     val appsByGroup = apps.filter { it.key in groupOf }.groupBy { groupOf.getValue(it.key) }
     val saved = groups.associateBy { it.id }
     val inOrder = compareBy<GroupSection, String>(folderOrder(nameOrder)) { it.group.name }
     fun sectionsIn(parent: String?): List<GroupSection> = shownGroups.filter { it.parent == parent }
         .map { GroupSection(saved.getValue(it.id), appsByGroup[it.id].orEmpty(), if (parent == null) sectionsIn(it.id) else emptyList()) }
         .sortedWith(inOrder)
-    val sections = sectionsIn(null)
+    val (floating, sections) = sectionsIn(null).partition { folderSlot(it.group.id) in shownSlots }
+    // An app no longer installed leaves its slot, and the ones above it move down.
+    val buttons = slotKeys.zip(shownSlots).mapNotNull { (slot, shown) ->
+        val app = byKey[shown]
+        val folder = floating.firstOrNull { folderSlot(it.group.id) == shown }
+        if (app == null && folder == null) null else RoundButton(slot, app, folder)
+    }
     val dividers = layout.dividers
     val dividerOf = buildMap { dividers.forEachIndexed { i, d -> d.members.forEach { put(it, i) } } }
     val inTop = layout.top.toHashSet()

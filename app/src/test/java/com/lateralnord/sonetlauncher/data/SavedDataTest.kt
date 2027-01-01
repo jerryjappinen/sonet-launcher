@@ -65,6 +65,15 @@ class SavedDataTest {
     }
 
     @Test
+    fun `a folder on a round button is saved, and its place among the others`() {
+        val files = SavedFiles()
+        val slots = listOf(camera, folderSlot("2f0c"), chrome)
+        ButtonSlotsStore(files).save(slots)
+        assertEquals(slots, ButtonSlotsStore(files).slots.value)
+        assertEquals("$camera\nfolder:2f0c\n$chrome", files.values.getValue("button_slots")["slots"])
+    }
+
+    @Test
     fun `hidden apps stay hidden`() = inEveryVersion { _, files ->
         assertTrue(settings in HiddenAppsStore(files).hidden.value)
     }

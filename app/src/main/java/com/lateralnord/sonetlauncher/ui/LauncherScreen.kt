@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.lateralnord.sonetlauncher.data.BUTTON_SLOTS
+import com.lateralnord.sonetlauncher.data.RoundButton
 import com.lateralnord.sonetlauncher.data.IconShape
 import com.lateralnord.sonetlauncher.data.Wallpaper
 import androidx.compose.runtime.key
@@ -68,6 +69,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.withFrameNanos
@@ -646,15 +649,21 @@ fun LauncherScreen(
         actions.addToGroup(target.id, app, next)
     }
 
+    fun isOnButton(key: String) = sections.buttons.any { it.key == key }
+    fun placeOfApp(key: String) = if (isOnButton(key)) LandingPlace.OnButton(key) else LandingPlace.InList(key)
+    fun placeOfFolder(id: String) = if (isOnButton(id)) LandingPlace.OnButton(id) else LandingPlace.Folder(id)
+    /** An app that another can be dropped on to make a folder, in the list or on a round button. */
+    fun appOutsideFolders(key: String) = sections.mainApps.firstOrNull { it.key == key } ?: sections.buttons.firstNotNullOfOrNull { button -> button.app?.takeIf { it.key == key } }
+
     /**
      * [app], let go of at [from], flies to where it goes when it's dropped on [target]. On nothing in
      * particular, that's [otherwise].
      */
     fun land(app: AppEntry, from: Offset, target: DropTarget?, otherwise: LandingPlace = LandingPlace.InList(app.key)) {
         when (target) {
-            is DropTarget.Slot -> landing.landOn(app, from, LandingPlace.OnButton(app.key))
-            is DropTarget.App -> landing.landIn(app, from, landing.boundsOf(LandingPlace.InList(target.key)))
-            is DropTarget.Group -> landing.landIn(app, from, LandingPlace.Folder(target.id))
+            is DropTarget.Slot, DropTarget.Nowhere -> landing.landOn(app, from, LandingPlace.OnButton(app.key))
+            is DropTarget.App -> landing.landIn(app, from, landing.boundsOf(placeOfApp(target.key)))
+            is DropTarget.Group -> landing.landIn(app, from, placeOfFolder(target.id))
             is DropTarget.InGroup -> when (val on = target.place) {
                 is DropTarget.App -> landing.landIn(app, from, landing.boundsOf(LandingPlace.InFolder(target.id, on.key)))
                 is DropTarget.Group -> landing.landIn(app, from, LandingPlace.Folder(on.id))
@@ -677,7 +686,7 @@ fun LauncherScreen(
     fun toggleHidden(app: AppEntry) {
         val hide = sections.hidden.none { it.key == app.key }
         // An app on a round button shows there even if it's hidden.
-        if (hide && sections.buttons.any { it.key == app.key }) actions.removeFromSlots(app)
+        if (hide && isOnButton(app.key)) actions.removeFromButtons(app)
         actions.setHidden(app, hide)
     }
 
@@ -701,15 +710,14 @@ fun LauncherScreen(
 
     fun onDrop(app: AppEntry, target: DropTarget?) {
         when (target) {
-            is DropTarget.Slot -> actions.placeInSlot(app, target.index)
-            is DropTarget.App -> sections.mainApps.firstOrNull { it.key == target.key }
-                ?.let { createFolder(app, it) }
+            is DropTarget.Slot -> actions.placeOnButtons(app, target.index)
+            is DropTarget.App -> appOutsideFolders(target.key)?.let { createFolder(app, it) }
             is DropTarget.Group -> actions.addToGroup(target.id, app)
             is DropTarget.InGroup -> dropInFolder(app, target)
             is DropTarget.Section, is DropTarget.NewSection, is DropTarget.NewFirstSection ->
                 dropInSections(app, target)
             DropTarget.Trash -> openTrashMenu(app)
-            null -> Unit
+            DropTarget.Nowhere, null -> Unit
         }
     }
 
@@ -726,9 +734,8 @@ fun LauncherScreen(
             if (sections.hidden.any { it.key == app.key }) actions.setHidden(app, false) else actions.removeFromGroup(app)
         }
         when (target) {
-            is DropTarget.Slot -> actions.placeInSlot(app, target.index)
-            is DropTarget.App -> sections.mainApps.firstOrNull { it.key == target.key }
-                ?.let { createFolder(app, it) }
+            is DropTarget.Slot -> actions.placeOnButtons(app, target.index)
+            is DropTarget.App -> appOutsideFolders(target.key)?.let { createFolder(app, it) }
             is DropTarget.Group -> if (target.id != groupId) actions.addToGroup(target.id, app)
             is DropTarget.InGroup -> dropInFolder(app, target)
             is DropTarget.Section, is DropTarget.NewSection, is DropTarget.NewFirstSection -> {
@@ -737,34 +744,42 @@ fun LauncherScreen(
             }
             // It stays in the folder unless hiding it then takes it out.
             DropTarget.Trash -> openTrashMenu(app)
+            DropTarget.Nowhere -> Unit
             null -> leave()
         }
     }
 
     /**
-     * An app dragged off its round button and dropped: onto a slot, it moves there (swapping
-     * with the app there). Anywhere else it leaves the buttons: dropped on nothing in
-     * particular, back to where it was before (its folder, if that still exists); on a place
-     * in the list or a folder, there, as if dragged out of a folder.
+     * An app dragged off its round button and dropped: between others, it moves there. Anywhere else
+     * it leaves the buttons: dropped on nothing in particular, back to where it was before (its folder,
+     * if that still exists); on a place in the list, a folder or another button, there, as if dragged
+     * out of a folder.
      */
     fun onDropFromButton(app: AppEntry, target: DropTarget?) {
         when (target) {
-            is DropTarget.Slot -> actions.placeInSlot(app, target.index)
+            is DropTarget.Slot -> actions.placeOnButtons(app, target.index)
             // It stays on its button unless hiding it then takes it off.
             DropTarget.Trash -> openTrashMenu(app)
-            null -> actions.removeFromSlots(app)
+            DropTarget.Nowhere -> Unit
+            null -> actions.removeFromButtons(app)
             else -> {
-                actions.removeFromSlots(app)
+                actions.removeFromButtons(app)
                 onDropFromFolder(app, groupId = null, target)
             }
         }
     }
 
-    /** A folder dropped at [from]: into another one, or on the main level. [parent]: the one it was in, if any. */
+    /** A folder dropped at [from]: into another one, on a round button, or in the list. [parent]: the one it was in, if any. */
     fun onFolderDrop(folder: AppGroup, from: Offset, target: DropTarget?, parent: String? = null) {
+        if (target is DropTarget.Slot) {
+            landing.landOn(folder, from, LandingPlace.OnButton(folder.id))
+            return actions.placeOnButtons(folder, target.index)
+        }
+        if (target == DropTarget.Nowhere) return landing.landOn(folder, from, placeOfFolder(folder.id))
         val into = (target as? DropTarget.Group)?.id
-        if (into != null) landing.landIn(folder, from, LandingPlace.Folder(into))
+        if (into != null) landing.landIn(folder, from, placeOfFolder(into))
         else landing.landOn(folder, from, LandingPlace.Folder(folder.id))
+        if (into == null && isOnButton(folder.id)) return actions.removeFromButtons(folder)
         // Dropped on nothing, it only goes somewhere if it was in a folder.
         if (into != parent) actions.moveGroup(folder.id, into)
     }
@@ -795,7 +810,7 @@ fun LauncherScreen(
      */
     fun buttonActions(app: AppEntry, place: (slot: Int) -> Unit): List<CustomAccessibilityAction> {
         val buttons = sections.buttons
-        if (buttons.any { it.key == app.key }) return emptyList()
+        if (isOnButton(app.key)) return emptyList()
         fun placeAt(slot: Int) {
             place(slot)
             announce(resources.getString(R.string.a11y_added_to_buttons, app.name))
@@ -804,8 +819,28 @@ fun LauncherScreen(
             listOf(a11yAction(resources.getString(R.string.a11y_add_to_buttons)) { placeAt(buttons.size) })
         } else {
             buttons.mapIndexed { slot, other ->
-                a11yAction(resources.getString(R.string.a11y_replace_button, other.name)) { placeAt(slot) }
+                val name = other.app?.name ?: other.folder?.group?.name
+                a11yAction(resources.getString(R.string.a11y_replace_button, name)) {
+                    actions.removeFromButtons(other.item)
+                    placeAt(slot)
+                }
             }
+        }
+    }
+    /** For a folder's row: there's no other way to move it than dragging. */
+    fun folderRowActions(folder: AppGroup) = buildList {
+        if (sections.buttons.size < BUTTON_SLOTS) add(a11yAction(resources.getString(R.string.a11y_add_to_buttons)) {
+            actions.placeOnButtons(folder, sections.buttons.size)
+            announce(resources.getString(R.string.a11y_added_to_buttons, folder.name))
+        })
+        addAll(sheetActions())
+    }
+    /** Putting [app] in a folder; [drop] does it (as a drop there would). */
+    fun addToFolderActions(app: AppEntry, drop: (DropTarget) -> Unit) = sections.allGroups.map { section ->
+        val group = section.group
+        a11yAction(resources.getString(R.string.a11y_add_to_folder, group.name)) {
+            drop(DropTarget.Group(group.id))
+            announce(resources.getString(R.string.a11y_added_to_folder, app.name, group.name))
         }
     }
     /**
@@ -838,13 +873,7 @@ fun LauncherScreen(
     fun mainAppActions(app: AppEntry, sectionIndex: Int, mainSections: List<MainSection>) = buildList {
         addAll(quickMenuActions(app, LandingPlace.InList(app.key)))
         addAll(sectionActions(app, sectionIndex, mainSections) { onDrop(app, it) })
-        sections.groups.forEach { section ->
-            val group = section.group
-            add(a11yAction(resources.getString(R.string.a11y_add_to_folder, group.name)) {
-                onDrop(app, DropTarget.Group(group.id))
-                announce(resources.getString(R.string.a11y_added_to_folder, app.name, group.name))
-            })
-        }
+        addAll(addToFolderActions(app) { onDrop(app, it) })
         addAll(buttonActions(app) { onDrop(app, DropTarget.Slot(it)) })
         addAll(trashActions(app))
         addAll(sheetActions())
@@ -867,20 +896,25 @@ fun LauncherScreen(
         addAll(trashActions(app))
         addAll(sheetActions())
     }
-    /** For the round button in [slot] (0 is the bottom), showing [app]. */
-    fun roundButtonActions(app: AppEntry, slot: Int) = buildList {
-        addAll(quickMenuActions(app, LandingPlace.OnButton(app.key)))
+    /** For the round [button] in [slot] (0 is the bottom). */
+    fun roundButtonActions(button: RoundButton, slot: Int) = buildList {
+        val app = button.app
+        val name = app?.name ?: button.folder?.group?.name
+        if (app != null) addAll(quickMenuActions(app, LandingPlace.OnButton(app.key)))
         add(a11yAction(resources.getString(R.string.a11y_remove_from_buttons)) {
-            actions.removeFromSlots(app)
-            announce(resources.getString(R.string.a11y_removed_from_buttons, app.name))
+            actions.removeFromButtons(button.item)
+            announce(resources.getString(R.string.a11y_removed_from_buttons, name))
         })
         fun moveTo(label: Int, to: Int) = add(a11yAction(resources.getString(label)) {
-            actions.placeInSlot(app, to)
-            announce(resources.getString(R.string.a11y_moved, app.name))
+            actions.placeOnButtons(button.item, to)
+            announce(resources.getString(R.string.a11y_moved, name))
         })
         if (slot < sections.buttons.lastIndex) moveTo(R.string.a11y_move_button_up, slot + 1)
         if (slot > 0) moveTo(R.string.a11y_move_button_down, slot - 1)
-        addAll(trashActions(app))
+        if (app != null) {
+            addAll(addToFolderActions(app) { onDropFromButton(app, it) })
+            addAll(trashActions(app))
+        }
         addAll(sheetActions())
     }
 
@@ -977,7 +1011,7 @@ fun LauncherScreen(
     // A tick each time the dragged app moves over a new target.
     LaunchedEffect(drag) {
         snapshotFlow { drag.hovered }.collect {
-            if (it != null) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            if (it != null && it != DropTarget.Nowhere) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
         }
     }
     // ...and each time the list rearranges under a drag.
@@ -1640,7 +1674,7 @@ fun LauncherScreen(
                                 drag.cancel()
                             },
                         ),
-                        accessibilityActions = sheetActions(),
+                        accessibilityActions = folderRowActions(group),
                         highlighted = drag.hovered == DropTarget.Group(group.id),
                         pressed = isDragged && !drag.moved,
                         dimmed = isDragged && drag.moved,
@@ -1681,13 +1715,13 @@ fun LauncherScreen(
                     .then(if (folderShown) Modifier.clearAndSetSemantics { } else Modifier),
             )
 
-            // The round buttons, from the bottom up. While an app is dragged, the free slots are
-            // there too, showing once the finger nears the corner.
+            // The round buttons, from the bottom up. While an app or a folder is dragged, there's a free
+            // place for it too, showing once the finger nears the corner. They move apart for it.
             val appDragged = drag.dragging != null && drag.moved
             // Derived, so that not every move of the finger composes all this again.
             val nearButtons by remember(drag, density) {
                 val distance = with(density) { SlotRevealDistance.toPx() }
-                derivedStateOf { drag.dragging != null && drag.moved && buttonsArea.inflate(distance).contains(drag.pointer) }
+                derivedStateOf { drag.active && drag.moved && buttonsArea.inflate(distance).contains(drag.pointer) }
             }
             // Not while a widget is resized, as they could cover its handles. A widget is also held first
             // to move it, so they only come back once it's dropped. Search above them does the same.
@@ -1708,47 +1742,76 @@ fun LauncherScreen(
                         }
                     }
                     .onGloballyPositioned { buttonsArea = it.boundsInRoot() }
+                    .then(
+                        if (folderSwipe) Modifier.pointerInput(folderOpening) {
+                            detectSwipeUpFromFolder(
+                                folderOpening,
+                                folderAt = { at ->
+                                    currentSections.buttons.mapNotNull { it.folder?.group?.id }.takeIf { openFolder == null }
+                                        ?.firstOrNull { drag.boundsOf(DropTarget.Group(it))?.contains(buttonsArea.topLeft + at) == true }
+                                },
+                                onOpen = ::openFolderFromRow,
+                            )
+                        } else Modifier
+                    )
                     .behindSearch(searchOpen || greeting, backdropFade),
                 enter = fadeIn(tween(ButtonsFadeMillis)) + scaleIn(Motion.Small, initialScale = ButtonsHiddenScale),
                 exit = fadeOut(tween(ButtonsFadeMillis)) + scaleOut(Motion.Exit, targetScale = ButtonsHiddenScale),
             ) {
-            Column(
-                // Colored icons are smaller than the round buttons, in the same places: closer
-                // together, so they're about as far apart as the buttons look.
-                verticalArrangement = Arrangement.spacedBy(if (LocalColoredIcons.current) ColoredButtonGap else RoundButtonGap),
-                horizontalAlignment = Alignment.End,
-            ) {
-                // One free slot is enough, as there are no gaps between them. The trash is above it.
-                val slots = if (appDragged) (sections.buttons.size + 1).coerceAtMost(BUTTON_SLOTS) else sections.buttons.size
-                for (slot in slots - 1 downTo 0) {
-                    val app = sections.buttons.getOrNull(slot)
-                    // Keyed by app, so a button being dragged keeps its gesture when the free
-                    // slots appear above it (or the buttons move).
-                    key(app?.key ?: "free-slot-$slot") {
-                    val target = DropTarget.Slot(slot)
-                    val slotModifier = Modifier
-                        .homeContent(folderShown, homeFade, homeShrink)
-                        .behindQuickMenu(inFolder = false, shrink = HomeButtonShrink)
-                        .quickMenuPlace(app?.let { LandingPlace.OnButton(it.key) })
-                        .then(if (app == null) Modifier else Modifier.entrance(entrance, "button:" + app.key))
+            // Colored icons are smaller than the round buttons, in the same places: closer
+            // together, so they're about as far apart as the buttons look.
+            val gap = if (LocalColoredIcons.current) ColoredButtonGap else RoundButtonGap
+            val step = RoundButtonSize + gap
+            val targets = sections.buttons.map { if (it.folder != null) DropTarget.Group(it.key) else DropTarget.App(it.key) }
+            SideEffect {
+                with(density) { drag.setButtons(targets, ButtonStack(buttonsArea.left, buttonsArea.bottom, RoundButtonSize.toPx(), gap.toPx())) }
+            }
+            // Derived, as above.
+            val places by remember(drag) { derivedStateOf(structuralEqualityPolicy()) { drag.buttonPlaces } }
+            // Each at its own height, rather than in a column, so that they can move to another place.
+            Box(Modifier.size(RoundButtonSize, (step * (targets.size + if (places.showsFree) 1 else 0) - gap).coerceAtLeast(0.dp))) {
+                @Composable
+                fun Modifier.inPlace(place: Int): Modifier {
+                    val at = animateFloatAsState(place.toFloat(), Motion.Small, label = "buttonPlace")
+                    return align(Alignment.BottomEnd).offset { IntOffset(0, -(at.value * step.toPx()).roundToInt()) }
+                }
+                @Composable
+                fun Modifier.button(key: String) = this
+                    .homeContent(folderShown, homeFade, homeShrink)
+                    .behindQuickMenu(inFolder = false, shrink = HomeButtonShrink)
+                    .quickMenuPlace(LandingPlace.OnButton(key))
+                // One free place is enough, as there are no gaps between them. The trash is above it.
+                places.free?.takeIf { places.showsFree }?.let { free ->
+                    EmptySlot(
+                        visible = nearButtons,
+                        highlighted = drag.hovered is DropTarget.Slot,
+                        color = wallpaperStyle.text,
+                        modifier = Modifier.inPlace(free).homeContent(folderShown, homeFade, homeShrink),
+                    )
+                }
+                for (slot in sections.buttons.indices.reversed()) {
+                    val button = sections.buttons[slot]
+                    val target = targets[slot]
+                    // Keyed by what's on it, so a button being dragged keeps its gesture when the buttons change.
+                    key(button.key) {
+                    val highlighted = drag.hovered == target
+                    val buttonModifier = Modifier
+                        .inPlace(places.placeOf(target).takeIf { it >= 0 } ?: slot)
+                        .button(button.key)
+                        .entrance(entrance, "button:" + button.key)
                         .dropTarget(drag, target)
-                    if (app == null) {
-                        EmptySlot(
-                            visible = nearButtons,
-                            highlighted = drag.hovered == target,
-                            color = wallpaperStyle.text,
-                            modifier = slotModifier,
-                        )
-                    } else {
+                    val app = button.app
+                    val folder = button.folder
+                    if (app != null) {
                             AppButton(
                                 app = app,
                                 buttonColors = buttonColors,
                                 dotColor = contrast.dot,
                                 glow = scrim,
-                                highlighted = drag.hovered == target && drag.dragging?.key != app.key,
+                                highlighted = highlighted,
                                 dimmed = drag.dragging?.key == app.key && drag.moved,
-                                // Hold and drag: onto another slot to move it there, or anywhere
-                                // else to take it off (into the list, or the folder it's dropped on).
+                                // Hold and drag: between others to move it there, onto another for a
+                                // folder, or anywhere else to take it off (into the list, or the folder it's dropped on).
                                 gestures = Modifier.longPressDrag(
                                     key = app.key,
                                     enabled = !locked,
@@ -1770,10 +1833,42 @@ fun LauncherScreen(
                                     },
                                     onCancel = { quickMenu.close(); cancelDrag(LandingPlace.OnButton(app.key)) },
                                 ),
-                                modifier = slotModifier,
-                                accessibilityActions = roundButtonActions(app, slot),
+                                modifier = buttonModifier,
+                                accessibilityActions = roundButtonActions(button, slot),
                                 onMenuKey = { showQuickActions(app, LandingPlace.OnButton(app.key)) },
                             ) { launchApp(context, app) }
+                    } else if (folder != null) {
+                        val group = folder.group
+                        FolderButton(
+                            section = folder,
+                            buttonColors = buttonColors,
+                            dotColor = contrast.dot,
+                            glow = scrim,
+                            highlighted = highlighted,
+                            dimmed = drag.folder?.id == group.id && drag.moved,
+                            // As for its row in the list.
+                            gestures = Modifier.longPressDrag(
+                                key = group.id,
+                                enabled = !locked,
+                                onLongPress = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    landing.cancel()
+                                    drag.start(group, it)
+                                },
+                                onDrag = drag::move,
+                                onRelease = {
+                                    val dropped = drag.finishFolder()
+                                    if (dropped == null) openFolderFromRow(group.id)
+                                    else onFolderDrop(dropped.first, drag.pointer, dropped.second)
+                                },
+                                onCancel = {
+                                    if (drag.moved) landing.landOn(group, drag.pointer, LandingPlace.OnButton(group.id))
+                                    drag.cancel()
+                                },
+                            ),
+                            modifier = buttonModifier,
+                            accessibilityActions = roundButtonActions(button, slot),
+                        ) { openFolderFromRow(group.id) }
                     }
                     }
                 }
@@ -1781,11 +1876,16 @@ fun LauncherScreen(
             }
 
             // Behind an open folder, over the traces of the home screen. Comes and goes with them.
+            val folderAtButtons = remember { booleanArrayOf(false) }
+            // Until it has gone again, where the last one was.
+            openFolder?.let { folderAtButtons[0] = sections.isAtButtons(it) }
             if (homeFade > 0f) {
+                val mirrored = sideOf(folderAtButtons[0]) == LayoutDirection.Rtl
                 WallpaperScrim(
                     contrast.folderScrim,
                     centered = appListStyle == AppListStyle.Centered,
-                    Modifier.matchParentSize().graphicsLayer { alpha = homeFade },
+                    // It reaches further on the side the apps are on.
+                    Modifier.matchParentSize().graphicsLayer { alpha = homeFade; if (mirrored) scaleX = -1f },
                     fadeY = FolderScrimFadeY,
                 )
             }
@@ -1881,7 +1981,11 @@ fun LauncherScreen(
                 Modifier.matchParentSize().graphicsLayer { alpha = quickMenu.fade.value },
                 fadeY = FolderScrimFadeY,
             )
-            CompositionLocalProvider(LocalFocusLayer provides rememberFocusLayer(quickMenu.isOpen)) {
+            val heldInFolder = (quickMenu.shown?.place as? LandingPlace.InFolder)?.folder
+            CompositionLocalProvider(
+                LocalFocusLayer provides rememberFocusLayer(quickMenu.isOpen),
+                LocalLayoutDirection provides sideOf(atButtons = heldInFolder?.let(sections::isAtButtons) ?: false),
+            ) {
             QuickMenuLayer(
                 menu = quickMenu,
                 style = wallpaperStyle,

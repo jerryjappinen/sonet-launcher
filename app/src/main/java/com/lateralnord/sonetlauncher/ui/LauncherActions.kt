@@ -2,6 +2,7 @@ package com.lateralnord.sonetlauncher.ui
 
 import com.lateralnord.sonetlauncher.data.TutorialTask
 import com.lateralnord.sonetlauncher.data.AppEntry
+import com.lateralnord.sonetlauncher.data.Draggable
 import com.lateralnord.sonetlauncher.data.AppListStyle
 import com.lateralnord.sonetlauncher.data.AppFont
 import com.lateralnord.sonetlauncher.data.IconShape
@@ -49,10 +50,10 @@ interface LauncherActions {
 
     /** Dots on the apps that have notifications, which only show while notifications are on. */
     fun setNotificationsPerApp(on: Boolean)
-    /** Puts [app] on the round button in [slot] (0 is the bottom); see withAppInSlot. */
-    fun placeInSlot(app: AppEntry, slot: Int)
-    /** Takes [app] off its round button, back to where it was in the list. */
-    fun removeFromSlots(app: AppEntry)
+    /** Puts [item] on a round button, with [index] of the others below it; see withSlotAt. */
+    fun placeOnButtons(item: Draggable, index: Int)
+    /** Takes [item] off its round button, back to where it was in the list. */
+    fun removeFromButtons(item: Draggable)
     /** The new user's entrance has played; next is the tutorial. */
     fun finishEntrance()
     /** The user did [task] of the tutorial. Only the first time counts. */

@@ -140,9 +140,14 @@ private val EmojiMarks = setOf(0xFE0F, 0x20E3)
 /**
  * Persists the user's app groups. An app belongs to at most one group, and a group always
  * holds at least [MIN_MEMBERS] apps or other groups: see [tidied]. [onUngrouped] is for an app that's then
- * left on the main level, just before it is.
+ * left on the main level, just before it is. [onTidied] is for each change: the groups as they'd be, and
+ * without those that are then too small.
  */
-class GroupStore(context: Context, private val onUngrouped: (member: String) -> Unit = {}) {
+class GroupStore(
+    context: Context,
+    private val onUngrouped: (member: String) -> Unit = {},
+    private val onTidied: (before: List<AppGroup>, after: List<AppGroup>) -> Unit = { _, _ -> },
+) {
     private val prefs = context.getSharedPreferences("app_groups", Context.MODE_PRIVATE)
 
     private val _groups = MutableStateFlow(read())
@@ -232,6 +237,7 @@ class GroupStore(context: Context, private val onUngrouped: (member: String) -> 
         val next = changed.tidied()
         val grouped = next.flatMapTo(HashSet()) { it.members }
         changed.flatMap { it.members }.filter { it !in grouped }.forEach(onUngrouped)
+        onTidied(changed, next)
         prefs.edit { putString(KEY, write(next)) }
         _groups.value = next
     }
