@@ -50,8 +50,8 @@ WAIT_SECONDS = 180
 ANIMATION_SCALES = ("animator_duration_scale", "transition_animation_scale", "window_animation_scale")
 # What they were before [without_animations], until they're put back.
 SCALES_BACKUP = OUT / f"animations-{AVD}.bak"
-# Enough for Sonet to show what changed, when nothing moves.
-STILL_SECONDS = 0.25
+# Enough for Sonet to show what changed, when nothing moves. Reading the screen waits for more by itself.
+STILL_SECONDS = 0.12
 
 device = None
 was_reset = False
@@ -172,7 +172,7 @@ def stop_reader():
 
 def read_screen():
     """What's on the screen, as "uiautomator dump" gives it, once nothing moves."""
-    for _ in range(5):
+    for _ in range(10):
         if reader is None or reader.poll() is not None:
             start_reader()
         try:
@@ -184,7 +184,8 @@ def read_screen():
         except (OSError, ValueError, ET.ParseError):
             # It ended, such as when something else reads the screen: Android only lets one at a time.
             stop_reader()
-        time.sleep(0.5)
+            time.sleep(0.4)
+        time.sleep(0.1)
     raise RuntimeError("couldn't read the screen")
 
 
@@ -196,9 +197,18 @@ def settings():
 
 
 def write_settings(files):
-    """Each file in one step, so none is ever half written."""
-    for name, body in files.items():
-        subprocess.run([ADB, "-s", device, "shell", f"run-as {APP} sh -c 'cat > {name}.new && mv {name}.new {name}'"], input=body)
+    """All at once, and each file in one step, so none is ever half written."""
+    if not files:
+        return
+    packed = io.BytesIO()
+    with tarfile.open(fileobj=packed, mode="w") as new:
+        for name, body in files.items():
+            entry = tarfile.TarInfo(f"{name}.new")
+            entry.size = len(body)
+            entry.mode = 0o660
+            new.addfile(entry, io.BytesIO(body))
+    renames = " && ".join(f"mv {name}.new {name}" for name in files)
+    subprocess.run([ADB, "-s", device, "shell", f"run-as {APP} sh -c 'mkdir -p shared_prefs && tar x && {renames}'"], input=packed.getvalue())
 
 
 def put_back(before):
@@ -249,9 +259,18 @@ def settle(seconds):
     time.sleep(seconds if animated else min(seconds, STILL_SECONDS))
 
 
+def wait_until_open(seconds=5):
+    """Until Sonet shows something that can be tapped, such as its apps."""
+    end = time.time() + seconds
+    while time.time() < end:
+        if any(n.get("package") == APP and n.get("clickable") == "true" for n in read_screen().iter("node")):
+            return
+        time.sleep(0.1)
+
+
 def open_app():
-    sh(f"am start -n {APP}/.MainActivity")
-    time.sleep(1.5)
+    sh(f"am start -W -n {APP}/.MainActivity")
+    wait_until_open()
 
 
 def open_preferences():
@@ -323,8 +342,10 @@ def back():
 
 def language(tag):
     """Of Sonet alone, such as "fi". Empty for the phone's own."""
+    if f"[{tag}]" in sh(f"cmd locale get-app-locales {APP}"):
+        return
     sh(f"cmd locale set-app-locales {APP} --locales '{tag}'")
-    time.sleep(1)
+    time.sleep(0.3)
 
 
 def text(name, folder="values"):
