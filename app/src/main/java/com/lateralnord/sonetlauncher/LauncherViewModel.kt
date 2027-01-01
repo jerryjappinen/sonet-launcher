@@ -11,6 +11,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lateralnord.sonetlauncher.data.cleanFolderName
 import com.lateralnord.sonetlauncher.data.AppEntry
+import com.lateralnord.sonetlauncher.data.AppGroup
+import com.lateralnord.sonetlauncher.data.AppToSort
+import com.lateralnord.sonetlauncher.data.foldersByDefault
+import com.lateralnord.sonetlauncher.data.foldersByUseCase
+import com.lateralnord.sonetlauncher.data.knownUseCaseOf
 import com.lateralnord.sonetlauncher.data.AppListStyle
 import com.lateralnord.sonetlauncher.data.AppRepository
 import com.lateralnord.sonetlauncher.data.AppSections
@@ -27,18 +32,22 @@ import com.lateralnord.sonetlauncher.data.MainSection
 import com.lateralnord.sonetlauncher.data.GroupStore
 import com.lateralnord.sonetlauncher.data.HiddenAppsStore
 import com.lateralnord.sonetlauncher.data.LauncherPreferencesStore
+import com.lateralnord.sonetlauncher.data.OrganizedFolder
 import com.lateralnord.sonetlauncher.data.OwnWidget
 import com.lateralnord.sonetlauncher.data.PlacedWidget
+import com.lateralnord.sonetlauncher.data.without
 import com.lateralnord.sonetlauncher.data.withoutWidget
 import com.lateralnord.sonetlauncher.data.Wallpaper
 import com.lateralnord.sonetlauncher.data.WallpaperStore
 import com.lateralnord.sonetlauncher.data.TutorialTask
+import com.lateralnord.sonetlauncher.data.UseCase
 import com.lateralnord.sonetlauncher.data.WelcomeStep
 import com.lateralnord.sonetlauncher.data.WelcomeStore
 import com.lateralnord.sonetlauncher.data.WidgetSlot
 import com.lateralnord.sonetlauncher.data.WidgetStore
 import com.lateralnord.sonetlauncher.data.newOwnWidget
 import com.lateralnord.sonetlauncher.system.NotificationDots
+import com.lateralnord.sonetlauncher.system.OnDeviceAi
 import com.lateralnord.sonetlauncher.system.currentWallpaperId
 import com.lateralnord.sonetlauncher.system.isDefaultHome
 import com.lateralnord.sonetlauncher.system.setWallpaper
@@ -59,6 +68,7 @@ import com.lateralnord.sonetlauncher.data.withOwnSection
 import com.lateralnord.sonetlauncher.data.withAppInSlot
 import com.lateralnord.sonetlauncher.ui.LauncherActions
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -341,6 +351,91 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val id = groupStore.create(cleanFolderName(name), apps.map { it.key }, parent = parent)
         apps.forEach(::unhide)
         return id
+    }
+
+    private class Arrangement(val groups: List<AppGroup>, val layout: SectionLayout)
+
+    private val _organizing = MutableStateFlow(false)
+    /** Whether apps are being organized, which can take the AI a while. */
+    val organizing: StateFlow<Boolean> = _organizing.asStateFlow()
+
+    /** How the home screen was before apps were organized, and after. Only until Sonet restarts. */
+    private val organized = MutableStateFlow<Pair<Arrangement, Arrangement>?>(null)
+
+    /** Not once anything was changed by hand since, as that would be lost too. */
+    val canUndoOrganizing: StateFlow<Boolean> =
+        combine(groupStore.groups, dividerStore.layout, organized) { groups, layout, organized ->
+            organized != null && organized.second.groups == groups && organized.second.layout == layout
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    // Goes on if the home screen is left or started over meanwhile.
+    override suspend fun organizeApps(): Boolean? {
+        if (_organizing.value) return null
+        _organizing.value = true
+        return viewModelScope.async { try { organize() } finally { _organizing.value = false } }.await()
+    }
+
+    /**
+     * Personal and cloned apps go in folders by what they're used for, or as for new users if there's no AI to tell.
+     * The apps opened the most stay in the main list, as for new users, with the phone apps in the section at the top, and
+     * so do pinned shortcuts. Work apps keep their folder, and hidden apps and those on round buttons stay there.
+     */
+    private suspend fun organize(): Boolean {
+        val (roles, phoneApps) = withContext(Dispatchers.IO) { repository.appRoles() to repository.communicationPackages() }
+        fun staysInMain(app: AppEntry) =
+            app.isShortcut || app.packageName in phoneApps || defaultFolderOf(app.packageName, app.category, roles) == null
+
+        // Games say what they are, and there can be a lot of them.
+        val unsure = appsToOrganize().filter { !staysInMain(it) && knownUseCaseOf(it.packageName, it.category, roles) != UseCase.Games }
+        val useCases = OnDeviceAi.useCasesOf(unsure.distinctBy { it.packageName }.map { AppToSort(it.packageName, it.label) })
+
+        // As they are now: the AI may have taken a while.
+        val (main, sortable) = appsToOrganize().partition(::staysInMain)
+        val folders = if (useCases != null) {
+            foldersByUseCase(sortable) { useCases[it.packageName] ?: knownUseCaseOf(it.packageName, it.category, roles) }
+        } else {
+            foldersByDefault(sortable, fallbackOf = { defaultFallbackOf(it.packageName) }) { defaultFolderOf(it.packageName, it.category, roles) }
+        }
+        val inFolders = folders.flatMapTo(HashSet()) { it.apps }
+        val (top, rest) = (main + sortable.filter { it !in inFolders }).partition { !it.isShortcut && it.packageName in phoneApps }
+        arrange(folders, top, rest)
+        return useCases != null
+    }
+
+    private fun appsToOrganize(): List<AppEntry> {
+        val hidden = hiddenStore.hidden.value
+        val onButtons = slotsStore.slots.value.orEmpty()
+        return apps.value?.apps.orEmpty().filter { it.profile.kind != ProfileKind.Work && it.key !in hidden && it.key !in onButtons }
+    }
+
+    private fun arrange(folders: List<OrganizedFolder<AppEntry>>, top: List<AppEntry>, rest: List<AppEntry>) {
+        val before = Arrangement(groupStore.groups.value, dividerStore.layout.value)
+        val workProfiles = apps.value?.profiles.orEmpty().filter { it.kind == ProfileKind.Work }.map { it.serial }
+        // What's left of the folders there are: work apps, also those that can't be seen while their profile is off.
+        val work = before.groups.map { group ->
+            group.without(group.members.filterTo(HashSet()) { profileSerialOf(it) !in workProfiles }).copy(parent = null)
+        }
+        groupStore.replaceAll(
+            work + folders.map { folder ->
+                AppGroup(
+                    id = UUID.randomUUID().toString(),
+                    name = getApplication<Application>().getString(folder.title),
+                    members = folder.apps.map { it.key },
+                    dividers = folder.sections.drop(1).map { section -> Divider(UUID.randomUUID().toString(), section.map { it.key }) },
+                )
+            }
+        )
+        val below = Divider(UUID.randomUUID().toString(), rest.map { it.key })
+        dividerStore.save(SectionLayout(top = top.map { it.key }, dividers = listOf(below), defaultDividerId = below.id))
+        organized.value = before to Arrangement(groupStore.groups.value, dividerStore.layout.value)
+    }
+
+    override fun undoOrganizing() {
+        if (!canUndoOrganizing.value) return
+        val before = organized.value?.first ?: return
+        organized.value = null
+        groupStore.replaceAll(before.groups)
+        dividerStore.save(before.layout)
     }
 
     override fun moveGroup(groupId: String, parent: String?) = groupStore.move(groupId, parent)

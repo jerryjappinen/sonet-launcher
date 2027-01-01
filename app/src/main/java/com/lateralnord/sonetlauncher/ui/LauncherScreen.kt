@@ -268,6 +268,9 @@ fun LauncherScreen(
     tasksDone: Set<TutorialTask>,
     // Whether the apps are loaded and in their places, so the entrance can start.
     setUp: Boolean,
+    // Apps are being organized, or were and haven't been moved since.
+    organizing: Boolean,
+    canUndoOrganizing: Boolean,
     // Opened from Android's settings: show the preferences, then call [onPreferencesOpened].
     preferencesRequested: Boolean,
     onPreferencesOpened: () -> Unit,
@@ -2131,6 +2134,18 @@ fun LauncherScreen(
             onPickWidget = { sheetWidgetSlot = null; addWidget(it, slot, null) },
             widgetDrag = shelfDrag.takeUnless { locked },
             away = newWidget?.moved == true,
+            organizing = organizing,
+            canUndoOrganizing = canUndoOrganizing,
+            // It moves apps, which can't be done while locked.
+            onOrganize = if (locked) null else {
+                {
+                    scope.launch {
+                        val withAi = actions.organizeApps() ?: return@launch
+                        toast = if (withAi) R.string.organized_with_ai else R.string.organized_without_ai
+                    }
+                }
+            },
+            onUndoOrganizing = actions::undoOrganizing,
             onShowHiddenApps = if (sections.hidden.isEmpty()) null else {
                 { sheetWidgetSlot = null; folderAnchorY = null; openFolder = HIDDEN_APPS }
             },

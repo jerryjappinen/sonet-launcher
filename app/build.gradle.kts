@@ -99,6 +99,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    // Gemini Nano, on phones that have it. What it adds to the manifest is taken out again there.
+    implementation(libs.mlkit.genai.prompt)
     testImplementation(libs.junit)
     // Only for tests: on a phone, it's part of Android.
     testImplementation(libs.json)

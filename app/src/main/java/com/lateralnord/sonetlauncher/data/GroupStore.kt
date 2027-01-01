@@ -183,6 +183,9 @@ class GroupStore(context: Context, private val onUngrouped: (member: String) -> 
         return grouped
     }
 
+    /** Replaces all groups at once, such as when apps are organized. */
+    fun replaceAll(groups: List<AppGroup>) = update { groups }
+
     /** Moves a group into another, or to the main level: see [withGroupIn]. */
     fun move(id: String, parent: String?) = update { it.withGroupIn(id, parent) }
 
