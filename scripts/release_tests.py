@@ -645,8 +645,8 @@ def drag_through(start, *stops):
 MAPS, YOUTUBE, GMAIL, DRIVE = "com.google.android.apps.maps", "com.google.android.youtube", "com.google.android.gm", "com.google.android.apps.docs"
 
 
-def start_nested():
-    """Google with Gmail, Drive and a folder Inner in it, which has Maps and YouTube, and a folder Other."""
+def start_nested(long=False):
+    """Google with Gmail, Drive and a folder Inner in it, which has Maps and YouTube, and a folder Other. Or, if it's [long], with every other app."""
     before = start["shared_prefs/app_groups.xml"].decode()
     groups = json.loads(next(item.text for item in ET.fromstring(before) if item.get("name") == "groups"))
     keys = {m.split("/")[0]: m for g in groups for m in g["members"]}
@@ -656,8 +656,11 @@ def start_nested():
         {"id": "inner", "name": "Inner", "members": [keys[MAPS], keys[YOUTUBE]], "parent": "outer"},
         {"id": "other", "name": "Other", "members": others},
     ]
+    if long:
+        every = re.findall(r"<string>(.*?)</string>", saved("known_apps"))
+        groups = [{**groups[0], "members": [a for a in every if a not in groups[1]["members"]]}, groups[1]]
     body = re.sub(r'(<string name="groups">).*?(</string>)', lambda m: m[1] + html.escape(json.dumps(groups)) + m[2], before, flags=re.S)
-    start_with(app_groups=body)
+    start_with(app_groups=body, **({"hidden_apps": NONE_HIDDEN} if long else {}))
 
 
 @test(animated=True)
@@ -690,6 +693,104 @@ def nested_folders():
     restart()
     tap_at(*folder_at("Google"))
     check("it's still there after a restart", has("Travel", "Gmail"))
+
+
+@test(animated=True)
+def last_app_left():
+    """The app left as a folder is down to one goes to a section of its own, at the end of where the folder was"""
+    def last_section():
+        """The packages in the home screen's last section."""
+        return {m.split("/")[0] for m in json.loads(saved("dividers", "dividers"))[-1]["members"]}
+
+    def gap_above(name, above):
+        return element(name).top - element(above).bottom
+
+    clock, files = "com.google.android.deskclock", "com.google.android.documentsui"
+    usual = gap_above("Messages", "Contacts")
+
+    def make_folder():
+        drag(*middle("Clock"), *middle("Files"))
+        home()
+
+    make_folder()
+    tap_at(*folder_at(text("new_folder")))
+    x, y = middle("Clock")
+    drag_through((x, y), (x, 300, 0.8), lambda: middle("Calendar"))
+    check("the folder is gone", "New folder" not in folders_now() and has("Clock", "Files", "Photos"))
+    check("the app left is in a new last section", last_section() == {files} and gap_above("Files", "Photos") > usual + 30)
+    picture("last-app-left")
+
+    make_folder()
+    tray = middle("Camera")
+    tap_at(*folder_at(text("new_folder")))
+    x, y = middle("Files")
+    drag_through((x, y), (x, 300, 0.8), (tray[0], tray[1] - 150, 0.8))
+    check("with the other on a round button, the one left is there too", last_section() == {clock} and gap_above("Clock", "Photos") > usual + 30)
+    check("the folder is kept for it", folders_now()[text("new_folder")][1] == {clock, files})
+    picture("last-app-left-by-button")
+
+    start_nested()
+    tap_at(*folder_at("Outer"))
+    tap("Inner")
+    x, y = middle("Maps")
+    drag_through((x, y), (x, 1300, 0.8))
+    outer = next(g for g in json.loads(saved("app_groups", "groups")) if g["name"] == "Outer")
+    check("in a folder, that's in the one it was in", "Inner" not in folders_now() and {m.split("/")[0] for m in outer["dividers"][-1]["members"]} == {YOUTUBE})
+    picture("last-app-left-in-folder")
+
+
+@test(animated=True)
+def nested_last_folder():
+    """In a folder, a swipe up from anywhere opens the last folder in it, with Last folder swipe on"""
+    def opened():
+        return has("Maps") and not has("Gmail")
+
+    def open_outer():
+        home()
+        tap_at(*folder_at("Outer"))
+
+    start_nested()
+    open_outer()
+    swipe_up(EMPTY_X, 1200)
+    check("with it off, it doesn't open", not opened())
+    more_settings()
+    tap(text("last_folder_swipe"))
+    open_outer()
+    swipe_up(EMPTY_X, 1200)
+    check("beside the apps, it opens", opened())
+    swipe(EMPTY_X, 1000, EMPTY_X, 1600)
+    check("a swipe down goes back to the folder it's in", has("Gmail", "Inner") and not opened())
+    swipe_up(*middle("Gmail"))
+    check("from an app, it opens too", opened())
+    open_outer()
+    swipe(EMPTY_X, 1000, EMPTY_X, 1600)
+    check("a swipe down still closes a folder", at_home())
+    open_outer()
+    x, y = middle("Gmail")
+    sh(f"input motionevent DOWN {x} {y}; input motionevent MOVE {x} {y - 40}; input motionevent MOVE {x} {y - 330}; input motionevent MOVE {x} {y - 330}; sleep .3; "
+       f"input motionevent MOVE {x} {y - 60}; input motionevent MOVE {x} {y - 60}; sleep .2; input motionevent UP {x} {y - 60}")
+    time.sleep(1)
+    check("a swipe that goes back down doesn't open it", has("Gmail", "Inner") and not opened())
+    drag_through((x, y), (x, y - 60, 0.8), lambda: picture("nested-app-held"))
+    check("dragging an app up doesn't open it", has("Gmail", "Drive", "Inner") and not opened())
+
+    start_nested(long=True)
+    more_settings()
+    tap(text("last_folder_swipe"))
+    home()
+    tap_at(*folder_at("Outer"))
+    check("the folder is too long for the screen", has("Calendar") and not has("Inner"))
+    for _ in range(4):
+        if has("Inner"):
+            break
+        swipe(540, 1500, 540, 1100, 0.4)
+        check("a swipe up scrolls it first", not has("YouTube"))
+    swipe(540, 1500, 540, 1000, 0.4)
+    time.sleep(0.5)
+    if not has("YouTube"):
+        swipe_up(540, 1400)
+    check("at its end, the last folder opens", has("Maps", "YouTube") and not has("Settings"))
+    picture("nested-long")
 
 
 @test(animated=True)
@@ -884,6 +985,9 @@ def keys():
     press("DPAD_DOWN", "ENTER")
     wait_for("Enter picks a color", lambda: has(text("set_wallpaper")) and not has(text("color_white")))
     selects(text("solid_colors"))
+    press("DPAD_DOWN")
+    # The first one on the second row.
+    selects("Teal")
     press("DPAD_DOWN", "DPAD_DOWN")
     selects(text("cancel"))
     press("ENTER")
@@ -1695,48 +1799,25 @@ def solid_colors():
 
 
 @test(animated=True)
-def wallpaper_row():
-    """Swiping the wallpapers to their end, which doesn't change the page, and on from there, which does"""
+def wallpapers():
+    """All the wallpapers are in view, one can be tried out, and a swipe across them changes the page"""
     preferences()
-    first = element("Violet")
-    y = (first.top + first.bottom) // 2
-    # The last one is as far from the edge there as the first one is here.
-    end = 1080 - element(text("solid_colors")).left
-
-    def hold(*xs):
-        """Moves through [xs], and stays down at the last."""
-        sh(f"input motionevent DOWN {xs[0]} {y}; " + "; ".join(f"input motionevent MOVE {x} {y}" for x in (*xs[1:], xs[-1])) + "; sleep .3")
-
-    def let_go(x):
-        sh(f"input motionevent UP {x} {y}")
-        time.sleep(1)
-
-    def more():
-        return element(text("more_wallpapers")).right
-
-    def back_a_little():
-        swipe(300, y, 700, y, 0.4)
-
-    swipe(900, y, 500, y, 0.4)
-    check("the wallpapers scroll", element("Amber").left < 500)
-    for _ in range(3):
-        if has(text("more_wallpapers")) and more() < 1070:
-            break
-        swipe(900, y, 500, y, 0.4)
-    check("they stay on their page at the end", has(text("about")))
-    back_a_little()
-    hold(1000, 850, 650, 450, 300, 100)
-    held = more()
-    picture("wallpaper-row")
-    let_go(100)
-    check("the page stays put as they get to their end", held == end)
-    check("the page is the same after that", has(text("about")))
-    for seconds in (0.12, 0.3):
-        back_a_little()
-        swipe(1000, y, 150, y, seconds)
-        check(f"a flick of {seconds} s to their end leaves the page", has(text("about")))
+    colors, more = element(text("solid_colors")), element(text("more_wallpapers"))
+    pictures = [element(name) for name in ("Violet", "Blue", "Green", "Amber", "Teal", "Plum", "Ice", "Peach")]
+    tiles = [colors, *pictures, more]
+    check("they're on two rows, as long as each other", [sum(e.top == top for e in tiles) for top in sorted({e.top for e in tiles})] == [5, 5])
+    check("they're as far from both edges", abs(colors.left - (1080 - more.right)) <= 3)
+    check("they're above the preferences", more.bottom < element(text("app_list_style_left")).top)
+    tap("Ice")
+    wait_for("one is tried out", lambda: has(text("set_wallpaper")))
+    picture("wallpaper-tried")
+    check("the choices for it are below them", element(text("set_wallpaper")).top > more.bottom)
+    tap(text("cancel"))
+    wait_for("Cancel puts the wallpaper back", lambda: not has(text("set_wallpaper")))
+    y = (more.top + more.bottom) // 2
     swipe(900, y, 300, y)
-    check("a swipe from their end goes to the widgets", has(WIDGET))
+    check("a swipe across them goes to the widgets", has(WIDGET))
+
 
 @test
 def preferences_kept():

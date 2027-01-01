@@ -10,19 +10,16 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -72,35 +69,44 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Sonet's own wallpapers, in a row across the sheet, which scrolls sideways: first a tile that opens a menu
- * of plain colors, then the pictures, and at the end a button with a plus for Android's own wallpapers
- * ([onMore]). The [current] wallpaper has a ring around it, and the row starts scrolled to it. When they all
- * fit, they're in the middle.
+ * Sonet's own wallpapers: first a tile that opens a menu of plain colors, then the pictures, and at the end a
+ * button with a plus for Android's own wallpapers ([onMore]). They're on two rows, or one on a [wide] sheet, and all
+ * in view: swiping sideways is for the sheet's pages. They get smaller to fit, also in the height there is. The
+ * [current] wallpaper has a ring around it.
  */
 @Composable
-internal fun WallpaperRow(current: Wallpaper?, onPick: (Wallpaper) -> Unit, onMore: () -> Unit) {
-    // After the colors, which it starts at too when it's none of these.
-    val index = WallpaperPicture.entries.indexOf(current as? WallpaperPicture) + 1
-    val scroll = rememberScrollState(centeredScroll(index, WallpaperSize.width))
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .stopAtEnd(scroll)
-                .horizontalScroll(scroll)
-                // At least as wide as the sheet, so that on a wide one, with nothing to scroll, the
-                // pictures are in the middle.
-                .widthIn(min = maxWidth)
-                .selectableGroup()
-                // Room above for the ring, which the scrolling would cut off.
-                .padding(start = WallpaperMargin, end = WallpaperMargin, top = 4.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(WallpaperGap, Alignment.CenterHorizontally),
+internal fun WallpaperGrid(current: Wallpaper?, wide: Boolean, onPick: (Wallpaper) -> Unit, onMore: () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        val tiles = listOf<WallpaperPicture?>(null) + WallpaperPicture.entries + null
+        val rows = if (wide) 1 else 2
+        val lines = tiles.chunked((tiles.size + rows - 1) / rows)
+        val size = wallpaperTileSize(
+            DpSize(maxWidth - WallpaperMargin * 2, maxHeight - WallpaperRingRoom - WallpaperBottomRoom), columns = lines.first().size, rows = rows,
+        )
+        Column(
+            Modifier.padding(top = WallpaperRingRoom, bottom = WallpaperBottomRoom).selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(WallpaperGap),
         ) {
-            WallpaperColorsButton(current as? WallpaperColor, onPick)
-            WallpaperPicture.entries.forEach { WallpaperButton(it, selected = it == current, onClick = { onPick(it) }) }
-            MoreWallpapersButton(onMore)
+            lines.forEachIndexed { y, line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(WallpaperGap)) {
+                    line.forEachIndexed { x, picture ->
+                        when {
+                            picture != null -> WallpaperButton(picture, size, selected = picture == current, onClick = { onPick(picture) })
+                            x == 0 && y == 0 -> WallpaperColorsButton(current as? WallpaperColor, size, onPick)
+                            else -> MoreWallpapersButton(size, onMore)
+                        }
+                    }
+                }
+            }
         }
     }
+}
+
+/** How big each wallpaper is, for so many to fit in the [room]. Never too low to tap, even if they don't. */
+internal fun wallpaperTileSize(room: DpSize, columns: Int, rows: Int): DpSize {
+    val width = minOf((room.width - WallpaperGap * (columns - 1)) / columns, WallpaperMaxWidth)
+    val height = (room.height - WallpaperGap * (rows - 1)) / rows
+    return DpSize(width, height.coerceIn(WallpaperMinHeight, maxOf(width * if (rows == 1) RowAspect else GridAspect, WallpaperMinHeight)))
 }
 
 /**
@@ -108,23 +114,23 @@ internal fun WallpaperRow(current: Wallpaper?, onPick: (Wallpaper) -> Unit, onMo
  * [current] color, with the ring, or else of hills in all of them.
  */
 @Composable
-private fun WallpaperColorsButton(current: WallpaperColor?, onPick: (WallpaperColor) -> Unit) {
+private fun WallpaperColorsButton(current: WallpaperColor?, size: DpSize, onPick: (WallpaperColor) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val label = stringResource(R.string.solid_colors)
     val currentLabel = current?.let { stringResource(it.label) }
     Box {
         Box(
             Modifier
-                .size(WallpaperSize)
+                .size(size)
                 .popWhenChosen(current != null, WallpaperPicturePop)
                 .focusItem(RoundedCornerShape(WallpaperCornerRadius + FocusRingOutset))
                 .currentRing(current != null, WallpaperCornerRadius)
                 .clip(RoundedCornerShape(WallpaperCornerRadius))
                 .drawWithCache {
-                    val hills = if (current == null) colorHills(size) else emptyList()
+                    val hills = if (current == null) colorHills(this.size) else emptyList()
                     onDrawBehind {
                         if (current != null) return@onDrawBehind drawRect(Color(current.color))
-                        drawRect(Color(WallpaperColor.entries.first().color), size = size.copy(height = size.height / 4))
+                        drawRect(Color(WallpaperColor.entries.first().color), size = this.size.copy(height = this.size.height / 4))
                         hills.forEach { (hill, color) -> drawPath(hill, color) }
                     }
                 }
@@ -232,12 +238,12 @@ private const val HoneycombRise = 0.866f
 
 /** For Android's own wallpapers: as big as a picture, with a plus in the middle. */
 @Composable
-private fun MoreWallpapersButton(onClick: () -> Unit) {
+private fun MoreWallpapersButton(size: DpSize, onClick: () -> Unit) {
     val label = stringResource(R.string.more_wallpapers)
     val plus = MaterialTheme.colorScheme.onSurfaceVariant
     Box(
         Modifier
-            .size(WallpaperSize)
+            .size(size)
             .focusItem(RoundedCornerShape(WallpaperCornerRadius + FocusRingOutset))
             .clip(RoundedCornerShape(WallpaperCornerRadius))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
@@ -259,10 +265,10 @@ private const val ColorOutlineShift = 0.15f
 private val PlusStroke = 2.dp
 
 @Composable
-private fun WallpaperButton(wallpaper: WallpaperPicture, selected: Boolean, onClick: () -> Unit) {
+private fun WallpaperButton(wallpaper: WallpaperPicture, size: DpSize, selected: Boolean, onClick: () -> Unit) {
     val label = stringResource(wallpaper.label)
     val resources = LocalResources.current
-    val (width, height) = with(LocalDensity.current) { WallpaperSize.width.roundToPx() to WallpaperSize.height.roundToPx() }
+    val (width, height) = with(LocalDensity.current) { size.width.roundToPx() to size.height.roundToPx() }
     // Read at about the size it's shown: in full, all of them would take a lot of memory. Big
     // enough to cover the tile, which then crops it.
     val picture by produceState<ImageBitmap?>(null, wallpaper, width, height) {
@@ -280,7 +286,7 @@ private fun WallpaperButton(wallpaper: WallpaperPicture, selected: Boolean, onCl
     }
     Box(
         Modifier
-            .size(WallpaperSize)
+            .size(size)
             .popWhenChosen(selected, WallpaperPicturePop)
             .focusItem(RoundedCornerShape(WallpaperCornerRadius + FocusRingOutset))
             .currentRing(selected, WallpaperCornerRadius)
@@ -338,8 +344,15 @@ private val RingGap = 1.5.dp
 private val RingWidth = 2.dp
 
 private val WallpaperCornerRadius = 10.dp
-/** Narrower for its height than the pictures, more like a phone's screen: they're cropped at the sides. */
-private val WallpaperSize = DpSize(66.dp, 100.dp)
+/** As many as fit beside each other on a phone. */
+private val WallpaperMaxWidth = 66.dp
+private val WallpaperMinHeight = 48.dp
+/** How tall each is for its width, at most: in one row, more like a phone's screen. */
+private const val RowAspect = 1.5f
+private const val GridAspect = 4f / 3
+/** Above them, for the ring. */
+internal val WallpaperRingRoom = 4.dp
+internal val WallpaperBottomRoom = 8.dp
 private val WallpaperGap = 8.dp
 private val WallpaperMargin = 23.dp
 private val WallpaperColorSize = 44.dp
@@ -347,18 +360,6 @@ private val ColorMenuCornerRadius = 28.dp
 private val ColorMenuPadding = 16.dp
 /** At least this far from the sides of the screen. */
 private val ColorMenuMargin = 8.dp
-
-/**
- * Where a row of wallpapers [width] wide each starts scrolled to, so that the one at [index] is in
- * its middle, or as near to it as the row can scroll. At the start when there's no such one.
- */
-@Composable
-private fun centeredScroll(index: Int, width: Dp): Int = with(LocalDensity.current) {
-    if (index < 0) return 0
-    val center = WallpaperMargin + (width + WallpaperGap) * index + width / 2
-    // The rows are as wide as the sheet, and so the screen.
-    (center.toPx() - LocalWindowInfo.current.containerSize.width / 2f).roundToInt().coerceAtLeast(0)
-}
 
 internal val WallpaperPicture.label: Int
     get() = when (this) {

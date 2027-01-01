@@ -52,6 +52,7 @@ import com.lateralnord.sonetlauncher.data.profileSerialOf
 import com.lateralnord.sonetlauncher.data.sortIntoFolders
 import com.lateralnord.sonetlauncher.data.defaultFallbackOf
 import com.lateralnord.sonetlauncher.data.withNextTo
+import com.lateralnord.sonetlauncher.data.withOwnSection
 import com.lateralnord.sonetlauncher.data.withAppInSlot
 import com.lateralnord.sonetlauncher.ui.LauncherActions
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +74,7 @@ import java.text.Collator
 import java.util.UUID
 
 class LauncherViewModel(application: Application) : AndroidViewModel(application), LauncherActions {
-    private val groupStore = GroupStore(application)
+    private val groupStore = GroupStore(application, onUngrouped = ::giveOwnSection)
     // An uninstalled app leaves its group for good, so a group can't be left with one app
     // (and reinstalling it doesn't put it back).
     // Asked before the first-run setup below, which is what tells a new user from others.
@@ -358,8 +359,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         // A hidden app dragged onto a button is unhidden, so it goes to the main list when it
         // leaves the button again.
         unhide(app)
+        // It keeps its folder, which isn't shown with only one app left in it.
+        val folder = sections.value.groups.flatMap { listOf(it) + it.nested }.firstOrNull { app in it.apps }
+        val left = folder?.takeIf { it.nested.isEmpty() }?.let { it.apps - app }?.singleOrNull()
+        if (left != null) {
+            val parent = sections.value.parentOf(folder.group.id)
+            if (parent != null) groupStore.giveOwnSection(parent.group.id, left.key) else giveOwnSection(left.key)
+        }
         slotsStore.save(currentSlots().withAppInSlot(app.key, slot))
     }
+
+    /** Puts the app left of a folder in a section of its own in the main list. */
+    private fun giveOwnSection(key: String) =
+        dividerStore.save(dividerStore.layout.value.withOwnSection(key, UUID.randomUUID().toString()))
 
     override fun removeFromSlots(app: AppEntry) = slotsStore.save(currentSlots() - app.key)
 

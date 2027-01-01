@@ -194,8 +194,8 @@ internal class FolderOpening(
 }
 
 /**
- * Opens a folder with a swipe up that starts on its row in the home screen's list. [folderAt] is the
- * folder there, if it can be opened, and [onOpen] opens it. Before anything else gets the touch: it
+ * Opens a folder with a swipe up that starts on its row in the home screen's list, or in the folder it's in.
+ * [folderAt] is the folder that one from there opens, if any, and [onOpen] opens it. Before anything else gets the touch: it
  * doesn't scroll the list, nor open the last folder (see [SwipeToOpenFolder]). The list shrinks as a folder
  * opens, so this has to be outside of that.
  */

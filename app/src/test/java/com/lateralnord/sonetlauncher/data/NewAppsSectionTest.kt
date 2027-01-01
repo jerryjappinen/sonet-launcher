@@ -49,4 +49,14 @@ class NewAppsSectionTest {
         assertEquals(listOf("game"), next.dividers.last().members)
     }
 
+    @Test
+    fun theAppLeftOfAFolderGetsASectionAtTheBottom() {
+        // Wherever it was before it was in the folder.
+        for (app in listOf("maps", "phone", "other")) {
+            val next = layout.withOwnSection(app, newId = "own")
+            assertEquals(Divider("own", listOf(app)), next.dividers.last())
+            assertEquals(1, (next.top + next.dividers.flatMap { it.members }).count { it == app })
+            assertEquals("rest", next.defaultDividerId)
+        }
+    }
 }
