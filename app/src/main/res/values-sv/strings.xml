@@ -9,8 +9,11 @@
     <string name="folder_other">Övrigt</string>
     <string name="work">Jobb</string>
     <string name="low_battery">Låg batterinivå</string>
-    <string name="welcome_hint">Tryck länge för att anpassa</string>
-    <string name="welcome_dismiss">OK</string>
+    <string name="tutorial">Introduktion</string>
+    <string name="tutorial_drag">Dra för att ändra ordning på appar</string>
+    <string name="tutorial_customize">Tryck länge för att anpassa</string>
+    <string name="tutorial_notifications">Tillåt åtkomst till aviseringar</string>
+    <string name="tutorial_complete">Markera som slutförd</string>
     <string name="welcome_greeting">Välkommen till Sonet</string>
     <string name="app_info">Appinformation</string>
     <string name="uninstall">Avinstallera</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">Integritetspolicy</string>
     <string name="licenses">Licenser för öppen källkod</string>
     <string name="set_as_default">Använd som startskärm</string>
+    <string name="set_as_default_reason">Sonet öppnas varje gång du går till startskärmen.</string>
     <string name="lock">Lås</string>
     <string name="unlock">Lås upp</string>
     <string name="locked">Startskärmen är låst</string>

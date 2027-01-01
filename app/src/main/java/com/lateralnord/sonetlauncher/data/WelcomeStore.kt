@@ -10,14 +10,24 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class WelcomeStep {
     /** Sonet has only just been installed: the home screen's entrance hasn't played to its end. */
     Entrance,
-    /** The message at the end of the list hasn't been dismissed. */
+    /** The tutorial isn't over. It was only a message before there was one, hence the name. */
     Message,
     /** Seen it all, or not a new user. */
     Done,
 }
 
 /**
- * Remembers the [WelcomeStep]. [newUser] (Sonet has never run before) only counts the first time:
+ * What a new user has tried in the tutorial, of what can't be asked from Android. Saved by name.
+ */
+enum class TutorialTask {
+    /** Picked up an app, whatever came of it, or locked the home screen, where they can't be. */
+    Drag,
+    /** Opened the launcher preferences. */
+    Customize,
+}
+
+/**
+ * Remembers the [WelcomeStep], and the [TutorialTask]s done. [newUser] (Sonet has never run before) only counts the first time:
  * anyone who used Sonet before there was a welcome starts at [WelcomeStep.Done].
  */
 class WelcomeStore(context: Context, newUser: Boolean) {
@@ -29,6 +39,17 @@ class WelcomeStore(context: Context, newUser: Boolean) {
     )
     val step: StateFlow<WelcomeStep> = _step.asStateFlow()
 
+    private val _tasksDone = MutableStateFlow(
+        prefs.getStringSet(TASKS_KEY, null).orEmpty().mapNotNull { saved -> TutorialTask.entries.firstOrNull { it.name == saved } }.toSet()
+    )
+    val tasksDone: StateFlow<Set<TutorialTask>> = _tasksDone.asStateFlow()
+
+    fun finish(task: TutorialTask) {
+        if (task in _tasksDone.value) return
+        _tasksDone.value += task
+        prefs.edit { putStringSet(TASKS_KEY, _tasksDone.value.map { it.name }.toSet()) }
+    }
+
     fun save(step: WelcomeStep) {
         write(step)
         _step.value = step
@@ -38,5 +59,6 @@ class WelcomeStore(context: Context, newUser: Boolean) {
 
     private companion object {
         const val KEY = "step"
+        const val TASKS_KEY = "tasks_done"
     }
 }

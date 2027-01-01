@@ -272,8 +272,9 @@ def reset(tag=""):
     """Clears all of Sonet's data and opens it as if new, with its welcome, in the language [tag]."""
     global was_reset
     was_reset = True
-    if sh(f"pm clear {APP}") != "Success":
-        raise RuntimeError("couldn't clear Sonet's data")
+    cleared = sh(f"pm clear {APP}")
+    if cleared != "Success":
+        raise RuntimeError(f"couldn't clear Sonet's data: {cleared}")
     language(tag)
     restart()
 

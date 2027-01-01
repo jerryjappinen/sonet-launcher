@@ -9,8 +9,11 @@
     <string name="folder_other">Muut</string>
     <string name="work">Työ</string>
     <string name="low_battery">Akku vähissä</string>
-    <string name="welcome_hint">Muokkaa painamalla pitkään</string>
-    <string name="welcome_dismiss">Selvä</string>
+    <string name="tutorial">Opastus</string>
+    <string name="tutorial_drag">Järjestä sovelluksia vetämällä</string>
+    <string name="tutorial_customize">Muokkaa painamalla pitkään</string>
+    <string name="tutorial_notifications">Salli ilmoitusten käyttöoikeus</string>
+    <string name="tutorial_complete">Merkitse valmiiksi</string>
     <string name="welcome_greeting">Tervetuloa Sonetiin</string>
     <string name="app_info">Sovelluksen tiedot</string>
     <string name="uninstall">Poista asennus</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">Tietosuojakäytäntö</string>
     <string name="licenses">Avoimen lähdekoodin lisenssit</string>
     <string name="set_as_default">Aseta aloitusnäytöksi</string>
+    <string name="set_as_default_reason">Sonet avautuu aina, kun siirryt aloitusnäytölle.</string>
     <string name="lock">Lukitse</string>
     <string name="unlock">Poista lukitus</string>
     <string name="locked">Aloitusnäyttö lukittu</string>

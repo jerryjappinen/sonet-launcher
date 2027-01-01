@@ -9,8 +9,11 @@
     <string name="folder_other">Altro</string>
     <string name="work">Lavoro</string>
     <string name="low_battery">Batteria in esaurimento</string>
-    <string name="welcome_hint">Tieni premuto per personalizzare</string>
-    <string name="welcome_dismiss">OK</string>
+    <string name="tutorial">Tutorial</string>
+    <string name="tutorial_drag">Trascina le app per riordinarle</string>
+    <string name="tutorial_customize">Tieni premuto per personalizzare</string>
+    <string name="tutorial_notifications">Consenti l\'accesso alle notifiche</string>
+    <string name="tutorial_complete">Segna come completato</string>
     <string name="welcome_greeting">Ti diamo il benvenuto in Sonet</string>
     <string name="app_info">Informazioni app</string>
     <string name="uninstall">Disinstalla</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">Norme sulla privacy</string>
     <string name="licenses">Licenze open source</string>
     <string name="set_as_default">Imposta come app iniziale</string>
+    <string name="set_as_default_reason">Sonet si aprirà ogni volta che vai alla schermata Home.</string>
     <string name="lock">Blocca</string>
     <string name="unlock">Sblocca</string>
     <string name="locked">Schermata Home bloccata</string>

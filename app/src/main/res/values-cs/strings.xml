@@ -9,8 +9,11 @@
     <string name="folder_other">Ostatní</string>
     <string name="work">Pracovní</string>
     <string name="low_battery">Slabá baterie</string>
-    <string name="welcome_hint">Podržením plochu přizpůsobíte</string>
-    <string name="welcome_dismiss">OK</string>
+    <string name="tutorial">Průvodce</string>
+    <string name="tutorial_drag">Přetahováním změňte pořadí aplikací</string>
+    <string name="tutorial_customize">Podržením plochu přizpůsobíte</string>
+    <string name="tutorial_notifications">Povolit přístup k\u00A0oznámením</string>
+    <string name="tutorial_complete">Označit jako hotové</string>
     <string name="welcome_greeting">Vítejte v Sonetu</string>
     <string name="app_info">O aplikaci</string>
     <string name="uninstall">Odinstalovat</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">Zásady ochrany soukromí</string>
     <string name="licenses">Licence open source</string>
     <string name="set_as_default">Nastavit jako vstupní aplikaci</string>
+    <string name="set_as_default_reason">Sonet se otevře pokaždé, když přejdete na plochu.</string>
     <string name="lock">Zamknout</string>
     <string name="unlock">Odemknout</string>
     <string name="locked">Plocha je uzamčena</string>

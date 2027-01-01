@@ -9,8 +9,11 @@
     <string name="folder_other">Eile</string>
     <string name="work">Obair</string>
     <string name="low_battery">Ceallraí íseal</string>
-    <string name="welcome_hint">Brúigh agus coinnigh chun é a shaincheapadh</string>
-    <string name="welcome_dismiss">OK</string>
+    <string name="tutorial">Rang teagaisc</string>
+    <string name="tutorial_drag">Tarraing aipeanna chun iad a athordú</string>
+    <string name="tutorial_customize">Brúigh agus coinnigh chun é a shaincheapadh</string>
+    <string name="tutorial_notifications">Ceadaigh rochtain ar fhógraí</string>
+    <string name="tutorial_complete">Marcáil mar chríochnaithe</string>
     <string name="welcome_greeting">Fáilte go Sonet</string>
     <string name="app_info">Eolas faoin aip</string>
     <string name="uninstall">Díshuiteáil</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">Beartas príobháideachais</string>
     <string name="licenses">Ceadúnais foinse oscailte</string>
     <string name="set_as_default">Socraigh mar aip bhaile</string>
+    <string name="set_as_default_reason">Osclóidh Sonet gach uair a théann tú chuig an scáileán baile.</string>
     <string name="lock">Glasáil</string>
     <string name="unlock">Díghlasáil</string>
     <string name="locked">Scáileán baile glasáilte</string>

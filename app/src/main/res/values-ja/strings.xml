@@ -9,8 +9,11 @@
     <string name="folder_other">その他</string>
     <string name="work">仕事用</string>
     <string name="low_battery">バッテリー残量: 少ない</string>
-    <string name="welcome_hint">長押ししてカスタマイズ</string>
-    <string name="welcome_dismiss">OK</string>
+    <string name="tutorial">チュートリアル</string>
+    <string name="tutorial_drag">ドラッグしてアプリを並べ替え</string>
+    <string name="tutorial_customize">長押ししてカスタマイズ</string>
+    <string name="tutorial_notifications">通知へのアクセスを許可</string>
+    <string name="tutorial_complete">完了にする</string>
     <string name="welcome_greeting">Sonet へようこそ</string>
     <string name="app_info">アプリ情報</string>
     <string name="uninstall">アンインストール</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">プライバシー ポリシー</string>
     <string name="licenses">オープンソース ライセンス</string>
     <string name="set_as_default">ホームアプリに設定</string>
+    <string name="set_as_default_reason">ホーム画面に移動するたびに Sonet が開きます。</string>
     <string name="lock">ロック</string>
     <string name="unlock">ロック解除</string>
     <string name="locked">ホーム画面をロックしました</string>

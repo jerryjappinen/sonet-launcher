@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class WelcomeTest {
+class EntranceTest {
     @Test fun `the wave starts fast and slows down`() {
         val gaps = entranceStarts(11).zipWithNext { a, b -> b - a }
         assertEquals(0, entranceStarts(11).first())

@@ -1,5 +1,6 @@
 package com.lateralnord.sonetlauncher.ui
 
+import com.lateralnord.sonetlauncher.data.TutorialTask
 import com.lateralnord.sonetlauncher.data.AppEntry
 import com.lateralnord.sonetlauncher.data.AppListStyle
 import com.lateralnord.sonetlauncher.data.AppFont
@@ -52,9 +53,11 @@ interface LauncherActions {
     fun placeInSlot(app: AppEntry, slot: Int)
     /** Takes [app] off its round button, back to where it was in the list. */
     fun removeFromSlots(app: AppEntry)
-    /** The new user's entrance has played; next is the welcome message. */
+    /** The new user's entrance has played; next is the tutorial. */
     fun finishEntrance()
-    /** The user dismissed the welcome message. */
+    /** The user did [task] of the tutorial. Only the first time counts. */
+    fun finishTask(task: TutorialTask)
+    /** The tutorial is over, whether or not all of it was done. */
     fun dismissWelcome()
     /** Saves the widgets as given, e.g. after one moved. */
     fun saveWidgets(widgets: List<PlacedWidget>)

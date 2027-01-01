@@ -9,8 +9,11 @@
     <string name="folder_other">Sonstiges</string>
     <string name="work">Arbeit</string>
     <string name="low_battery">Niedriger Akkustand</string>
-    <string name="welcome_hint">Zum Anpassen lange drücken</string>
-    <string name="welcome_dismiss">OK</string>
+    <string name="tutorial">Einführung</string>
+    <string name="tutorial_drag">Apps durch Ziehen neu anordnen</string>
+    <string name="tutorial_customize">Zum Anpassen lange drücken</string>
+    <string name="tutorial_notifications">Zugriff auf Benachrichtigungen erlauben</string>
+    <string name="tutorial_complete">Als erledigt markieren</string>
     <string name="welcome_greeting">Willkommen bei Sonet</string>
     <string name="app_info">App-Info</string>
     <string name="uninstall">Deinstallieren</string>
@@ -93,6 +96,7 @@
     <string name="privacy_policy">Datenschutzerklärung</string>
     <string name="licenses">Open-Source-Lizenzen</string>
     <string name="set_as_default">Als Start-App festlegen</string>
+    <string name="set_as_default_reason">Sonet öffnet sich immer, wenn du zum Startbildschirm gehst.</string>
     <string name="lock">Sperren</string>
     <string name="unlock">Entsperren</string>
     <string name="locked">Startbildschirm gesperrt</string>

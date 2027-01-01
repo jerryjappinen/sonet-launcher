@@ -123,6 +123,7 @@ class MainActivity : ComponentActivity() {
                 val batteryLow by remember { batteryLow(applicationContext) }.collectAsStateWithLifecycle(false)
                 val preferencesRequested by PreferencesActivity.requested.collectAsStateWithLifecycle()
                 val welcomeStep by viewModel.welcomeStep.collectAsStateWithLifecycle()
+                val tasksDone by viewModel.tasksDone.collectAsStateWithLifecycle()
                 val setUp by viewModel.setUp.collectAsStateWithLifecycle()
                 LaunchedEffect(hideStatusBar) { applyStatusBarVisibility() }
                 val widgets by viewModel.widgets.collectAsStateWithLifecycle()
@@ -156,6 +157,7 @@ class MainActivity : ComponentActivity() {
                     homePressed = homePressed,
                     typed = typed,
                     welcomeStep = welcomeStep,
+                    tasksDone = tasksDone,
                     setUp = setUp,
                     preferencesRequested = preferencesRequested,
                     onPreferencesOpened = PreferencesActivity::handled,
