@@ -678,8 +678,10 @@ def nested_folders():
     back()
     check("Back goes to the folder it's in", has("Gmail", "Travel") and not has("Maps"))
     picture("nested-parent")
+    outer = element("Gmail").left
     tap("Travel")
     check("it opens with a tap", has("Maps") and not has("Gmail"))
+    check("it's a little further in than the one it's in", 20 < element("Maps").left - outer < 80)
     tap_at(EMPTY_X, 400)
     check("a tap outside goes back to the folder it's in", has("Gmail", "Travel") and not has("Maps"))
     swipe_up(*middle("Travel"))
