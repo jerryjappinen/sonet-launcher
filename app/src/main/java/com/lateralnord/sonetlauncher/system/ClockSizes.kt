@@ -15,8 +15,9 @@ import java.util.Calendar
 /**
  * How big Sonet's clock and what's in it are on its home screen, in pixels. It's one to four lines tall, and the time
  * fills what's left of that, up to what fits in its width. [line] is the size of the text below it, as that of app names.
+ * What's in it starts [indent] further in than usual, to line up with them.
  */
-class ClockSizes(context: Context, private val line: Float, private val is24Hour: Boolean) {
+class ClockSizes(context: Context, private val line: Float, private val is24Hour: Boolean, private val indent: Float = 0f) {
     /** The font of app names. */
     val typeface: Typeface = systemTypeface(context)
     private val metrics = context.resources.displayMetrics
@@ -47,7 +48,7 @@ class ClockSizes(context: Context, private val line: Float, private val is24Hour
     }
 
     /** Before the text, as far as app names are from the edge, and after it. */
-    fun padding(centered: Boolean): Pair<Int, Int> = dp(if (centered) EndPadding else SidePadding).toInt() to dp(EndPadding).toInt()
+    fun padding(centered: Boolean): Pair<Int, Int> = (dp(if (centered) EndPadding else SidePadding) + indent).toInt() to dp(EndPadding).toInt()
 
     private fun room(width: Float, centered: Boolean) = padding(centered).let { (start, end) -> (width - start - end - 1).coerceAtLeast(1f) }
 
@@ -102,11 +103,11 @@ class ClockSizes(context: Context, private val line: Float, private val is24Hour
     private val fullDateWidth by lazy { widthOfDate(ClockWidget.FULL_DATE) }
     private val shortDateWidth by lazy { widthOfDate(ClockWidget.SHORT_DATE) }
 
-    /** The date's format, in full if there's room, and its size. */
+    /** The date's format, in full if there's room, and its size. The [indent] only makes it a little smaller. */
     fun date(width: Float, centered: Boolean): Pair<String, Float> {
-        val full = fullDateWidth <= room(width, centered)
+        val full = fullDateWidth <= room(width, centered) + indent
         val format = DateFormat.getBestDateTimePattern(locale, if (full) ClockWidget.FULL_DATE else ClockWidget.SHORT_DATE)
-        return format to if (full) line else shrunk(shortDateWidth, width, centered)
+        return format to shrunk(if (full) fullDateWidth else shortDateWidth, width, centered)
     }
 
     /** The size of another [text] in the date's place. */
